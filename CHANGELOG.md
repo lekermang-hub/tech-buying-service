@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 — Design system and brand guidelines
+
+- Added ATOM color tokens, slogans, and reusable UI primitives for later pages.
+- Shop gold/black identity stays separate from the ATOM AI identity.
+- `/reliseii` stub, commercial pages, and the image set were not built in this commit.
+- Live Poehali was not changed.
+
 ## 2026-12-28 — Living Sphere V11
 
 - Shop homepage keeps the compact floating sphere at 62 px idle and 96 px while talking, and shows the shop tech hero image again.

@@ -205,4 +205,13 @@ See `/workspace/docs/atom/LIVING_SPHERE.md`.
 - Local headless Chrome rendered the compact sphere at 62 px with 325 ECO particles, and the `/reliseii` sphere at 520 px with 1200 ECO particles. Thousands of particles were not rendered in that session.
 - Live Poehali sphere, homepage, and `/reliseii` were not overwritten.
 
+## Design system on GitHub V11
+
+See `/workspace/docs/atom/DESIGN_SYSTEM.md` and `/workspace/docs/atom/BRAND_GUIDELINES.md`.
+
+- ATOM tokens and primitives live in `src/atom/design/`. Later pages should import `@/atom/design`.
+- Shop `:root` gold/black tokens were not replaced.
+- `/reliseii` remains the Living Sphere stub until the commercial-pages commit.
+- Live Poehali was not overwritten.
+
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.

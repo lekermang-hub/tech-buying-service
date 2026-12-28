@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 61 |
-| FAIL | 23 |
+| PASS | 65 |
+| FAIL | 24 |
 | BLOCKED | 27 |
 | NOT IMPLEMENTED | 12 |
-| **Total rows** | **123** |
+| **Total rows** | **128** |
 
-Counts above include the Memory 3.0, voice-engine, cost-control, and Living Sphere V11 rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V11, and design-system rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -152,6 +152,11 @@ Counts above include the Memory 3.0, voice-engine, cost-control, and Living Sphe
 | L9 | V11 compact thousands of GPU particles at usable fps | V11 GitHub | BLOCKED | This machine rendered compact 325 and brand 1200. Thousands were not rendered here |
 | L10 | Live Poehali has Living Sphere V11 | live | FAIL | Not published |
 | L11 | Live microphone drives the V11 sphere | live | BLOCKED | Microphone was not opened |
+| D5 | ATOM design system doc | V11 GitHub | PASS | `docs/atom/DESIGN_SYSTEM.md` |
+| D6 | ATOM brand guidelines doc | V11 GitHub | PASS | `docs/atom/BRAND_GUIDELINES.md` |
+| T1 | Exact ATOM color tokens exist | V11 GitHub | PASS | `tests/atom-design.test.mjs` checks CSS, TS, and docs hex values |
+| T2 | Shop identity stays separate from ATOM tokens | V11 GitHub | PASS | `src/index.css` still has `--yellow: #ffd700`; ATOM tokens are scoped to `.atom-brand` |
+| T3 | Live Poehali uses the V11 design system | live | FAIL | Not published |
 
 ## Poehali report vs this audit
 
