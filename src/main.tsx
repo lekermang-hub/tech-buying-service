@@ -1,9 +1,17 @@
 import { createRoot } from 'react-dom/client'
+import { atom } from './atom/runtime'
+import { connectSite } from './atom/site'
 import App from './App'
 import './index.css'
 import { installErrorReporter } from './lib/errorReporter'
 
 installErrorReporter();
+
+// No microphone or media provider is installed by the older GitHub shell.
+// Use the existing same-origin /api/atom/ask only for explicit text submissions.
+if (!atom.snapshot().voice && !atom.snapshot().work && ["skypka24.com", "www.skypka24.com"].includes(location.hostname)) {
+  connectSite({});
+}
 
 // После обновления сайта старые чанки пропадают — один раз перезагружаем страницу
 window.addEventListener('vite:preloadError', (e) => {
