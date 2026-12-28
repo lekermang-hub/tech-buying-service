@@ -166,7 +166,11 @@ export function siteServices(bindings: SiteBindings) {
         atom.latency.start(id ?? "t");
       },
       playing: () => {
-        if (playing) port.outputStart();
+        if (playing) {
+          atom.latency.mark("playbackStart");
+          atom.latency.mark("firstAudio");
+          port.outputStart();
+        }
       },
     });
     const stop = () => {
@@ -199,6 +203,7 @@ export function siteServices(bindings: SiteBindings) {
         if (seen.size > 96) seen.clear();
         seen.add(id);
       }
+      atom.latency.mark("sttDone");
       const text = raw.trim();
       if (!text || device.isEcho(text)) {
         if (!playing) port.outputEnd();
@@ -233,7 +238,10 @@ export function siteServices(bindings: SiteBindings) {
           const context = port.context();
           const chat = port.conversation();
           const packed = atom.memory.askLines(text, 16);
+          atom.latency.mark("genStart");
           const reply = await ask(packed.length ? packed : [...history, q], context, signal);
+          atom.latency.mark("firstToken");
+          atom.latency.mark("firstPhrase");
           if (!alive()) return;
           if (chat) port.spoken(q, { role: "assistant", text: reply });
           history.push(q, { role: "assistant", text: reply });
@@ -246,7 +254,6 @@ export function siteServices(bindings: SiteBindings) {
         playing = true;
         atom.latency.mark("ttsStart");
         await device.speak(answer, signal);
-        atom.latency.mark("playbackStart");
         atom.latency.finish();
       } catch {
         if (alive()) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 — Voice engine
+
+- One voice controller aborts the previous in-flight STT and cancels TTS/playback on barge-in.
+- Standard non-personal phrases can be cached after first decode. `Deep_Voice_Man` is unchanged.
+- Latency marks split VAD, STT, LLM, TTS, and playback. No live P50/P95/P99 were measured.
+- Streaming TTS/LLM were not invented: current ATOM endpoints still return full STT JSON, full ask JSON, and a full TTS file.
+- Live Poehali was not changed.
+
 ## 2026-12-28 — Memory 3.0
 
 - Added chronological ATOM memory with a pinned first user turn.

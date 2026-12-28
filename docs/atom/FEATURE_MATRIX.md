@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 44 |
-| FAIL | 19 |
-| BLOCKED | 18 |
-| NOT IMPLEMENTED | 9 |
-| **Total rows** | **90** |
+| PASS | 48 |
+| FAIL | 21 |
+| BLOCKED | 23 |
+| NOT IMPLEMENTED | 12 |
+| **Total rows** | **104** |
 
-Counts above include the Memory 3.0 rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0 and voice-engine rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -119,6 +119,20 @@ Counts above include the Memory 3.0 rows added after the audit. Live production 
 | M13 | V11 cross-device memory | V11 GitHub | BLOCKED | No ATOM memory server in GitHub; live server sources absent |
 | M14 | Live Poehali runs Memory 3.0 | live | FAIL | Live still slices history; this commit was not published |
 | M15 | `history.slice` is the only live memory mechanism | live | FAIL | Unchanged production JS |
+| V21 | V11 aborts previous in-flight STT | V11 GitHub | PASS | `VoiceTurn.beginStt` unit test; `browserAudio` uses it |
+| V22 | V11 barge-in cancels ask and playback | V11 GitHub | PASS | siteServices barge-in test; `stopAudio` calls `VoiceTurn.bargeIn` |
+| V23 | V11 caches only standard non-personal phrases | V11 GitHub | PASS | `PhraseCache` unit test |
+| V24 | V11 TTS body still `{ text }` / Deep_Voice_Man | V11 GitHub | PASS | `browserAudio.synthesize` posts `{ text }` only |
+| V25 | ATOM TTS streaming on current `/api/atom/tts` | live/V11 | NOT IMPLEMENTED | Endpoint returns a full file. MiniMax stream exists only at provider API |
+| V26 | ATOM ask SSE / streaming LLM | live/V11 | NOT IMPLEMENTED | `/api/atom/ask` returns JSON. Polza SSE is not wired to ATOM |
+| V27 | MiniMax WebSocket used by ATOM | live/V11 | NOT IMPLEMENTED | No ATOM WebSocket client or server in this repo |
+| V28 | Live STT abort of previous request | live | FAIL | Live `onPhrase` still starts STT without aborting the previous controller |
+| V29 | Live voice engine replaced by this commit | live | FAIL | Not published |
+| V30 | VAD/STT/LLM/TTS/playback latency measured this turn | live | BLOCKED | No keys, no mic, no paid POST loop |
+| V31 | P50/P95/P99 this turn | live | BLOCKED | Not measured |
+| V32 | Poehali 7.4 s remeasured | live | BLOCKED | Not remeasured |
+| V33 | ATOM MiniMax model id and per-reply cost | live | BLOCKED | Model id not re-read; published MiniMax rates recorded in VOICE_ENGINE.md |
+| V34 | ATOM Polza model id and per-reply cost | live | BLOCKED | Ask model is server-side and unidentified |
 
 ## Poehali report vs this audit
 

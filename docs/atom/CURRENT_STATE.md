@@ -175,4 +175,14 @@ Present on V10:
 - No payment, no staff login, no CRM mutation.
 - No product code change.
 
+## Voice engine on GitHub V11
+
+See `/workspace/docs/atom/VOICE_ENGINE.md`.
+
+- `Deep_Voice_Man` unchanged. TTS body remains `{ text }`.
+- GitHub `browserAudio` now aborts the previous STT and cancels TTS/playback on barge-in.
+- Current ATOM endpoints still do not stream STT, ask, or TTS. MiniMax and Polza streaming exist only at the provider APIs, which the browser does not call.
+- No MiniMax/Polza keys in this environment. Latency stages are BLOCKED. Poehali 7.4 s numbers were not remeasured.
+- Live Poehali voice path was not overwritten.
+
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.
