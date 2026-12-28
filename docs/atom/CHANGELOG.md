@@ -1,5 +1,10 @@
 # ATOM changelog
 
+## 2026-12-28 — Marketing voice copy
+
+- `MARKETING_PLAN.md` now uses one voice limit: GitHub build without bound audio has no voice; live microphone was not tested.
+- `Deep_Voice_Man` is unchanged. Live Poehali was not published.
+
 ## 2026-12-28 — Scenario business, finance, and marketing docs
 
 - Expanded `BUSINESS_PLAN.md`, `FINANCIAL_MODEL.md`, and `MARKETING_PLAN.md` with labeled scenario math, guideline tariffs, free-tier cost, and 100 / 1 000 / 10 000 / 100 000 user tables.

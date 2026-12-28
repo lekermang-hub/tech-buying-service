@@ -19,6 +19,8 @@ Times below are Moscow time (UTC+3) unless a source timestamp already carries a 
 
 Present on this tree: neural brain, commercial pages, Memory 3.0, PWA manifest and icons, public Polza catalog listing, plan docs. Scenario math is in `BUSINESS_PLAN.md`, `FINANCIAL_MODEL.md`, and `MARKETING_PLAN.md`. Guideline tariffs are not live prices. Measured revenue, users, conversion, CAC, and LTV remain BLOCKED.
 
+Voice on this GitHub build is available only when an audio controller is bound. `src/main.tsx` attaches `browserAudio` only for `VITE_ATOM_AUDIO=same-origin`. Without that binding, `/reliseii` shows «Голос сейчас недоступен». Live Poehali already documents `Deep_Voice_Man`. Live microphone remains BLOCKED.
+
 MASTER PLAN is now `docs/atom/MASTER_PLAN.md`. MASTER DESIGN DIRECTIVE 2027 is still NOT IMPLEMENTED.
 
 ### FAIL items kept visible from `SECURITY_AUDIT.md`
