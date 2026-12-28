@@ -35,10 +35,11 @@ test("повторный одинаковый in-flight запрос не ухо
   assert.equal(ledger.snapshot().cost.ask, "unknown");
 });
 
-test("request id уходит в заголовок, тело TTS не меняет голос", async () => {
+test("request id остаётся на клиенте, тело TTS не меняет голос и не шлёт новый заголовок", async () => {
   let seen;
+  const ledger = new CostLedger(memStore());
   const guard = new RequestGuard({
-    ledger: new CostLedger(memStore()),
+    ledger,
     fetchImpl: async (_url, init) => {
       seen = init;
       return new Response("audio", { status: 200 });
@@ -49,8 +50,9 @@ test("request id уходит в заголовок, тело TTS не меня�
     { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: "Открываю." }) },
     { kind: "tts", key: "tts1", requestId: "tts-test-1", timeoutMs: 1000, chars: 9 },
   );
-  assert.equal(new Headers(seen.headers).get("X-Atom-Request-Id"), "tts-test-1");
+  assert.equal(new Headers(seen.headers).get("X-Atom-Request-Id"), null);
   assert.deepEqual(JSON.parse(seen.body), { text: "Открываю." });
+  assert.equal(ledger.snapshot().counts.tts, 1);
 });
 
 test("circuit breaker открывается после повторных ошибок", async () => {
@@ -89,23 +91,32 @@ test("лимит запросов и потолок повторов не даю
   );
 });
 
-test("оценка 1/10/30/60 минут блокирует стоимость без id модели", () => {
+test("сценарная оценка 1/10/30/60 минут считает опубликованные цены, bill остаётся unknown", () => {
+  const expected = {
+    1: { turns: 3, chars: 420, hd: 0.042, turbo: 0.0252, asr: 0.002533, gpt: 1.184479 },
+    10: { turns: 30, chars: 4200, hd: 0.42, turbo: 0.252, asr: 0.025333, gpt: 11.844792 },
+    30: { turns: 90, chars: 12600, hd: 1.26, turbo: 0.756, asr: 0.076, gpt: 35.534376 },
+    60: { turns: 180, chars: 25200, hd: 2.52, turbo: 1.512, asr: 0.152, gpt: 71.068752 },
+  };
   for (const minutes of [1, 10, 30, 60]) {
     const row = estimateVoiceMinutes(minutes);
-    assert.equal(row.turns, minutes * 3);
-    assert.equal(row.ttsChars, minutes * 3 * 140);
-    assert.equal(row.stt, "BLOCKED");
-    assert.equal(row.ask, "BLOCKED");
-    assert.equal(row.tts, "BLOCKED");
+    const want = expected[minutes];
+    assert.equal(row.turns, want.turns);
+    assert.equal(row.ttsChars, want.chars);
+    assert.equal(row.measuredAtomBill, "unknown");
+    assert.equal(row.scenario.ttsHdUsd, want.hd);
+    assert.equal(row.scenario.ttsTurboUsd, want.turbo);
+    assert.equal(row.scenario.asrUsd, want.asr);
+    assert.equal(row.scenario.gpt4oRub, want.gpt);
   }
 });
 
-test("askSite передаёт X-Atom-Request-Id и сохраняет history", async (t) => {
+test("askSite не добавляет X-Atom-Request-Id и сохраняет history", async (t) => {
   Object.defineProperty(globalThis, "location", { value: { pathname: "/staff" }, configurable: true });
   t.after(() => delete globalThis.location);
   t.mock.method(globalThis, "fetch", async (url, opt) => {
     assert.equal(url, "/api/atom/ask");
-    assert.equal(typeof new Headers(opt.headers).get("X-Atom-Request-Id"), "string");
+    assert.equal(new Headers(opt.headers).get("X-Atom-Request-Id"), null);
     assert.deepEqual(JSON.parse(opt.body).history, [{ role: "user", content: "Привет" }]);
     return Response.json({ text: "Привет!" });
   });

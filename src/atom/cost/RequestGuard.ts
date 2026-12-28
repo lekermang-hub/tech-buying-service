@@ -118,9 +118,9 @@ export class RequestGuard {
     opts.signal?.addEventListener("abort", onAbort, { once: true });
     if (opts.signal?.aborted) controller.abort();
     try {
-      const headers = new Headers(init.headers);
-      headers.set("X-Atom-Request-Id", opts.requestId);
-      return await this.doFetch(url, { ...init, headers, signal: controller.signal });
+      // Keep the id client-side. Live ATOM CORS Allow-Headers was never recorded,
+      // and GitHub shop backends commonly whitelist only Content-Type plus known tokens.
+      return await this.doFetch(url, { ...init, signal: controller.signal });
     } finally {
       clearTimeout(timer);
       opts.signal?.removeEventListener("abort", onAbort);

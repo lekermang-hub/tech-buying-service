@@ -189,9 +189,10 @@ See `/workspace/docs/atom/VOICE_ENGINE.md`.
 
 See `/workspace/docs/atom/COST_CONTROL.md`.
 
-- STT, ask, and TTS send `X-Atom-Request-Id`. TTS body remains `{ text }`.
+- Request id stays client-side. `X-Atom-Request-Id` is not sent: live Allow-Headers was never recorded.
+- TTS body remains `{ text }`.
 - Identical in-flight requests are coalesced. Timeout, circuit breaker, rate limit, and retry cap are client-side.
-- Ledger records counts. Cost is `unknown` because live model ids are unknown.
-- 1/10/30/60 minute cost lines are BLOCKED. No paid APIs were called.
+- Ledger records counts. Measured ATOM bill is `unknown` because live model ids are unknown.
+- 1/10/30/60 minute scenario estimates from published MiniMax and Polza catalog prices are in `COST_CONTROL.md`. They are not an invoice. No paid APIs were called.
 
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.

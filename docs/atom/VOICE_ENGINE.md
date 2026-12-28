@@ -73,7 +73,7 @@ Polza catalog page for `openai/gpt-4o`, fetched 2026-12-28: 308.46 ₽ / 1M inpu
 
 ## Cost control
 
-See `/workspace/docs/atom/COST_CONTROL.md`. Client request ids, in-flight idempotency, timeout, circuit breaker, rate limit, retry cap, and a local count ledger are on GitHub V11. Live model ids are unknown, so 1/10/30/60 minute cost lines are BLOCKED.
+See `/workspace/docs/atom/COST_CONTROL.md`. Client request ids stay local. Measured ATOM bill stays unknown. Scenario estimates for 1/10/30/60 minutes use the published MiniMax and Polza catalog prices and are not an invoice.
 
 ## Remaining limits
 

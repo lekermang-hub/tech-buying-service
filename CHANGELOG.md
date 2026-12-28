@@ -1,12 +1,17 @@
 # Changelog
 
+## 2026-12-28 — Cost scenario estimates
+
+- Measured ATOM bill stays unknown while live model ids are unknown.
+- Added 1/10/30/60 minute scenario estimates from published MiniMax HD/Turbo/ASR prices and a labeled Polza GPT-4o catalog scenario.
+- Stopped sending `X-Atom-Request-Id`. The id stays client-side because live Allow-Headers was never recorded.
+- Live Poehali was not changed. No paid APIs were called.
+
 ## 2026-12-28 — Cost control
 
-- STT, ask, and TTS send `X-Atom-Request-Id`. TTS body stays `{ text }`.
 - Identical in-flight requests are not sent twice.
 - Timeout, abort, circuit breaker, rate limit, and a retry cap of 1.
 - Local ledger records counts. Cost stays unknown while live model ids are unknown.
-- 1/10/30/60 minute estimates are documented as estimates; cost lines are BLOCKED.
 - Live Poehali was not changed. No paid APIs were called.
 
 ## 2026-12-28 — Voice engine
