@@ -5,10 +5,15 @@ GET /?payment_id=xxx — проверить статус платежа
 """
 import json
 import os
+import re
 import uuid
 import urllib.request
 import urllib.error
 import base64
+
+_YOOKASSA_PAYMENT_ID = re.compile(
+    r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+)
 
 
 def handler(event: dict, context) -> dict:
@@ -30,7 +35,13 @@ def handler(event: dict, context) -> dict:
 
     # GET — проверка статуса
     if method == "GET" and params.get("payment_id"):
-        payment_id = params["payment_id"]
+        payment_id = str(params["payment_id"]).strip()
+        if not _YOOKASSA_PAYMENT_ID.fullmatch(payment_id):
+            return {
+                "statusCode": 400,
+                "headers": {**cors, "Content-Type": "application/json"},
+                "body": json.dumps({"error": "invalid payment_id"}),
+            }
         req = urllib.request.Request(
             f"https://api.yookassa.ru/v3/payments/{payment_id}",
             headers={

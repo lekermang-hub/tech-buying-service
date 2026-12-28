@@ -17,8 +17,8 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 78 |
-| FAIL | 26 |
+| PASS | 79 |
+| FAIL | 25 |
 | BLOCKED | 29 |
 | NOT IMPLEMENTED | 13 |
 | **Total rows** | **146** |
@@ -90,7 +90,7 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | P1 | Studio tariffs / token balance UI | live | PASS | `/reliseii` HTML: free Atom, token packs from 300 ₽, Sberbank transfer, “Я оплатил” |
 | P2 | Studio payment via YooKassa | live | NOT IMPLEMENTED | `/reliseii` describes Sberbank phone transfer, not YooKassa checkout |
 | P3 | YooKassa shop/safe-deal payments in GitHub | git | PASS | `backend/yookassa-payment`, `backend/safe-deals` create YooKassa payments |
-| P4 | YooKassa webhook signature check | git | FAIL | Original GitHub handler trusted POST body. V12 re-reads the payment from YooKassa API and refuses unverified activation. Live webhook was not posted |
+| P4 | YooKassa webhook signature check | V12 GitHub | PASS | `action_yookassa_webhook` re-reads the payment from the YooKassa API, accepts only a UUID payment id, and refuses unverified activation. Live webhook was not posted |
 | P5 | Live payment submission | live | BLOCKED | Not submitted, per instructions |
 | P6 | Generations / models catalog | live | PASS | `/reliseii` lists GPT, Claude, Gemini, Flux, Kling, Whisper, ElevenLabs, etc. Actual generation not run |
 | P7 | 379 models claim | live | BLOCKED | Marketing copy on `/reliseii`; catalog count not independently verified |

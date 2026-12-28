@@ -9,8 +9,10 @@
 - Commercial routes now include `/reliseii/app`, gallery, tariffs, cabinet, settings, referral, owner, and preview.
 - Showcase demo images are mapped to the direction named on the artwork.
 - Local visual settings reach the brain engine. Shop `/` still keeps the tech hero and the compact 62/96 widget.
-- YooKassa webhook in `backend/safe-deals/index.py` re-reads the payment from the YooKassa API before activating a deal.
+- YooKassa webhook in `backend/safe-deals/index.py` re-reads the payment from the YooKassa API before activating a deal and accepts only a UUID payment id.
+- YooKassa status lookup in `backend/yookassa-payment/index.py` also accepts only a UUID payment id.
 - Page screenshots and the brain animation recording are in `docs/atom/page-screenshots/` and `docs/atom/brain-screenshots/`.
+- Unified Poehali handoff: `docs/atom/FINAL_POEHALI_HANDOFF.md`.
 - Live Poehali was not published or overwritten.
 
 ## 2026-12-28 — Commercial pages

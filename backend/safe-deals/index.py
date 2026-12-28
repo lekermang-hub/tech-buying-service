@@ -870,11 +870,22 @@ def action_yookassa_create_payment(body):
         cur.close(); conn.close()
 
 
+_YOOKASSA_PAYMENT_ID = re.compile(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+)
+
+
+def _yookassa_payment_id_ok(payment_id: str) -> bool:
+    return bool(payment_id) and bool(_YOOKASSA_PAYMENT_ID.fullmatch(payment_id))
+
+
 def _yookassa_fetch_payment(payment_id: str):
     """Перечитывает платёж в API ЮKassa. Тело webhook само по себе не доказательство оплаты."""
     import urllib.request as _urlreq
     import urllib.error as _urlerr
     import base64 as _b64
+    if not _yookassa_payment_id_ok(payment_id):
+        return None
     shop_id = (os.environ.get('YOOKASSA_SHOP_ID') or '').strip()
     secret = (os.environ.get('YOOKASSA_SECRET_KEY') or '').strip()
     if not shop_id or not secret:
@@ -900,6 +911,8 @@ def action_yookassa_webhook(body):
     metadata = obj.get('metadata') or {}
     if not pid:
         return _ok({'ok': True})
+    if not _yookassa_payment_id_ok(str(pid)):
+        return _err(400, 'Некорректный идентификатор платежа')
 
     shop_id = (os.environ.get('YOOKASSA_SHOP_ID') or '').strip()
     secret = (os.environ.get('YOOKASSA_SECRET_KEY') or '').strip()
