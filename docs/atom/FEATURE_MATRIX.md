@@ -157,9 +157,9 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | T1 | Exact ATOM color tokens exist | V11 GitHub | PASS | `tests/atom-design.test.mjs` checks CSS, TS, and docs hex values |
 | T2 | Shop identity stays separate from ATOM tokens | V11 GitHub | PASS | `src/index.css` still has `--yellow: #ffd700`; ATOM tokens are scoped to `.atom-brand` |
 | T3 | Live Poehali uses the V11 design system | live | FAIL | Not published |
-| A1 | 112 original ATOM images exist on GitHub | V11 GitHub | PASS | `public/atom-ai/` has 112 procedural AVIF/WebP files; none are blank |
+| A1 | Original ATOM images exist on GitHub | V11 GitHub | PASS | `public/atom-ai/` has 113 generated AVIF/WebP files; 12 directions match the brief, including VISION and MEMORY |
 | A2 | Asset manifest matches files on disk | V11 GitHub | PASS | `tests/atom-assets.test.mjs` |
-| A3 | ATOM asset set avoided paid image APIs | V11 GitHub | PASS | No MiniMax, Polza, or other paid image API was called |
+| A3 | ATOM asset set avoided paid image APIs | V11 GitHub | PASS | Built-in generator was used; no MiniMax, Polza, or other ATOM provider account was billed |
 | A4 | Live Poehali serves the V11 asset set | live | FAIL | Not published |
 
 ## Poehali report vs this audit

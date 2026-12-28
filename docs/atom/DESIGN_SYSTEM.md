@@ -74,6 +74,6 @@ Respect `prefers-reduced-motion`. Primitives do not add looping decoration.
 ## Out of scope here
 
 - Full commercial pages
-- 112-image set
+- ATOM image set
 - Restyling the shop
 - Publishing or deploying

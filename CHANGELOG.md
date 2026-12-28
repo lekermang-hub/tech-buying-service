@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-28 — Commercial-quality visual assets
+
+- Replaced the procedural blob set with original artwork from the built-in image generator.
+- The 12 direction images now match LIFE, BUSINESS, IMAGE, VIDEO, MUSIC, DEV, AGENTS, RESEARCH, OFFICE, ACADEMY, VISION, and MEMORY.
+- Added a dedicated hero image. Removed `direction-brand` and `direction-hero`.
+- The set is 113 files: 12 direction, 1 hero, 24 capability, 30 demo, 12 banners, 8 mobile, 8 business, 8 backgrounds, 10 icons.
+- Manifests: `public/atom-ai/assets-manifest.json` and `docs/atom/ASSETS_MANIFEST.md`.
+- The built-in generator did not bill MiniMax, Polza, or other ATOM provider accounts. No paid image API was called.
+- Commercial pages were not built. Live Poehali was not changed.
+
 ## 2026-12-28 — Original visual assets
 
 - Created 112 original procedural ATOM images under `public/atom-ai/`.

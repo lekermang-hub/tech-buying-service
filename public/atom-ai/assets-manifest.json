@@ -1,39 +1,21 @@
 {
-  "target": 112,
-  "created": 112,
+  "target": 113,
+  "created": 113,
   "missing": [],
-  "totalBytes": 758013,
+  "totalBytes": 2707797,
   "formats": [
     "avif",
     "webp"
   ],
   "files": [
     {
-      "path": "/atom-ai/brand/direction-brand.avif",
-      "role": "direction",
-      "width": 960,
-      "height": 540,
-      "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8790
-    },
-    {
-      "path": "/atom-ai/hero/direction-hero.avif",
-      "role": "direction",
-      "width": 960,
-      "height": 540,
-      "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7440
-    },
-    {
       "path": "/atom-ai/life/direction-life.avif",
       "role": "direction",
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6617
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 26872
     },
     {
       "path": "/atom-ai/business/direction-business.avif",
@@ -41,8 +23,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5629
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 32091
     },
     {
       "path": "/atom-ai/image/direction-image.avif",
@@ -50,8 +32,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5163
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 31684
     },
     {
       "path": "/atom-ai/video/direction-video.avif",
@@ -59,8 +41,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8683
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 24932
     },
     {
       "path": "/atom-ai/music/direction-music.avif",
@@ -68,8 +50,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7785
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 27663
     },
     {
       "path": "/atom-ai/dev/direction-dev.avif",
@@ -77,17 +59,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7187
-    },
-    {
-      "path": "/atom-ai/agents/direction-agents.avif",
-      "role": "direction",
-      "width": 960,
-      "height": 540,
-      "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6597
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 29745
     },
     {
       "path": "/atom-ai/research/direction-research.avif",
@@ -95,8 +68,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5759
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 29972
     },
     {
       "path": "/atom-ai/office/direction-office.avif",
@@ -104,8 +77,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5245
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 19724
     },
     {
       "path": "/atom-ai/academy/direction-academy.avif",
@@ -113,8 +86,44 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9003
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 32612
+    },
+    {
+      "path": "/atom-ai/vision/direction-vision.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 33721
+    },
+    {
+      "path": "/atom-ai/memory/direction-memory.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 18121
+    },
+    {
+      "path": "/atom-ai/agents/direction-agents.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 16809
+    },
+    {
+      "path": "/atom-ai/hero/hero-atom.avif",
+      "role": "hero",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 36759
     },
     {
       "path": "/atom-ai/vision/capability-vision-a.avif",
@@ -122,8 +131,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9313
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 36667
     },
     {
       "path": "/atom-ai/vision/capability-vision-b.avif",
@@ -131,8 +140,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7199
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 15053
     },
     {
       "path": "/atom-ai/memory/capability-memory-a.avif",
@@ -140,8 +149,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9136
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 37779
     },
     {
       "path": "/atom-ai/memory/capability-memory-b.avif",
@@ -149,17 +158,17 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6805
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 27370
     },
     {
-      "path": "/atom-ai/image/capability-image-a.webp",
+      "path": "/atom-ai/image/capability-image-a.avif",
       "role": "capability",
       "width": 800,
       "height": 800,
-      "format": "webp",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8086
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 42991
     },
     {
       "path": "/atom-ai/image/capability-image-b.avif",
@@ -167,8 +176,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5970
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 64221
     },
     {
       "path": "/atom-ai/video/capability-video-a.avif",
@@ -176,8 +185,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6574
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 26886
     },
     {
       "path": "/atom-ai/video/capability-video-b.avif",
@@ -185,8 +194,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9109
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 31808
     },
     {
       "path": "/atom-ai/music/capability-music-a.avif",
@@ -194,8 +203,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6728
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 25729
     },
     {
       "path": "/atom-ai/music/capability-music-b.avif",
@@ -203,8 +212,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9590
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 23174
     },
     {
       "path": "/atom-ai/dev/capability-dev-a.avif",
@@ -212,8 +221,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9682
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 17160
     },
     {
       "path": "/atom-ai/dev/capability-dev-b.avif",
@@ -221,8 +230,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8192
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 19099
     },
     {
       "path": "/atom-ai/agents/capability-agents-a.avif",
@@ -230,8 +239,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8907
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22143
     },
     {
       "path": "/atom-ai/agents/capability-agents-b.avif",
@@ -239,8 +248,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7244
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 33032
     },
     {
       "path": "/atom-ai/research/capability-research-a.avif",
@@ -248,8 +257,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8944
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 50122
     },
     {
       "path": "/atom-ai/research/capability-research-b.avif",
@@ -257,17 +266,17 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6229
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 41425
     },
     {
-      "path": "/atom-ai/office/capability-office-a.webp",
+      "path": "/atom-ai/office/capability-office-a.avif",
       "role": "capability",
       "width": 800,
       "height": 800,
-      "format": "webp",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7932
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 21876
     },
     {
       "path": "/atom-ai/office/capability-office-b.avif",
@@ -275,8 +284,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5934
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 18893
     },
     {
       "path": "/atom-ai/academy/capability-academy-a.avif",
@@ -284,8 +293,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6657
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 42910
     },
     {
       "path": "/atom-ai/academy/capability-academy-b.avif",
@@ -293,8 +302,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9100
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 53457
     },
     {
       "path": "/atom-ai/life/capability-life-a.avif",
@@ -302,8 +311,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6586
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 36046
     },
     {
       "path": "/atom-ai/life/capability-life-b.avif",
@@ -311,8 +320,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9569
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22236
     },
     {
       "path": "/atom-ai/business/capability-business-a.avif",
@@ -320,8 +329,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9751
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 49879
     },
     {
       "path": "/atom-ai/business/capability-business-b.avif",
@@ -329,8 +338,8 @@
       "width": 800,
       "height": 800,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8015
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 48418
     },
     {
       "path": "/atom-ai/showcase/demo-01.avif",
@@ -338,8 +347,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8604
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 30805
     },
     {
       "path": "/atom-ai/showcase/demo-02.avif",
@@ -347,8 +356,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7627
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 26445
     },
     {
       "path": "/atom-ai/showcase/demo-03.avif",
@@ -356,8 +365,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6761
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 32457
     },
     {
       "path": "/atom-ai/showcase/demo-04.avif",
@@ -365,8 +374,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5679
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22907
     },
     {
       "path": "/atom-ai/showcase/demo-05.avif",
@@ -374,8 +383,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5544
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 16744
     },
     {
       "path": "/atom-ai/showcase/demo-06.avif",
@@ -383,8 +392,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7686
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 37554
     },
     {
       "path": "/atom-ai/showcase/demo-07.avif",
@@ -392,8 +401,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8751
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 17530
     },
     {
       "path": "/atom-ai/showcase/demo-08.avif",
@@ -401,8 +410,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7750
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 80676
     },
     {
       "path": "/atom-ai/showcase/demo-09.avif",
@@ -410,8 +419,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6847
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 26082
     },
     {
       "path": "/atom-ai/showcase/demo-10.avif",
@@ -419,8 +428,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5402
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 21780
     },
     {
       "path": "/atom-ai/showcase/demo-11.avif",
@@ -428,8 +437,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5482
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 35977
     },
     {
       "path": "/atom-ai/showcase/demo-12.avif",
@@ -437,8 +446,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8315
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 12271
     },
     {
       "path": "/atom-ai/showcase/demo-13.avif",
@@ -446,8 +455,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7425
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 20541
     },
     {
       "path": "/atom-ai/showcase/demo-14.avif",
@@ -455,8 +464,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7671
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 18890
     },
     {
       "path": "/atom-ai/showcase/demo-15.avif",
@@ -464,8 +473,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6589
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 14168
     },
     {
       "path": "/atom-ai/showcase/demo-16.avif",
@@ -473,8 +482,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5496
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 25341
     },
     {
       "path": "/atom-ai/showcase/demo-17.avif",
@@ -482,8 +491,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5514
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22617
     },
     {
       "path": "/atom-ai/showcase/demo-18.avif",
@@ -491,8 +500,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9675
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 28950
     },
     {
       "path": "/atom-ai/showcase/demo-19.avif",
@@ -500,8 +509,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8211
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22606
     },
     {
       "path": "/atom-ai/showcase/demo-20.avif",
@@ -509,8 +518,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7744
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 21713
     },
     {
       "path": "/atom-ai/showcase/demo-21.avif",
@@ -518,8 +527,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6781
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 23417
     },
     {
       "path": "/atom-ai/showcase/demo-22.avif",
@@ -527,8 +536,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5475
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 26809
     },
     {
       "path": "/atom-ai/showcase/demo-23.avif",
@@ -536,8 +545,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5361
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 14380
     },
     {
       "path": "/atom-ai/showcase/demo-24.avif",
@@ -545,8 +554,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9007
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 21035
     },
     {
       "path": "/atom-ai/showcase/demo-25.avif",
@@ -554,8 +563,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8141
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22899
     },
     {
       "path": "/atom-ai/showcase/demo-26.avif",
@@ -563,8 +572,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7813
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 15216
     },
     {
       "path": "/atom-ai/showcase/demo-27.avif",
@@ -572,8 +581,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6478
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 32606
     },
     {
       "path": "/atom-ai/showcase/demo-28.avif",
@@ -581,8 +590,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5597
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 38215
     },
     {
       "path": "/atom-ai/showcase/demo-29.avif",
@@ -590,8 +599,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5489
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 20642
     },
     {
       "path": "/atom-ai/showcase/demo-30.avif",
@@ -599,8 +608,8 @@
       "width": 960,
       "height": 540,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8279
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 32837
     },
     {
       "path": "/atom-ai/marketing/banner-01.avif",
@@ -608,8 +617,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7309
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 16699
     },
     {
       "path": "/atom-ai/marketing/banner-02.avif",
@@ -617,8 +626,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8055
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 7256
     },
     {
       "path": "/atom-ai/marketing/banner-03.avif",
@@ -626,8 +635,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6164
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 18652
     },
     {
       "path": "/atom-ai/marketing/banner-04.avif",
@@ -635,8 +644,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5312
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 24842
     },
     {
       "path": "/atom-ai/marketing/banner-05.avif",
@@ -644,8 +653,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5297
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 24890
     },
     {
       "path": "/atom-ai/marketing/banner-06.avif",
@@ -653,8 +662,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8017
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 19349
     },
     {
       "path": "/atom-ai/marketing/banner-07.avif",
@@ -662,8 +671,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6988
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 24133
     },
     {
       "path": "/atom-ai/marketing/banner-08.avif",
@@ -671,8 +680,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7587
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 10604
     },
     {
       "path": "/atom-ai/marketing/banner-09.avif",
@@ -680,8 +689,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6236
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 27530
     },
     {
       "path": "/atom-ai/marketing/banner-10.avif",
@@ -689,8 +698,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5325
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 12025
     },
     {
       "path": "/atom-ai/marketing/banner-11.avif",
@@ -698,8 +707,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 5124
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 24666
     },
     {
       "path": "/atom-ai/marketing/banner-12.avif",
@@ -707,8 +716,8 @@
       "width": 1200,
       "height": 400,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9670
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 16114
     },
     {
       "path": "/atom-ai/mobile/mobile-01.avif",
@@ -716,8 +725,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4690
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 6140
     },
     {
       "path": "/atom-ai/mobile/mobile-02.avif",
@@ -725,8 +734,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4552
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 13283
     },
     {
       "path": "/atom-ai/mobile/mobile-03.avif",
@@ -734,8 +743,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4677
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 12568
     },
     {
       "path": "/atom-ai/mobile/mobile-04.avif",
@@ -743,8 +752,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4647
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 13241
     },
     {
       "path": "/atom-ai/mobile/mobile-05.avif",
@@ -752,8 +761,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4637
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 15555
     },
     {
       "path": "/atom-ai/mobile/mobile-06.avif",
@@ -761,8 +770,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4778
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 19703
     },
     {
       "path": "/atom-ai/mobile/mobile-07.avif",
@@ -770,8 +779,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4720
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 10584
     },
     {
       "path": "/atom-ai/mobile/mobile-08.avif",
@@ -779,8 +788,8 @@
       "width": 540,
       "height": 960,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 4780
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 36952
     },
     {
       "path": "/atom-ai/business/business-01.avif",
@@ -788,8 +797,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7779
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 22175
     },
     {
       "path": "/atom-ai/business/business-02.avif",
@@ -797,8 +806,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7415
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 15879
     },
     {
       "path": "/atom-ai/business/business-03.avif",
@@ -806,8 +815,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8812
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 20850
     },
     {
       "path": "/atom-ai/business/business-04.avif",
@@ -815,8 +824,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8052
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 11405
     },
     {
       "path": "/atom-ai/business/business-05.avif",
@@ -824,8 +833,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8130
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 18984
     },
     {
       "path": "/atom-ai/business/business-06.avif",
@@ -833,8 +842,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 9862
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 29059
     },
     {
       "path": "/atom-ai/business/business-07.avif",
@@ -842,8 +851,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8554
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 20538
     },
     {
       "path": "/atom-ai/business/business-08.avif",
@@ -851,8 +860,8 @@
       "width": 800,
       "height": 600,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7697
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 23331
     },
     {
       "path": "/atom-ai/hero/background-01.webp",
@@ -860,26 +869,26 @@
       "width": 1280,
       "height": 720,
       "format": "webp",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7760
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 27416
     },
     {
-      "path": "/atom-ai/hero/background-02.avif",
-      "role": "background",
-      "width": 1280,
-      "height": 720,
-      "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7832
-    },
-    {
-      "path": "/atom-ai/hero/background-03.webp",
+      "path": "/atom-ai/hero/background-02.webp",
       "role": "background",
       "width": 1280,
       "height": 720,
       "format": "webp",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 8452
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 13062
+    },
+    {
+      "path": "/atom-ai/hero/background-03.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 17612
     },
     {
       "path": "/atom-ai/hero/background-04.avif",
@@ -887,8 +896,8 @@
       "width": 1280,
       "height": 720,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 6917
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 16689
     },
     {
       "path": "/atom-ai/hero/background-05.avif",
@@ -896,35 +905,35 @@
       "width": 1280,
       "height": 720,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7514
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 42106
     },
     {
-      "path": "/atom-ai/hero/background-06.avif",
-      "role": "background",
-      "width": 1280,
-      "height": 720,
-      "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7587
-    },
-    {
-      "path": "/atom-ai/hero/background-07.webp",
+      "path": "/atom-ai/hero/background-06.webp",
       "role": "background",
       "width": 1280,
       "height": 720,
       "format": "webp",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7634
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 15370
     },
     {
-      "path": "/atom-ai/hero/background-08.avif",
+      "path": "/atom-ai/hero/background-07.avif",
       "role": "background",
       "width": 1280,
       "height": 720,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 7726
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 60090
+    },
+    {
+      "path": "/atom-ai/hero/background-08.webp",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "webp",
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 19720
     },
     {
       "path": "/atom-ai/brand/icon-01.avif",
@@ -932,8 +941,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2513
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 2694
     },
     {
       "path": "/atom-ai/brand/icon-02.avif",
@@ -941,8 +950,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2511
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 3764
     },
     {
       "path": "/atom-ai/brand/icon-03.avif",
@@ -950,8 +959,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2665
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 2648
     },
     {
       "path": "/atom-ai/brand/icon-04.avif",
@@ -959,8 +968,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2457
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 1845
     },
     {
       "path": "/atom-ai/brand/icon-05.avif",
@@ -968,8 +977,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2412
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 2780
     },
     {
       "path": "/atom-ai/brand/icon-06.avif",
@@ -977,8 +986,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2676
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 2125
     },
     {
       "path": "/atom-ai/brand/icon-07.avif",
@@ -986,8 +995,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2423
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 1641
     },
     {
       "path": "/atom-ai/brand/icon-08.avif",
@@ -995,8 +1004,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2585
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 2357
     },
     {
       "path": "/atom-ai/brand/icon-09.avif",
@@ -1004,8 +1013,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2669
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 1916
     },
     {
       "path": "/atom-ai/brand/icon-10.avif",
@@ -1013,8 +1022,8 @@
       "width": 256,
       "height": 256,
       "format": "avif",
-      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
-      "bytes": 2470
+      "origin": "original ATOM artwork from the built-in image generator; no MiniMax, Polza, or other ATOM provider account was billed; no third-party brand marks and no fake product UI screenshots",
+      "bytes": 3766
     }
   ]
 }

@@ -6,6 +6,21 @@ import { join } from "node:path";
 const root = new URL("../public/atom-ai/", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("assets-manifest.json", root), "utf8"));
 
+const DIRECTIONS = [
+  "life",
+  "business",
+  "image",
+  "video",
+  "music",
+  "dev",
+  "agents",
+  "research",
+  "office",
+  "academy",
+  "vision",
+  "memory",
+];
+
 function walk(dir, acc = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
@@ -17,7 +32,8 @@ function walk(dir, acc = []) {
 
 test("манифест ассетов совпадает с файлами на диске", () => {
   assert.equal(manifest.created, manifest.files.length);
-  assert.equal(manifest.created, 112);
+  assert.equal(manifest.created, 113);
+  assert.equal(manifest.target, 113);
   assert.equal(manifest.missing.length, 0);
   const disk = walk(root.pathname);
   assert.equal(disk.length, manifest.files.length);
@@ -28,10 +44,11 @@ test("манифест ассетов совпадает с файлами на 
     assert.ok(file.width > 0 && file.height > 0);
     assert.ok(["webp", "avif"].includes(file.format));
     assert.ok(file.origin);
+    assert.match(file.origin, /built-in image generator/);
     const diskPath = new URL("../public" + file.path, import.meta.url);
     assert.equal(existsSync(diskPath), true, file.path);
     assert.equal(statSync(diskPath).size, file.bytes);
-    assert.ok(file.bytes > 400, file.path);
+    assert.ok(file.bytes > 1000, file.path);
   }
   for (const path of disk) {
     const rel = "/atom-ai/" + path.split("/atom-ai/")[1];
@@ -41,4 +58,24 @@ test("манифест ассетов совпадает с файлами на 
   for (const folder of folders) {
     assert.equal(existsSync(new URL(folder + "/", root)), true, folder);
   }
+});
+
+test("12 направлений совпадают с брифом, включая VISION и MEMORY", () => {
+  const directions = manifest.files.filter((f) => f.role === "direction");
+  assert.equal(directions.length, 12);
+  const names = directions.map((f) => f.path.split("/").pop().replace(/\.(avif|webp)$/, ""));
+  assert.deepEqual(
+    names.sort(),
+    DIRECTIONS.map((name) => `direction-${name}`).sort(),
+  );
+  for (const name of DIRECTIONS) {
+    const file = directions.find((f) => f.path.includes(`/direction-${name}.`));
+    assert.ok(file, name);
+    assert.equal(file.path.startsWith(`/atom-ai/${name}/`), true, file.path);
+  }
+  assert.equal(existsSync(new URL("brand/direction-brand.avif", root)), false);
+  assert.equal(existsSync(new URL("hero/direction-hero.avif", root)), false);
+  const hero = manifest.files.filter((f) => f.role === "hero");
+  assert.equal(hero.length, 1);
+  assert.match(hero[0].path, /^\/atom-ai\/hero\/hero-atom\.(avif|webp)$/);
 });

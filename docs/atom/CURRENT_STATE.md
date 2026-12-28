@@ -218,9 +218,11 @@ See `/workspace/docs/atom/DESIGN_SYSTEM.md` and `/workspace/docs/atom/BRAND_GUID
 
 See `/workspace/docs/atom/ASSETS_MANIFEST.md`.
 
-- 112 original procedural images are in `public/atom-ai/`.
+- 113 original generated images are in `public/atom-ai/`.
+- The 12 direction images are LIFE, BUSINESS, IMAGE, VIDEO, MUSIC, DEV, AGENTS, RESEARCH, OFFICE, ACADEMY, VISION, and MEMORY.
+- A dedicated hero image is `/atom-ai/hero/hero-atom.avif`.
 - Manifest lists path, role, dimensions, format, and origin for every file.
-- Paid image APIs were not called. Commercial pages were not built.
+- The built-in generator was used and did not bill MiniMax, Polza, or other ATOM provider accounts. Commercial pages were not built.
 - Live Poehali was not overwritten.
 
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.
