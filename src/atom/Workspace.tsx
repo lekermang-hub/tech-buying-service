@@ -27,6 +27,7 @@ import { clearDNA, loadDNA, saveDNA } from "./personality/PersonalDNA";
 import { AtomVision } from "./vision/AtomVision";
 import { takeAtomHandoff } from "./commercial/handoff";
 import { DIRECTIONS } from "./commercial/catalog";
+import { useAtomPwa } from "./commercial/useAtomPwa";
 import { Link } from "react-router-dom";
 import "./workspace.css";
 
@@ -60,6 +61,7 @@ function Picture({ file, alt }: { file: File; alt: string }) {
 }
 
 export default function Workspace({ commercial = true }: { commercial?: boolean }) {
+  useAtomPwa(commercial);
   const { voice, phase, work } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState("");

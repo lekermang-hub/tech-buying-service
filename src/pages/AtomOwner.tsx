@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageSEO from "@/components/seo/PageSEO";
 import { AtomButton, AtomCard, AtomHeading, AtomText } from "@/atom/design";
@@ -6,12 +6,18 @@ import { AtomCommercialShell } from "@/atom/commercial/AtomCommercialShell";
 import { ATOM_BRAIN_PROFILES } from "@/atom/visual/AtomBrainProfiles";
 import { DIRECTIONS } from "@/atom/commercial/catalog";
 import { costSummary, loadOwnerDraft, memorySummary, saveOwnerDraft } from "@/atom/commercial/localStore";
+import {
+  catalogPriceLine,
+  fetchPolzaCatalog,
+  routeAtomDirection,
+  type PolzaCatalogSnapshot,
+} from "@/atom/commercial/polzaCatalog";
 
 const unavailable = [
   ["Пользователи", "Серверный список пользователей ATOM в этом репозитории отсутствует."],
   ["Тарифы", "Живая таблица тарифов ATOM недоступна."],
   ["Наценки", "Серверные наценки недоступны. Можно сохранить только локальную заметку."],
-  ["Модели ИИ", "Идентификаторы живых моделей ATOM на сервере неизвестны."],
+  ["Модели ИИ", "Идентификаторы живых моделей ATOM на сервере неизвестны. Публичный каталог Polza не подменяет эту модель."],
   ["Доходы", "Нет серверного журнала доходов ATOM."],
   ["Прибыль", "Прибыль нельзя посчитать без доходов и подтверждённой себестоимости."],
   ["Подписки", "Сервер подписок ATOM не подключён."],
@@ -23,6 +29,25 @@ export default function AtomOwner() {
   const cost = costSummary();
   const [draft, setDraft] = useState(() => loadOwnerDraft());
   const [saved, setSaved] = useState("");
+  const [catalog, setCatalog] = useState<PolzaCatalogSnapshot | null>(null);
+  const [catalogNote, setCatalogNote] = useState("Публичный каталог Polza ещё не загружен.");
+  const workspaceRoute = routeAtomDirection("workspace");
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchPolzaCatalog(fetch, controller.signal)
+      .then((snapshot) => {
+        setCatalog(snapshot);
+        setCatalogNote(
+          `Публичный каталог: ${snapshot.total} моделей. Это список Polza, не живая модель ATOM.`,
+        );
+      })
+      .catch(() => {
+        setCatalog(null);
+        setCatalogNote("Статус: BLOCKED. Публичный каталог Polza в этом браузере не открылся.");
+      });
+    return () => controller.abort();
+  }, []);
 
   return (
     <AtomCommercialShell title="ATOM CONTROL CENTER">
@@ -79,6 +104,23 @@ export default function AtomOwner() {
               Голос
             </AtomHeading>
             <AtomText>Текущий голос: Deep_Voice_Man. Смена голоса в этом кабинете закрыта.</AtomText>
+          </AtomCard>
+          <AtomCard>
+            <AtomHeading as="h2" size="lg">
+              Каталог моделей Polza
+            </AtomHeading>
+            <AtomText>{catalogNote}</AtomText>
+            <p className="atom-commercial__note">
+              Маршрут рабочего пространства: {workspaceRoute.catalogType}. Живая модель ATOM: {workspaceRoute.liveAtomModel}.
+              Генерация через Polza: {workspaceRoute.completions}.
+            </p>
+            {catalog && (
+              <AtomText>
+                chat {catalog.byType.chat ?? 0}, image {catalog.byType.image ?? 0}, video {catalog.byType.video ?? 0}, music{" "}
+                {catalog.byType.music ?? 0}. {catalogPriceLine(catalog.models.find((item) => item.id === "openai/gpt-4o")) ??
+                  "Цена openai/gpt-4o в ответе каталога не найдена."}
+              </AtomText>
+            )}
           </AtomCard>
           <AtomCard>
             <AtomHeading as="h2" size="lg">

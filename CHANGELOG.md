@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-28 — Plan docs, PWA, public Polza catalog
+
+- Added the missing ATOM plan documents and root `AGENTS.md`.
+- ATOM PWA manifest now ships 192/512 icons and commercial pages capture the install prompt.
+- Public Polza catalog listing and direction routing are in GitHub. Paid completions stay blocked.
+- Live Poehali was not published. `Deep_Voice_Man`, shop hero, and CRM were not changed.
+
 ## 2026-12-28 — Neural brain V12
 
 - Replaced the particle sphere with an anatomical digital brain inside a transparent Fresnel sphere.

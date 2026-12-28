@@ -1,7 +1,9 @@
 import PageSEO from "@/components/seo/PageSEO";
 import Workspace from "@/atom/Workspace";
+import { useAtomPwa } from "@/atom/commercial/useAtomPwa";
 
 export default function ReliseiiApp() {
+  useAtomPwa(true);
   return (
     <>
       <PageSEO

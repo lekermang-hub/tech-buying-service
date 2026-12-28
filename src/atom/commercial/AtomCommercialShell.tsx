@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { AtomBadge, AtomPage } from "@/atom/design";
 import { RELISEII_NAV } from "@/atom/commercial/catalog";
+import { useAtomPwa } from "@/atom/commercial/useAtomPwa";
 import "@/atom/commercial/commercial.css";
 
 export function AtomCommercialShell({
@@ -11,20 +12,9 @@ export function AtomCommercialShell({
   title: string;
   children: ReactNode;
 }) {
+  useAtomPwa(true);
   useEffect(() => {
-    const previous = document.querySelector('link[rel="manifest"]') as HTMLLinkElement | null;
-    const href = previous?.getAttribute("href") ?? "/manifest.json";
-    let link = previous;
-    if (!link) {
-      link = document.createElement("link");
-      link.rel = "manifest";
-      document.head.appendChild(link);
-    }
-    link.href = "/atom-manifest.json";
     document.title = title;
-    return () => {
-      if (link) link.href = href;
-    };
   }, [title]);
 
   return (

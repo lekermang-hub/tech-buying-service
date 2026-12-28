@@ -7,6 +7,7 @@ import { atom } from "@/atom/runtime";
 import { DIRECTIONS, NOT_READY_CLAIMS } from "@/atom/commercial/catalog";
 import { setAtomHandoff } from "@/atom/commercial/handoff";
 import { AtomCommercialShell } from "@/atom/commercial/AtomCommercialShell";
+import { promptAtomInstall } from "@/atom/commercial/pwa";
 
 export default function Reliseii() {
   const navigate = useNavigate();
@@ -21,11 +22,8 @@ export default function Reliseii() {
   };
 
   const install = async () => {
-    const promptEvent = (window as Window & { deferredAtomInstall?: { prompt: () => Promise<void> } }).deferredAtomInstall;
-    if (promptEvent) {
-      await promptEvent.prompt();
-      return;
-    }
+    const prompted = await promptAtomInstall();
+    if (prompted) return;
     setInstallNote("Откройте ATOM в браузере. Отдельный установочный пакет пока недоступен.");
   };
 
