@@ -3,7 +3,7 @@
 Из корня репозитория:
 
 ```bash
-node --test platform/atlas/test/atlas.test.mjs
+node --test platform/atlas/test/*.test.mjs
 node platform/atlas/src/cli.mjs models
 node platform/atlas/src/cli.mjs projects
 node platform/atlas/src/cli.mjs plan develop atom "Атлас, добавь на главную страницу новый информационный блок"

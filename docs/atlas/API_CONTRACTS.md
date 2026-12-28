@@ -30,6 +30,8 @@
 
 Вход новой платформы: `createAccount` и `login` пишут отдельные JSON-файлы. Пароль в файл не попадает. `chatTurn` требует сессию. Ключ Polza передаёт только сервер. Ответ помечается `published: false`.
 
+Локальный сервер `createAtlasServer` слушает только эту машину. Маршруты: `/health`, `/models`, `/kernel`, `/register`, `/login`, `/chat`, `/voice`, `/memory`, `/cabinet`, `/jobs`, `/devices`. Сессия передаётся заголовком `Authorization: Bearer`. Публикация и касса магазина не вызываются.
+
 ## Живой магазин
 
 Контракты `/api/atom/ask`, `/api/atom/stt` и `/api/atom/tts` принадлежат сборке Poehali. Этот этап их не менял.

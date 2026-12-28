@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Изолированное ядро ATLAS: каталог Polza, бюджет и серверный шлюз инструментов. Не входит в сборку Скупка24.",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "start": "node src/listen.mjs"
   }
 }
