@@ -21,7 +21,7 @@
 | --- | --- | --- | --- |
 | V10 Emotional Core | `feature/atom-emotional-core-v10` | `e42618e06647f945688cd21b746cac21dce88a92` | сохранена |
 | V11 Ultimate Commercial | `feature/atom-ultimate-commercial-v11` | `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` | сохранена, PR #1 влит |
-| V12 Neural Brain | `feature/atom-neural-brain-v12` | `e20fe14c41025ef917090c28dae51e80d6184e84` | PR #2 |
+| V12 Neural Brain | `feature/atom-neural-brain-v12` | HEAD ветки после последнего push; полный SHA в PR #2 | PR #2 |
 
 PR #1: `https://github.com/lekermang-hub/tech-buying-service/pull/1`  
 Влит в `feature/atom-ultimate-commercial-v11`. Merge commit: `32bec53f16731036e2ad71d62933e4e60f5847bd`.  
@@ -49,7 +49,7 @@ PR #2: `https://github.com/lekermang-hub/tech-buying-service/pull/2`
 - `d3bc558ed4d46dd2ae1ebe811cf01a09252a6d84` — коммерческие маршруты, 36 профилей, скриншоты, проверка webhook ЮKassa
 - `e20fe14c41025ef917090c28dae51e80d6184e84` — пакет передачи Poehali.dev и UUID-проверка `payment_id` ЮKassa
 
-HEAD V12 на момент пакета: `e20fe14c41025ef917090c28dae51e80d6184e84`. Если после этой записи появится ещё один коммит, актуальный SHA будет в PR #2.
+Полный SHA головы `feature/atom-neural-brain-v12` после push указан в PR #2. Содержательный пакет передачи зафиксирован коммитом `e20fe14c41025ef917090c28dae51e80d6184e84`.
 
 ## Проверка PR #1 и 113 изображений
 
