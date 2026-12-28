@@ -13,7 +13,6 @@ const RUNNER_TOOLS = new Set([
   "git.push",
   "git.pull_request",
   "build.run",
-  "preview.create",
   "browser.inspect",
   "browser.screenshot",
   "deployment.prepare",
@@ -27,7 +26,6 @@ const NOT_ENABLED = new Set([
   "git.pull_request",
   "build.run",
   "lint.run",
-  "preview.create",
   "browser.inspect",
   "browser.screenshot",
   "logs.read",
@@ -131,6 +129,7 @@ async function run(ctx, name, args, project) {
   if (name === "git.commit") return commit(ctx, args.message);
   if (name === "test.run") return runTests(ctx.root, args.path);
   if (name === "security.scan") return scan(ctx.root);
+  if (name === "preview.create") return createPreview(ctx.root, project);
   fail("unknown_tool", "Инструмент не реализован.");
 }
 
@@ -269,6 +268,24 @@ async function runTests(root, relativePath) {
   } catch (error) {
     return { passed: false, output: clip(`${error.stdout ?? ""}\n${error.stderr ?? ""}\n${error.message ?? ""}`) };
   }
+}
+
+async function createPreview(root, project) {
+  const relative = "atlas-preview/status.json";
+  const resolved = resolveInside(root, relative);
+  if (!resolved.ok) fail(resolved.code, "Предпросмотр недоступен.");
+  const body = {
+    projectId: project.id,
+    domain: project.domain,
+    published: false,
+    https: false,
+    url: null,
+    createdAt: new Date().toISOString(),
+    note: "Локальная карточка предпросмотра. Сайт, DNS и касса магазина не изменялись.",
+  };
+  await fs.mkdir(path.dirname(resolved.full), { recursive: true });
+  await fs.writeFile(resolved.full, `${JSON.stringify(body, null, 2)}\n`, "utf8");
+  return body;
 }
 
 async function scan(root) {

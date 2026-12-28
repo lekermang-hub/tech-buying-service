@@ -20,7 +20,7 @@ export const tools = [
   { name: "test.run", description: "Запуск node --test для файла внутри рабочей копии", schema: { properties: { path: relPath }, required: ["path"] } },
   { name: "lint.run", description: "Линтер. В этой версии выключен", schema: { properties: {}, required: [] } },
   { name: "security.scan", description: "Поиск секретов по именам и маркерам без вывода их значений", schema: { properties: {}, required: [] } },
-  { name: "preview.create", description: "Предпросмотр. Нужен облачный раннер", schema: { properties: {}, required: [] } },
+  { name: "preview.create", description: "Локальная карточка предпросмотра без публикации", schema: { properties: {}, required: [] } },
   { name: "browser.inspect", description: "Осмотр страницы. Нужен облачный раннер", schema: { properties: { url: { type: "string", maxLength: 300 } }, required: ["url"] } },
   { name: "browser.screenshot", description: "Снимок страницы. Нужен облачный раннер", schema: { properties: { url: { type: "string", maxLength: 300 } }, required: ["url"] } },
   { name: "logs.read", description: "Журналы продакшена. В этой версии выключено", schema: { properties: {}, required: [] } },

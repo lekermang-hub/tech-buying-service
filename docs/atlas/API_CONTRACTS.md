@@ -24,7 +24,9 @@
 
 Имена инструментов совпадают со спецификацией: `project.list`, `file.read`, `file.patch`, `git.branch`, `deployment.publish` и остальные из `platform/atlas/src/tools.mjs`.
 
-Сейчас реально выполняются чтение, поиск, правка, создание файла, ветка, коммит, `node --test` и поиск секретов. Публикация, push, Pull Request, сборка и браузер возвращают `runner_required` и ничего не выкладывают.
+Сейчас реально выполняются чтение, поиск, правка, создание файла, ветка, коммит, `node --test`, поиск секретов и локальная карточка `preview.create`. Публикация, push, Pull Request, сборка и браузер возвращают `runner_required` и ничего не выкладывают.
+
+Задача студии: `openStudioTask({ actor, projectId, text, mode, ledgerFile, budget })`. Журнал — JSON-файл, который задаёт сервер. Это не база Скупка24.
 
 ## Живой магазин
 
