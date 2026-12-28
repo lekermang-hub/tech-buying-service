@@ -161,6 +161,10 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | A2 | Asset manifest matches files on disk | V11 GitHub | PASS | `tests/atom-assets.test.mjs` |
 | A3 | ATOM asset set avoided paid image APIs | V11 GitHub | PASS | Built-in generator was used; no MiniMax, Polza, or other ATOM provider account was billed |
 | A4 | Live Poehali serves the V11 asset set | live | FAIL | Not published |
+| M1 | `/reliseii` commercial marketing page | V11 GitHub | PASS | Full page with brand sphere, slogan, request, mic, photo, start, install |
+| M2 | 12 direction pages with SEO and honest limits | V11 GitHub | PASS | `/reliseii/:direction` for LIFE–MEMORY; unimplemented tools marked not ready |
+| M3 | Live tariffs unchanged and not invented | V11 GitHub | PASS | No tariff table in repo; page says live prices are not shown |
+| M4 | Live Poehali serves the V11 commercial pages | live | FAIL | Not published |
 
 ## Poehali report vs this audit
 

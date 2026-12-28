@@ -25,6 +25,7 @@ import { useAtomPage } from "./useAtomPage";
 import { edits, quickEdit, renderPhoto, taskKind, type Edit } from "./photo";
 import { clearDNA, loadDNA, saveDNA } from "./personality/PersonalDNA";
 import { AtomVision } from "./vision/AtomVision";
+import { takeAtomHandoff } from "./commercial/handoff";
 import "./workspace.css";
 
 const symbols = {
@@ -90,6 +91,10 @@ export default function Workspace() {
     atom.bindMemory();
     const restored = atom.memory.all().map((turn) => ({ role: turn.role, text: turn.text }));
     if (restored.length) setLines(restored);
+    const handoff = takeAtomHandoff();
+    const query = new URLSearchParams(window.location.search).get("q");
+    if (handoff.text || query) setText(handoff.text || query || "");
+    if (handoff.files?.length) void add(handoff.files);
   }, []);
   useEffect(() => {
     const box = log.current;

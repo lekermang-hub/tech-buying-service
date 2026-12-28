@@ -1,6 +1,6 @@
 # ATOM design system
 
-Shared tokens and primitives for later ATOM pages. This commit does not build the commercial pages or the image set. The current `/reliseii` stub can stay until that later commit.
+Shared tokens and primitives for ATOM pages. Commercial pages import `@/atom/design`.
 
 Shop pages keep the existing gold/black identity in `src/index.css`. ATOM tokens live under `.atom-brand` and must not replace shop `:root` values.
 
@@ -73,7 +73,5 @@ Respect `prefers-reduced-motion`. Primitives do not add looping decoration.
 
 ## Out of scope here
 
-- Full commercial pages
-- ATOM image set
 - Restyling the shop
 - Publishing or deploying

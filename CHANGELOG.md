@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28 — Commercial pages
+
+- Built the full `/reliseii` marketing page and 12 direction pages: LIFE, BUSINESS, IMAGE, VIDEO, MUSIC, DEV, AGENTS, RESEARCH, OFFICE, ACADEMY, VISION, MEMORY.
+- Pages import `@/atom/design` and images from `public/atom-ai/`.
+- `/reliseii` keeps the large living ATOM. The shop homepage still keeps the compact 62/96 sphere.
+- Unimplemented tools are marked not ready. Demo images are labeled as illustrations, not generator results.
+- Live tariffs were not changed. No tariff table exists in this repository, so brief prices are not shown as live prices.
+- Workspace, control center, and marketing plan were not started. Live Poehali was not changed.
+
 ## 2026-12-28 — Commercial-quality visual assets
 
 - Replaced the procedural blob set with original artwork from the built-in image generator.

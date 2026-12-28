@@ -211,7 +211,16 @@ See `/workspace/docs/atom/DESIGN_SYSTEM.md` and `/workspace/docs/atom/BRAND_GUID
 
 - ATOM tokens and primitives live in `src/atom/design/`. Later pages should import `@/atom/design`.
 - Shop `:root` gold/black tokens were not replaced.
-- `/reliseii` remains the Living Sphere stub until the commercial-pages commit.
+- Commercial pages are described below.
+- Live Poehali was not overwritten.
+
+## Commercial pages on GitHub V11
+
+- `/reliseii` is the ATOM marketing page with the large living sphere, request field, microphone, photo attach, start, and install action.
+- Direction pages: `/reliseii/life`, `/business`, `/image`, `/video`, `/music`, `/dev`, `/agents`, `/research`, `/office`, `/academy`, `/vision`, `/memory`.
+- Pages use `@/atom/design` and `public/atom-ai/` images.
+- Not ready on these pages: image/video/music generation, agents catalog, site creation, dedicated mobile app, ATOM install package, referral program, live tariff table, cross-device memory.
+- Shop homepage identity and compact 62/96 sphere were not changed.
 - Live Poehali was not overwritten.
 
 ## Visual assets on GitHub V11

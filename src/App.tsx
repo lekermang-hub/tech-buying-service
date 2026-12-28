@@ -39,6 +39,7 @@ const safeLazy = <P extends object>(factory: () => Promise<{ default: ComponentT
 const Atom = safeLazy(() => import("./atom/Workspace"));
 const AtomLab = safeLazy(() => import("./atom/VisualLab"));
 const Reliseii = safeLazy(() => import("./pages/Reliseii"));
+const AtomDirection = safeLazy(() => import("./pages/AtomDirection"));
 const Index = safeLazy(() => import("./pages/Index"));
 const Admin = safeLazy(() => import("./pages/Admin"));
 const Cabinet = safeLazy(() => import("./pages/Cabinet"));
@@ -172,6 +173,7 @@ const App = () => {
             <Route path="/atom" element={<Atom />} />
             <Route path="/atom/lab" element={<AtomLab />} />
             <Route path="/reliseii" element={<Reliseii />} />
+            <Route path="/reliseii/:direction" element={<AtomDirection />} />
             <Route path="/" element={<Index />} />
             <Route path="/TopGold" element={<Index goldOpen />} />
             <Route path="/admin" element={<Admin />} />
