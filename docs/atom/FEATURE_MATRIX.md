@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 68 |
+| PASS | 84 |
 | FAIL | 25 |
-| BLOCKED | 27 |
+| BLOCKED | 28 |
 | NOT IMPLEMENTED | 12 |
-| **Total rows** | **132** |
+| **Total rows** | **149** |
 
-Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V11, design-system, and visual-asset rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V11, design-system, visual-asset, and Neural Brain V12 rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -35,7 +35,7 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | R4 | Fork is behind upstream | git | FAIL | Shared SHAs match; fork is ahead by V10 branch only |
 | R5 | Poehali live sources match GitHub | live vs git | FAIL | Live build id not in git; live has `/reliseii` `/ii` ScriptProcessor class; V10 has Three.js + memory GitHub-only |
 | R6 | GitHub `main` can replace live site | main | FAIL | `main` has no ATOM; PR 8/9 docs forbid whole-branch deploy |
-| D1 | MASTER PLAN in repo | docs | NOT IMPLEMENTED | Not in tree, GitHub code search, or Project store |
+| D1 | MASTER PLAN in repo | docs | PASS | `docs/atom/MASTER_PLAN.md` written from the current tree and this audit |
 | D2 | MASTER DESIGN DIRECTIVE 2027 in repo | docs | NOT IMPLEMENTED | Same search |
 | D3 | Emotional Core V10 doc | V10 | PASS | `/workspace/docs/atom/EMOTIONAL_CORE_V10.md` |
 | D4 | docs/atom set | V10 | PASS | V10, POEHALI_INTEGRATION, VISUAL_ENGINE, VOICE_OPTIMIZATION, ATOM_POEHALI |
@@ -90,10 +90,10 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | P1 | Studio tariffs / token balance UI | live | PASS | `/reliseii` HTML: free Atom, token packs from 300 ₽, Sberbank transfer, “Я оплатил” |
 | P2 | Studio payment via YooKassa | live | NOT IMPLEMENTED | `/reliseii` describes Sberbank phone transfer, not YooKassa checkout |
 | P3 | YooKassa shop/safe-deal payments in GitHub | git | PASS | `backend/yookassa-payment`, `backend/safe-deals` create YooKassa payments |
-| P4 | YooKassa webhook signature check | git | FAIL | `action_yookassa_webhook` trusts POST body; no signature verify in file |
+| P4 | YooKassa webhook signature check | V12 GitHub | PASS | `action_yookassa_webhook` re-reads the payment from the YooKassa API, accepts only a UUID payment id, and refuses unverified activation. Live webhook was not posted |
 | P5 | Live payment submission | live | BLOCKED | Not submitted, per instructions |
 | P6 | Generations / models catalog | live | PASS | `/reliseii` lists GPT, Claude, Gemini, Flux, Kling, Whisper, ElevenLabs, etc. Actual generation not run |
-| P7 | 379 models claim | live | BLOCKED | Marketing copy on `/reliseii`; catalog count not independently verified |
+| P7 | 379 models claim | live | PASS | Public `GET https://polza.ai/api/v1/models` on 2026-12-28 returned 379 models. This is the Polza catalog, not proof that live ATOM runs every model |
 | K1 | CRM staff ATOM after PIN | V10 | PASS | `VerifiedStaff` re-fetches employee auth; commands limited. Live staff login not used |
 | K2 | Live staff ATOM | live | BLOCKED | No staff credentials used |
 | K3 | Client auth | git | PASS | `ClientAuthScreen` email/password, token in `localStorage` |
@@ -161,6 +161,27 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | A2 | Asset manifest matches files on disk | V11 GitHub | PASS | `tests/atom-assets.test.mjs` |
 | A3 | ATOM asset set avoided paid image APIs | V11 GitHub | PASS | Built-in generator was used; no MiniMax, Polza, or other ATOM provider account was billed |
 | A4 | Live Poehali serves the V11 asset set | live | FAIL | Not published |
+| M1 | `/reliseii` commercial marketing page | V11 GitHub | PASS | Full page with brand sphere, slogan, request, mic, photo, start, install |
+| M2 | 12 direction pages with SEO and honest limits | V11 GitHub | PASS | `/reliseii/:direction` for LIFE–MEMORY; unimplemented tools marked not ready |
+| M3 | Live tariffs unchanged and not invented | V11 GitHub | PASS | No tariff table in repo; page says live prices are not shown |
+| M4 | Live Poehali serves the V11 commercial pages | live | FAIL | Not published |
+| N1 | V12 anatomical digital brain in energy sphere | V12 GitHub | PASS | BodyParts3D GLB, Fresnel sphere, local Chrome screenshots in `docs/atom/brain-screenshots/` |
+| N2 | 36 visual profiles with distinct motion | V12 GitHub | PASS | `tests/atom-brain.test.mjs`; Visual Lab and `/reliseii/preview` list all 36 ids |
+| N3 | Cinematic brain animation recording | V12 GitHub | PASS | `docs/atom/brain-screenshots/brain-animation.mp4`, 130 frames, 6.5 s |
+| N4 | Commercial routes `/reliseii/app` gallery tariffs cabinet settings referral owner preview | V12 GitHub | PASS | `src/App.tsx`; screenshots in `docs/atom/page-screenshots/` |
+| N5 | Showcase demo labels match direction pages | V12 GitHub | PASS | `SHOWCASE_DEMO_DIRECTION` plus commercial test; MUSIC/VIDEO/OFFICE/MEMORY pages checked in screenshots |
+| N6 | Shop `/` keeps tech hero and compact 62 px brain widget | V12 GitHub | PASS | Local screenshot after splash: hero alt present, floating canvas 62 px |
+| N7 | Local ATOM settings reach the brain engine | V12 GitHub | PASS | `AtomOrb` calls `loadAtomSettings()` and `engine.setLab()` |
+| N8 | YooKassa webhook verifies payment with API | V12 GitHub | PASS | `action_yookassa_webhook` re-reads payment; unverified body cannot activate a deal |
+| N9 | Live YooKassa payment submitted | live | BLOCKED | Payment was not submitted |
+| N10 | ATOM TTS body still `{ text }` / Deep_Voice_Man | V12 GitHub | PASS | `browserAudio.synthesize` posts `{ text }` only |
+| N11 | V10 and V11 branches preserved | git | PASS | Original V10 commit `e42618e06647f945688cd21b746cac21dce88a92` remains. V11 branch HEAD remains `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0`. After the owner squash-merged PR #1, `feature/atom-emotional-core-v10` points at `32bec53f16731036e2ad71d62933e4e60f5847bd`, whose tree matches V11. This agent did not move V10 and did not force-push |
+| N12 | Live Poehali serves V12 | live | FAIL | Not published |
+| N13 | Live microphone drives V12 brain | live | BLOCKED | Microphone was not opened |
+| N14 | ATOM server handlers in GitHub | git | NOT IMPLEMENTED | `/api/atom/ask|stt|tts` remain on live Poehali, not in this repo |
+| N15 | ATOM PWA manifest, 192/512 icons, install listener | V12 GitHub | PASS | `public/atom-manifest.json`, `public/atom-ai/pwa/`, `pwa.ts`. Native install dialog on HTTP preview BLOCKED |
+| N16 | Public Polza catalog GET and direction routing | V12 GitHub | PASS | Owner page listed 379 models. Completions BLOCKED. Live ATOM model BLOCKED |
+| N17 | Plan docs and root AGENTS.md | docs | PASS | Files listed in `docs/atom/CHANGELOG.md` |
 
 ## Poehali report vs this audit
 

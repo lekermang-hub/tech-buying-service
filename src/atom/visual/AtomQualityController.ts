@@ -1,4 +1,4 @@
-export type AtomQualityMode = "ECO" | "BALANCED" | "HIGH" | "ULTRA";
+export type AtomQualityMode = "ECO" | "BALANCED" | "HIGH" | "ULTRA" | "CINEMATIC";
 
 export type AtomQuality = {
   mode: AtomQualityMode;
@@ -14,6 +14,7 @@ const COUNTS: Record<AtomQualityMode, number> = {
   BALANCED: 3200,
   HIGH: 6400,
   ULTRA: 12000,
+  CINEMATIC: 18000,
 };
 
 export function budgetFor(quality: AtomQuality, compact: boolean) {
@@ -55,9 +56,11 @@ export class AtomQualityController {
   private frames = 0;
   private last = 0;
   private fps = 60;
+  private locked = false;
 
-  constructor(quality: AtomQuality) {
+  constructor(quality: AtomQuality, locked = false) {
     this.quality = quality;
+    this.locked = locked;
   }
 
   sample(now: number) {
@@ -77,7 +80,7 @@ export class AtomQualityController {
         webgpu: this.quality.webgpu,
         fps: this.fps,
       });
-      this.quality = { ...next, fps: this.quality.fps <= 12 ? 12 : next.fps };
+      if (!this.locked) this.quality = { ...next, fps: this.quality.fps <= 12 ? 12 : next.fps };
     }
     return this.fps;
   }

@@ -3,6 +3,7 @@ import { atom } from "./runtime";
 import { createAtomParticles } from "./particles";
 import { AtomSphereEngine } from "./visual/AtomSphereEngine";
 import { AtomAudioAnalyser } from "./visual/AtomAudioAnalyser";
+import { loadAtomSettings } from "./commercial/localStore";
 import "./orb.css";
 
 let portraits = 0;
@@ -21,6 +22,7 @@ function change(n: number) {
 type Size = "floating" | "hero" | "inline" | "studio" | "brand";
 export function AtomOrb({ size = "inline", className = "" }: { size?: Size; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean }>();
   const ignoreClick = useRef(false);
   const { phase, voice, error, allowed, core } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
@@ -35,7 +37,14 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
     const analyser = new AtomAudioAnalyser();
     let engine: AtomSphereEngine | undefined;
     try {
-      engine = new AtomSphereEngine(el, { compact });
+      engine = new AtomSphereEngine(el, { compact, cinematic: size === "brand" });
+      const settings = loadAtomSettings();
+      engine.setLab({
+        glow: settings.glow,
+        fiberDensity: settings.fiberDensity,
+        neuronDensity: settings.neuronDensity,
+        reducedMotion: settings.reducedMotion || reduced.matches,
+      });
     } catch {
       engine = undefined;
     }
@@ -63,6 +72,11 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       const center = w / 2,
         radius = w / 2.42;
       c.clearRect(0, 0, w, w);
+      c.strokeStyle = "rgba(185,215,255,0.35)";
+      c.lineWidth = Math.max(1, w * 0.012);
+      c.beginPath();
+      c.arc(w / 2, w / 2, w * 0.42, 0, Math.PI * 2);
+      c.stroke();
       for (let i = 0; i < diam.length; i++) {
         const k = i * 4,
           a = rgba[k + 3];
@@ -133,6 +147,23 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       engine?.dispose();
     };
   }, [size, visible]);
+  useEffect(() => {
+    if (size !== "floating") return;
+    const node = buttonRef.current;
+    if (!node) return;
+    try {
+      const raw = localStorage.getItem("atom_pos");
+      if (!raw) return;
+      const pos = JSON.parse(raw) as { left?: number; top?: number };
+      if (typeof pos.left !== "number" || typeof pos.top !== "number") return;
+      node.style.right = "auto";
+      node.style.bottom = "auto";
+      node.style.left = `${pos.left}px`;
+      node.style.top = `${pos.top}px`;
+    } catch {
+      /* ignore broken saved position */
+    }
+  }, [size, visible]);
   if (!visible) return null;
   const label = error
     ? "Повторить подключение Атома"
@@ -143,6 +174,7 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
         : "Поговорить с Атомом";
   return (
     <button
+      ref={buttonRef}
       type="button"
       className={"s24-orb s24-orb--" + size + " " + className}
       data-phase={phase}
@@ -185,6 +217,14 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       onPointerUp={(e) => {
         if (e.pointerId === drag.current?.id) {
           ignoreClick.current = drag.current.moved;
+          if (drag.current.moved && size === "floating") {
+            const rect = e.currentTarget.getBoundingClientRect();
+            try {
+              localStorage.setItem("atom_pos", JSON.stringify({ left: rect.left, top: rect.top }));
+            } catch {
+              /* private mode */
+            }
+          }
           drag.current = undefined;
         }
       }}
@@ -196,7 +236,7 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
         ignoreClick.current = false;
       }}
     >
-      <canvas ref={ref} width={280} height={280} aria-hidden="true" />
+      <canvas ref={ref} width={280} height={280} aria-hidden="true" style={{ background: "transparent" }} />
     </button>
   );
 }

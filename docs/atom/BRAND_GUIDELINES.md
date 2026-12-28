@@ -43,10 +43,10 @@ Voice Energy is for speaking/action. Empathy is for calm support. Deep Mind is f
 | Surface | Identity |
 | --- | --- |
 | `/` shop | Shop gold/black, compact sphere, tech hero image |
-| `/reliseii` | ATOM brand character. Current stub stays until the commercial-pages commit |
+| `/reliseii` | ATOM marketing page and direction pages |
 | `/atom` | ATOM workspace |
 | Catalog, repair, gold, staff | Shop / CRM identity |
 
 ## Later work
 
-Commercial pages should import `@/atom/design` and follow this file. Do not start that redesign in the design-system commit.
+Commercial pages import `@/atom/design` and follow this file.

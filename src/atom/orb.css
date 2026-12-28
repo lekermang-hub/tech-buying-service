@@ -25,6 +25,7 @@
   height: auto;
   display: block;
   pointer-events: none;
+  background: transparent;
 }
 .s24-orb:focus-visible {
   outline: 2px solid #ffcd52;
@@ -51,6 +52,13 @@
 .s24-orb--brand {
   --atom-side: min(72vw, 520px);
   margin: 12px auto 18px;
+}
+.s24-orb--studio {
+  --atom-side: clamp(180px, 42vw, 280px);
+  margin: 0 auto;
+}
+.s24-orb--inline {
+  --atom-side: 96px;
 }
 .s24-orb--hero {
   --atom-side: clamp(168px, 46vw, 280px);

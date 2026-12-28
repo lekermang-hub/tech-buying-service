@@ -1,18 +1,267 @@
-import Header from "@/components/skupka/Header";
+import { FormEvent, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import PageSEO from "@/components/seo/PageSEO";
+import { AtomBadge, AtomButton, AtomCard, AtomHeading, AtomSlogan, AtomText } from "@/atom/design";
 import { AtomOrb } from "@/atom/Orb";
+import { atom } from "@/atom/runtime";
+import { DIRECTIONS, NOT_READY_CLAIMS } from "@/atom/commercial/catalog";
+import { setAtomHandoff } from "@/atom/commercial/handoff";
+import { AtomCommercialShell } from "@/atom/commercial/AtomCommercialShell";
+import { promptAtomInstall } from "@/atom/commercial/pwa";
 
 export default function Reliseii() {
+  const navigate = useNavigate();
+  const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [installNote, setInstallNote] = useState("");
+  const voiceReady = atom.snapshot().voice;
+
+  const start = (prompt?: string) => {
+    setAtomHandoff({ text: prompt ?? text, files });
+    navigate("/reliseii/app");
+  };
+
+  const install = async () => {
+    const prompted = await promptAtomInstall();
+    if (prompted) return;
+    setInstallNote("Откройте ATOM в браузере. Отдельный установочный пакет пока недоступен.");
+  };
+
+  const gallery = useMemo(
+    () => DIRECTIONS.flatMap((item) => item.capabilities.map((src) => ({ src, name: item.name }))),
+    [],
+  );
+
   return (
-    <div className="min-h-screen bg-[#070b12] text-white">
-      <Header scrollTo={(href) => { window.location.href = "/" + href; }} />
-      <main className="mx-auto flex max-w-3xl flex-col items-center px-4 pb-20 pt-28 text-center">
+    <AtomCommercialShell title="ATOM — Твой интеллект. Твои возможности. Твой АТОМ">
+      <PageSEO
+        title="ATOM — Твой интеллект. Твои возможности. Твой АТОМ"
+        description="ATOM помогает вести разговор, помнить контекст и переходить к делу. Двенадцать направлений."
+        url="https://skypka24.com/reliseii"
+        ogImage="https://skypka24.com/atom-ai/brain/atom-core.png"
+      />
+
+      <section className="atom-commercial__hero">
         <AtomOrb size="brand" />
-        <p className="font-roboto text-xs uppercase tracking-[0.28em] text-[#9fd0ff]">ATOM</p>
-        <h1 className="mt-3 font-oswald text-4xl font-bold sm:text-5xl">Атом решит любую задачу.</h1>
-        <p className="mt-4 max-w-xl font-roboto text-base leading-relaxed text-white/70">
-          Живая сфера — персонаж студии. Голос и состояние идут из одного контроллера Атома.
-        </p>
-      </main>
-    </div>
+        <div className="atom-commercial__hero-copy">
+          <AtomBadge>Цифровой интеллект</AtomBadge>
+          <AtomSlogan variant="primary" />
+          <AtomSlogan variant="secondary" />
+          <AtomText>
+            Напишите задачу, задайте вопрос голосом или приложите фото. ATOM продолжит разговор в рабочем пространстве и
+            сохранит ход беседы в этом браузере.
+          </AtomText>
+          <form
+            className="atom-commercial__composer"
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              start();
+            }}
+          >
+            <label>
+              <AtomText>Запрос</AtomText>
+              <textarea
+                value={text}
+                onChange={(event) => setText(event.target.value)}
+                rows={3}
+                placeholder="Напишите задачу для ATOM"
+              />
+            </label>
+            <div className="atom-commercial__actions">
+              <AtomButton tone="voice" onClick={() => atom.toggle()} disabled={!voiceReady}>
+                Микрофон
+              </AtomButton>
+              <label className="atom-btn atom-btn--ghost">
+                Прикрепить фото
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={(event) => setFiles(Array.from(event.target.files ?? []).slice(0, 4))}
+                />
+              </label>
+              <AtomButton type="submit">Начать бесплатно</AtomButton>
+              <AtomButton tone="ghost" onClick={() => void install()}>
+                Установить ATOM
+              </AtomButton>
+            </div>
+            {!voiceReady && (
+              <p className="atom-commercial__note">Голос сейчас недоступен. Можно начать с текстового запроса.</p>
+            )}
+            {files.length > 0 && <p className="atom-commercial__muted">Выбрано фото: {files.length}</p>}
+            {installNote && <p className="atom-commercial__note">{installNote}</p>}
+          </form>
+        </div>
+      </section>
+
+      <section className="atom-commercial__section atom-commercial__intro" id="intro">
+        <div>
+          <AtomHeading as="h2" size="lg">
+            Один интеллект для разговора и дела
+          </AtomHeading>
+          <AtomText>
+            ATOM помогает сформулировать мысль, удержать контекст и выбрать следующий шаг. Разговор можно начать сразу и
+            продолжить в рабочем пространстве.
+          </AtomText>
+          <div className="atom-commercial__actions">
+            <Link className="atom-btn atom-btn--primary" to="/reliseii/app">
+              Открыть рабочее пространство
+            </Link>
+            <Link className="atom-btn atom-btn--ghost" to="/reliseii/gallery">
+              Смотреть галерею
+            </Link>
+          </div>
+        </div>
+        <div className="atom-commercial__intro-brain">
+          <AtomOrb size="studio" />
+        </div>
+      </section>
+
+      <section className="atom-commercial__section" id="directions">
+        <AtomHeading as="h2" size="lg">
+          Двенадцать направлений
+        </AtomHeading>
+        <AtomText>Выберите задачу: личные планы, работа, фото, тексты, учёба или память разговора.</AtomText>
+        <div className="atom-commercial__grid">
+          {DIRECTIONS.map((item) => (
+            <AtomCard key={item.id}>
+              <img className="atom-commercial__direction-image" src={item.image} alt={item.name} />
+              <AtomBadge>{item.name}</AtomBadge>
+              <AtomHeading as="h3" size="lg">
+                {item.headline}
+              </AtomHeading>
+              <AtomText>{item.description}</AtomText>
+              <p className="atom-commercial__note">{item.readinessNote}</p>
+              <Link className="atom-btn atom-btn--primary" to={item.path}>
+                Открыть {item.name}
+              </Link>
+            </AtomCard>
+          ))}
+        </div>
+      </section>
+
+      <section className="atom-commercial__section" id="gallery">
+        <AtomHeading as="h2" size="lg">
+          Галерея возможностей
+        </AtomHeading>
+        <AtomText>Оригинальные образы направлений ATOM.</AtomText>
+        <div className="atom-commercial__gallery">
+          {gallery.map((item) => (
+            <img key={item.src} src={item.src} alt={item.name} />
+          ))}
+        </div>
+        <Link className="atom-btn atom-btn--ghost" to="/reliseii/gallery">
+          Открыть полную галерею
+        </Link>
+      </section>
+
+      <section className="atom-commercial__section" id="voice">
+        <AtomHeading as="h2" size="lg">
+          Голос
+        </AtomHeading>
+        <AtomText>Говорите с ATOM так же, как в рабочем пространстве. Ответ звучит тем же голосом.</AtomText>
+      </section>
+
+      <section className="atom-commercial__section" id="memory">
+        <AtomHeading as="h2" size="lg">
+          Память
+        </AtomHeading>
+        <AtomText>
+          Разговор сохраняется в этом браузере. Можно спросить, с чего началась беседа. Память между устройствами пока
+          недоступна.
+        </AtomText>
+      </section>
+
+      <section className="atom-commercial__section" id="business">
+        <AtomHeading as="h2" size="lg">
+          Для работы
+        </AtomHeading>
+        <img className="atom-commercial__direction-image" src="/atom-ai/business/business-04.avif" alt="BUSINESS" />
+        <AtomText>В BUSINESS можно разобрать бриф, письмо и следующий шаг.</AtomText>
+        <Link className="atom-btn atom-btn--ghost" to="/reliseii/business">
+          Страница BUSINESS
+        </Link>
+      </section>
+
+      <section className="atom-commercial__section" id="sites">
+        <AtomHeading as="h2" size="lg">
+          Создание сайтов
+        </AtomHeading>
+        <p className="atom-commercial__note">Конструктор сайтов пока недоступен.</p>
+      </section>
+
+      <section className="atom-commercial__section" id="tariffs">
+        <AtomHeading as="h2" size="lg">
+          Тарифы
+        </AtomHeading>
+        <AtomText>Страница не меняет живые тарифы. Актуальные пакеты ATOM появятся после публикации прайса.</AtomText>
+        <Link className="atom-btn atom-btn--ghost" to="/reliseii/tariffs">
+          Открыть раздел тарифов
+        </Link>
+      </section>
+
+      <section className="atom-commercial__section" id="referral">
+        <AtomHeading as="h2" size="lg">
+          Реферальная программа
+        </AtomHeading>
+        <p className="atom-commercial__note">Реферальные выплаты пока недоступны.</p>
+        <Link className="atom-btn atom-btn--ghost" to="/reliseii/referral">
+          Открыть реферальный раздел
+        </Link>
+      </section>
+
+      <section className="atom-commercial__section" id="faq">
+        <AtomHeading as="h2" size="lg">
+          Частые вопросы
+        </AtomHeading>
+        <div className="atom-commercial__grid">
+          <AtomCard>
+            <AtomHeading as="h3" size="lg">
+              Генерация видео
+            </AtomHeading>
+            <AtomText>Можно собрать сценарий и структуру ролика. Готовый видеофайл пока недоступен.</AtomText>
+          </AtomCard>
+          <AtomCard>
+            <AtomHeading as="h3" size="lg">
+              Где открыть рабочий ATOM?
+            </AtomHeading>
+            <AtomText>В рабочем пространстве на этой платформе.</AtomText>
+          </AtomCard>
+          <AtomCard>
+            <AtomHeading as="h3" size="lg">
+              Меняются ли тарифы магазина?
+            </AtomHeading>
+            <AtomText>Нет. Витрина Скупка24 и живые тарифы остаются прежними.</AtomText>
+          </AtomCard>
+        </div>
+      </section>
+
+      <section className="atom-commercial__section" id="legal">
+        <AtomHeading as="h2" size="lg">
+          Правовые ссылки
+        </AtomHeading>
+        <AtomText>Политика конфиденциальности и оферта ATOM пока не опубликованы. Реквизиты магазина открываются отдельно.</AtomText>
+        <Link to="/requisites">Реквизиты</Link>
+      </section>
+
+      <section className="atom-commercial__section" id="contacts">
+        <AtomHeading as="h2" size="lg">
+          Контакты
+        </AtomHeading>
+        <AtomText>Скупка24, Калуга, ул. Кирова, 11 и ул. Кирова, 7/47.</AtomText>
+        <a href="tel:+79929990333">+7 (992) 999-03-33</a>
+      </section>
+
+      <section className="atom-commercial__section" id="limits">
+        <AtomHeading as="h2" size="lg">
+          Пока недоступно
+        </AtomHeading>
+        <ul className="atom-commercial__limits">
+          {NOT_READY_CLAIMS.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      </section>
+    </AtomCommercialShell>
   );
 }

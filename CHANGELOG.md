@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-28 — Scenario business, finance, and marketing docs
+
+- Expanded the ATOM business, financial, and marketing plans with labeled scenario tables.
+- Guideline tariffs stay unpublished. No measured revenue or user counts were added.
+- Live Poehali was not published.
+
+## 2026-12-28 — Plan docs, PWA, public Polza catalog
+
+- Added the missing ATOM plan documents and root `AGENTS.md`.
+- ATOM PWA manifest now ships 192/512 icons and commercial pages capture the install prompt.
+- Public Polza catalog listing and direction routing are in GitHub. Paid completions stay blocked.
+- Live Poehali was not published. `Deep_Voice_Man`, shop hero, and CRM were not changed.
+
+## 2026-12-28 — Neural brain V12
+
+- Replaced the particle sphere with an anatomical digital brain inside a transparent Fresnel sphere.
+- Stored the BodyParts3D brain mesh and its CC BY 4.0 license in `public/atom-ai/models/`.
+- Added surface sampling, inner neurons, Catmull-Rom fibers, synaptic pulses, and 36 visual profiles.
+- Visual Lab Pro can select profiles, camera views, and display sizes. `Deep_Voice_Man` is unchanged.
+- Commercial routes now include `/reliseii/app`, gallery, tariffs, cabinet, settings, referral, owner, and preview.
+- Showcase demo images are mapped to the direction named on the artwork.
+- Local visual settings reach the brain engine. Shop `/` still keeps the tech hero and the compact 62/96 widget.
+- YooKassa webhook in `backend/safe-deals/index.py` re-reads the payment from the YooKassa API before activating a deal and accepts only a UUID payment id.
+- YooKassa status lookup in `backend/yookassa-payment/index.py` also accepts only a UUID payment id.
+- Page screenshots and the brain animation recording are in `docs/atom/page-screenshots/` and `docs/atom/brain-screenshots/`.
+- Unified Poehali handoff: `docs/atom/FINAL_POEHALI_HANDOFF.md`.
+- Live Poehali was not published or overwritten.
+
+## 2026-12-28 — Commercial pages
+
+- Built the full `/reliseii` marketing page and 12 direction pages: LIFE, BUSINESS, IMAGE, VIDEO, MUSIC, DEV, AGENTS, RESEARCH, OFFICE, ACADEMY, VISION, MEMORY.
+- Pages import `@/atom/design` and images from `public/atom-ai/`.
+- `/reliseii` keeps the large living ATOM. The shop homepage still keeps the compact 62/96 sphere.
+- Unimplemented tools are marked not ready. Demo images are labeled as illustrations, not generator results.
+- Live tariffs were not changed. No tariff table exists in this repository, so brief prices are not shown as live prices.
+- Workspace, cabinet, settings, referral, owner, and preview pages were added on the V12 branch. Live Poehali was not changed.
+
 ## 2026-12-28 — Commercial-quality visual assets
 
 - Replaced the procedural blob set with original artwork from the built-in image generator.
