@@ -1,39 +1,119 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
+import path from "node:path";
 import { readLedger } from "./ledger.mjs";
 import { containsPersonalData } from "./policy.mjs";
 
-export async function learn({ memoryFile, accountId, fact }) {
-  if (!accountId || typeof fact !== "string" || fact.trim().length < 4 || fact.length > 400) {
-    return { ok: false, code: "bad_fact" };
-  }
-  if (containsPersonalData(fact)) return { ok: false, code: "personal_data" };
-  const rows = await readLedger(memoryFile);
-  const entry = {
-    id: randomUUID(),
-    accountId,
-    fact: fact.trim(),
-    at: new Date().toISOString(),
-  };
-  rows.push(entry);
-  await fs.writeFile(memoryFile, `${JSON.stringify(rows, null, 2)}\n`, "utf8");
-  return { ok: true, entry };
+const MAX_RECALL = 12;
+const MIN_TEXT = 4;
+const MAX_FACT = 400;
+const MAX_LESSON = 400;
+
+export async function remember({ memoryFile, accountId, fact, now = Date.now() }) {
+  return storeEntry({ memoryFile, accountId, fact, kind: "fact", maxLength: MAX_FACT, now });
 }
 
-export async function recall({ memoryFile, accountId, query }) {
-  const rows = await readLedger(memoryFile);
+export async function learn({ memoryFile, accountId, fact, now = Date.now() }) {
+  return storeEntry({ memoryFile, accountId, fact, kind: "lesson", maxLength: MAX_LESSON, now });
+}
+
+export async function recall({ memoryFile, accountId, query = "" }) {
+  const account = validateAccount(accountId);
+  if (!account.ok) return account;
+  const file = validateMemoryFile(memoryFile);
+  if (!file.ok) return file;
+  if (query != null && typeof query !== "string") return fail("bad_query");
   const needle = String(query ?? "").trim().toLowerCase();
+  const rows = await readLedger(memoryFile);
   const facts = rows
     .filter((row) => row.accountId === accountId)
-    .filter((row) => !needle || row.fact.toLowerCase().includes(needle))
-    .slice(-12)
-    .reverse();
+    .filter((row) => matchesQuery(row, needle))
+    .sort(newestFirst)
+    .slice(0, MAX_RECALL)
+    .map(publicEntry);
   return { ok: true, facts };
 }
 
 export async function forget({ memoryFile, accountId }) {
+  const account = validateAccount(accountId);
+  if (!account.ok) return account;
+  const file = validateMemoryFile(memoryFile);
+  if (!file.ok) return file;
   const rows = await readLedger(memoryFile);
   const kept = rows.filter((row) => row.accountId !== accountId);
-  await fs.writeFile(memoryFile, `${JSON.stringify(kept, null, 2)}\n`, "utf8");
+  await writeLedger(memoryFile, kept);
   return { ok: true, removed: rows.length - kept.length };
+}
+
+async function storeEntry({ memoryFile, accountId, fact, kind, maxLength, now }) {
+  const account = validateAccount(accountId);
+  if (!account.ok) return account;
+  const file = validateMemoryFile(memoryFile);
+  if (!file.ok) return file;
+  if (typeof fact !== "string") return fail("bad_fact");
+  const value = fact.trim();
+  if (value.length < MIN_TEXT || value.length > maxLength) return fail("bad_fact");
+  if (containsPersonalData(value) || containsPersonalData(accountId)) return fail("personal_data");
+  const entry = {
+    id: randomBytes(16).toString("hex"),
+    at: new Date(now).toISOString(),
+    accountId,
+    kind,
+    fact: value,
+  };
+  const rows = await readLedger(memoryFile);
+  rows.push(entry);
+  await writeLedger(memoryFile, rows);
+  return { ok: true, entry: publicEntry(entry) };
+}
+
+function matchesQuery(row, needle) {
+  if (!needle) return true;
+  return factText(row).toLowerCase().includes(needle);
+}
+
+function newestFirst(left, right) {
+  const delta = Date.parse(right.at) - Date.parse(left.at);
+  if (delta !== 0) return delta;
+  return String(right.id).localeCompare(String(left.id));
+}
+
+function publicEntry(entry) {
+  const fact = factText(entry);
+  return {
+    id: entry.id,
+    at: entry.at,
+    accountId: entry.accountId,
+    kind: entry.kind ?? "lesson",
+    fact,
+    text: fact,
+  };
+}
+
+function factText(row) {
+  return String(row.fact ?? row.text ?? "");
+}
+
+function validateAccount(accountId) {
+  if (typeof accountId !== "string" || accountId.trim().length === 0 || accountId.length > 80) {
+    return fail("bad_account");
+  }
+  return { ok: true };
+}
+
+function validateMemoryFile(memoryFile) {
+  if (typeof memoryFile !== "string" || memoryFile.trim().length === 0) return fail("bad_memory_file");
+  const value = memoryFile.trim();
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(value)) return fail("bad_memory_file");
+  if (!value.toLowerCase().endsWith(".json")) return fail("bad_memory_file");
+  return { ok: true };
+}
+
+async function writeLedger(file, rows) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, `${JSON.stringify(rows, null, 2)}\n`, "utf8");
+}
+
+function fail(code) {
+  return { ok: false, code };
 }
