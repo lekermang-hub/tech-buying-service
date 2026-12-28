@@ -33,6 +33,7 @@ test("техническое состояние и эмоция интерпол
   assert.ok(look.teal > 0.5);
   assert.equal(mapRuntimePhase("input"), "USER_SPEAKING");
   assert.equal(mapRuntimePhase("waiting"), "THINKING");
+  assert.equal(mapRuntimePhase("off", { work: true }), "WORKING");
 });
 
 test("сфера частиц прозрачная и собрана слоями Fibonacci", () => {
@@ -50,7 +51,7 @@ test("качество адаптируется к слабому устройс
   assert.equal(eco.mode, "ECO");
   assert.ok(eco.particles >= 800 && eco.particles <= 1500);
   const reduced = detectQuality({ width: 1440, dpr: 2, cores: 12, memory: 16, webgl: true, reducedMotion: true });
-  assert.equal(reduced.fps, 12);
+  assert.ok(reduced.fps >= 30);
   const ultra = detectQuality({ width: 1600, dpr: 1, cores: 16, memory: 16, webgl: true, fps: 60 });
   assert.ok(["HIGH", "ULTRA"].includes(ultra.mode));
 });

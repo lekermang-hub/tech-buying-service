@@ -33,6 +33,7 @@ export type AtomEmotion = (typeof ATOM_EMOTIONS)[number];
 export type AtomVisualParams = {
   silver: number;
   blue: number;
+  electric: number;
   copper: number;
   violet: number;
   teal: number;
@@ -47,6 +48,7 @@ export type AtomVisualParams = {
   glow: number;
   tightness: number;
   impulse: number;
+  flow: number;
 };
 
 export type AtomVisualSnapshot = {
@@ -60,6 +62,7 @@ export type AtomVisualSnapshot = {
 const ZERO: AtomVisualParams = {
   silver: 0,
   blue: 0,
+  electric: 0,
   copper: 0,
   violet: 0,
   teal: 0,
@@ -74,19 +77,20 @@ const ZERO: AtomVisualParams = {
   glow: 0.28,
   tightness: 0.5,
   impulse: 0,
+  flow: 0.04,
 };
 
 const STATE_LOOK: Record<AtomCoreState, Partial<AtomVisualParams>> = {
   IDLE: { silver: 1, breath: 0.42, spin: 0.18, glow: 0.26, wave: 0.05 },
   CONNECTING: { silver: 0.55, blue: 0.45, breath: 0.5, spin: 0.28, glow: 0.34 },
-  LISTENING: { blue: 1, silver: 0.12, wave: 0.22, breath: 0.38, glow: 0.4 },
-  USER_SPEAKING: { blue: 1, wave: 0.72, turbulence: 0.16, glow: 0.52, spin: 0.26 },
-  PROCESSING: { violet: 0.7, blue: 0.3, corePull: 0.35, spin: 0.32, glow: 0.44 },
-  THINKING: { violet: 1, corePull: 0.78, turbulence: 0.2, spin: 0.36, glow: 0.5, tightness: 0.62 },
-  SPEAKING: { copper: 1, wave: 0.64, glow: 0.62, breath: 0.46, spin: 0.24 },
-  INTERRUPTED: { blue: 0.85, copper: 0.1, wave: 0.18, impulse: 0.35, spin: 0.3 },
-  WORKING: { gold: 0.35, violet: 0.4, orbit: 1, spin: 0.42, glow: 0.48, tightness: 0.7 },
-  SUCCESS: { gold: 0.8, silver: 0.3, impulse: 1, glow: 0.7, wave: 0.55 },
+  LISTENING: { blue: 1, wave: 0.22, breath: 0.38, glow: 0.4, flow: 0.12 },
+  USER_SPEAKING: { electric: 1, wave: 0.72, turbulence: 0.16, glow: 0.62, spin: 0.26, flow: 0.28 },
+  PROCESSING: { violet: 0.7, blue: 0.3, corePull: 0.35, spin: 0.32, glow: 0.44, flow: 0.46 },
+  THINKING: { violet: 1, corePull: 0.78, turbulence: 0.2, spin: 0.36, glow: 0.5, tightness: 0.62, flow: 0.86 },
+  SPEAKING: { copper: 1, wave: 0.64, glow: 0.62, breath: 0.46, spin: 0.24, flow: 0.34 },
+  INTERRUPTED: { blue: 0.85, copper: 0.1, wave: 0.18, impulse: 0.35, spin: 0.3, flow: 0.22 },
+  WORKING: { gold: 0.35, violet: 0.4, orbit: 1, spin: 0.42, glow: 0.48, tightness: 0.7, flow: 1 },
+  SUCCESS: { gold: 0.8, silver: 0.3, impulse: 1, glow: 0.7, wave: 0.55, flow: 0.4 },
   ERROR: { red: 0.72, silver: 0.35, glow: 0.34, turbulence: 0.06, impulse: 0.2 },
   DISCONNECTED: { silver: 0.7, glow: 0.12, breath: 0.18, spin: 0.08 },
   SLEEP: { silver: 0.55, glow: 0.1, breath: 0.16, spin: 0.06, wave: 0.02 },
@@ -121,7 +125,7 @@ export function lookFor(state: AtomCoreState, emotion: AtomEmotion): AtomVisualP
   (Object.keys(tint) as (keyof AtomVisualParams)[]).forEach((key) => {
     const value = tint[key];
     if (value == null) return;
-    if (key === "silver" || key === "blue" || key === "copper" || key === "violet" || key === "teal" || key === "gold" || key === "red") {
+    if (key === "silver" || key === "blue" || key === "electric" || key === "copper" || key === "violet" || key === "teal" || key === "gold" || key === "red") {
       merged[key] = Math.max(merged[key], value);
     } else {
       merged[key] = value;
@@ -141,7 +145,7 @@ export function mapRuntimePhase(
 ): AtomCoreState {
   if (flags.error) return "ERROR";
   if (flags.interrupted) return "INTERRUPTED";
-  if (flags.work && phase !== "off") return "WORKING";
+  if (flags.work) return "WORKING";
   switch (phase) {
     case "starting":
       return "CONNECTING";

@@ -102,6 +102,7 @@ export default function Workspace() {
     const ctrl = new AbortController();
     job.current = ctrl;
     setBusy(true);
+    atom.setTask(true);
     setAlert("");
     stick.current = true;
     return ctrl.signal;
@@ -109,6 +110,7 @@ export default function Workspace() {
   function finish(signal: AbortSignal) {
     if (job.current?.signal === signal) {
       setBusy(false);
+      atom.setTask(false);
       setPartial("");
       setPending("");
       job.current = null;
@@ -236,6 +238,7 @@ export default function Workspace() {
       if (!answer) throw new Error("empty");
       append(question);
       append({ role: "assistant", text: answer });
+      atom.rememberReply(answer);
     } catch (reason) {
       if (!signal.aborted) {
         setText((v) => v || prompt);

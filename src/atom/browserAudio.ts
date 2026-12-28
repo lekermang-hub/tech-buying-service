@@ -92,6 +92,7 @@ export function browserAudio(timing: Timing, fast = true): SiteAudio {
     lastSound = -Infinity,
     sequence = 0;
   let meter = () => 0;
+  const spokenCache = new Map<string, AudioBuffer>();
   const stopAudio = () => {
     if (playing) {
       try {
@@ -121,6 +122,8 @@ export function browserAudio(timing: Timing, fast = true): SiteAudio {
   };
   async function synthesize(text: string, signal: AbortSignal) {
     signal.throwIfAborted();
+    const cached = spokenCache.get(text);
+    if (cached) return cached;
     const r = await fetch("/api/atom/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -132,7 +135,12 @@ export function browserAudio(timing: Timing, fast = true): SiteAudio {
     if (!r.ok) throw new Error("tts");
     const buf = await r.arrayBuffer();
     signal.throwIfAborted();
-    return ctx.decodeAudioData(buf);
+    const audio = await ctx.decodeAudioData(buf);
+    if (text.length <= 120) {
+      spokenCache.set(text, audio);
+      if (spokenCache.size > 16) spokenCache.delete(spokenCache.keys().next().value!);
+    }
+    return audio;
   }
   async function play(data: AudioBuffer, signal: AbortSignal) {
     signal.throwIfAborted();

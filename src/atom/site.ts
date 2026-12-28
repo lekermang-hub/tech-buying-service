@@ -1,4 +1,4 @@
-import { normalize, pathKey, scopeFor } from "./commands.ts";
+import { normalize, pathKey, quickAnswer, scopeFor, spokenReply } from "./commands.ts";
 import { atom, connectAtom, type Answer, type Context, type Line, type Task, type VoicePort } from "./runtime.ts";
 import { inspectSupport } from "./emotion/SupportGuard.ts";
 import { dnaInstruction } from "./personality/PersonalDNA.ts";
@@ -96,12 +96,13 @@ export async function askSite(
       redirect: "error",
       cache: "no-store",
       body: JSON.stringify({
-        history: history.slice(-40).map(({ role, text }) => ({ role, content: text })),
+        history: history.slice(-16).map(({ role, text }) => ({ role, content: text })),
         ctx: {
           ...ctx,
-          memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 16),
+          memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 12),
           emotion: atom.emotion.instruction(),
           dna: dnaInstruction(atom.dna),
+          pace: "Короткий ответ: одно-два предложения, сразу по делу, без вступлений.",
         },
       }),
     });
@@ -137,7 +138,10 @@ export function siteServices(bindings: SiteBindings) {
       }
     }
     if (task.photos.length || task.kind !== "chat") throw new Error("studio-unavailable");
-    return { text: await ask(task.messages, { section: "Атом" }, task.signal) };
+    const last = task.messages[task.messages.length - 1]?.text ?? "";
+    const quick = quickAnswer(last);
+    if (quick) return { text: quick };
+    return { text: spokenReply(await ask(task.messages, { section: "Атом" }, task.signal), last) };
   }
   const audio = bindings.audio;
   if (!audio) return { work };
@@ -213,6 +217,7 @@ export function siteServices(bindings: SiteBindings) {
           answer = bindings.publicCommand?.(cmd) ?? null;
         if (answer === null && /^(повтори|повтори ответ|повтори еще раз)$/.test(cmd))
           answer = history[history.length - 1]?.text ?? "Пока нечего повторить.";
+        if (answer === null) answer = quickAnswer(text);
         const support = inspectSupport(text);
         if (answer === null && support.reply) answer = support.reply;
         atom.observeUtterance(text);
@@ -229,7 +234,7 @@ export function siteServices(bindings: SiteBindings) {
           history.push(q, { role: "assistant", text: reply });
           atom.rememberReply(reply);
           if (history.length > 80) history.splice(0, history.length - 80);
-          answer = reply;
+          answer = spokenReply(reply, text);
         }
         if (!answer || !alive()) return;
         if (history[history.length - 1]?.text !== answer) atom.rememberReply(answer);

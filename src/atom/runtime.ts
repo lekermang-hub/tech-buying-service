@@ -54,6 +54,7 @@ type State = {
   phase: Phase;
   voice: boolean;
   work: boolean;
+  task: boolean;
   error: boolean;
   core: AtomCoreState;
   emotion: AtomEmotion;
@@ -73,6 +74,7 @@ export class AtomRuntime {
     phase: "off",
     voice: false,
     work: false,
+    task: false,
     error: false,
     core: "IDLE",
     emotion: "NEUTRAL",
@@ -84,6 +86,7 @@ export class AtomRuntime {
   private sample = { input: empty, output: empty };
   private latencies: number[] = [];
   private since?: number;
+  private successUntil = 0;
   private readonly now: () => number;
 
   constructor(clock = () => performance.now()) {
@@ -98,7 +101,9 @@ export class AtomRuntime {
   snapshot = () => this.status;
   private update(patch: Partial<State>) {
     const next = { ...this.status, ...patch };
-    next.core = mapRuntimePhase(next.phase, { error: next.error, work: next.work && next.phase === "waiting" });
+    next.core = mapRuntimePhase(next.phase, { error: next.error, work: next.task });
+    if (!next.error && !next.task && this.successUntil > this.now() && next.phase !== "input" && next.phase !== "output")
+      next.core = "SUCCESS";
     next.emotion = this.emotion.current().emotion;
     this.status = next;
     for (const fn of this.listeners) fn();
@@ -109,8 +114,17 @@ export class AtomRuntime {
     this.update({});
     return guess;
   }
+  setTask(task: boolean) {
+    if (this.status.task !== task) this.update({ task });
+  }
   rememberReply(text: string) {
     this.memory.append("assistant", text);
+    this.successUntil = this.now() + 1400;
+    this.update({});
+    const until = this.successUntil;
+    setTimeout(() => {
+      if (this.successUntil === until) this.update({});
+    }, 1450);
   }
   install(services: AtomServices) {
     if (this.services.voice !== services.voice) this.stop();
@@ -218,6 +232,7 @@ export class AtomRuntime {
       inputStart: () => {
         if (alive()) {
           this.since = undefined;
+          this.successUntil = 0;
           phase("input");
         }
       },
