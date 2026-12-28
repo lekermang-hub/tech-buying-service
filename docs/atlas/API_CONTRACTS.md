@@ -28,6 +28,8 @@
 
 Задача студии: `openStudioTask({ actor, projectId, text, mode, ledgerFile, budget })`. Журнал — JSON-файл, который задаёт сервер. Это не база Скупка24.
 
+Вход новой платформы: `createAccount` и `login` пишут отдельные JSON-файлы. Пароль в файл не попадает. `chatTurn` требует сессию. Ключ Polza передаёт только сервер. Ответ помечается `published: false`.
+
 ## Живой магазин
 
 Контракты `/api/atom/ask`, `/api/atom/stt` и `/api/atom/tts` принадлежат сборке Poehali. Этот этап их не менял.
