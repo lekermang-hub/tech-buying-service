@@ -16,6 +16,11 @@ const COUNTS: Record<AtomQualityMode, number> = {
   ULTRA: 12000,
 };
 
+export function budgetFor(quality: AtomQuality, compact: boolean) {
+  if (!compact) return quality.particles;
+  return Math.min(quality.particles, quality.mode === "ECO" ? 320 : 640);
+}
+
 export function detectQuality(input: {
   width: number;
   dpr: number;

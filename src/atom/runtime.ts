@@ -77,7 +77,9 @@ export class AtomRuntime {
     core: "IDLE",
     emotion: "NEUTRAL",
   };
-  readonly memory = new ConversationMemory();
+  readonly memory = new ConversationMemory({
+    persist: loadDNA().memoryEnabled && loadDNA().privacy.storeConversation,
+  });
   readonly emotion = new EmotionEngine();
   readonly latency = new VoiceLatencyMonitor();
   dna: PersonalDNA = loadDNA();
@@ -103,14 +105,28 @@ export class AtomRuntime {
     this.status = next;
     for (const fn of this.listeners) fn();
   }
+  bindMemory() {
+    this.memory.bindAccount();
+    try {
+      if (typeof location !== "undefined") this.memory.setPath(location.pathname);
+    } catch {
+      /* non-browser */
+    }
+  }
   observeUtterance(text: string) {
+    this.bindMemory();
     const guess = this.emotion.observe(text);
     this.memory.append("user", text);
     this.update({});
     return guess;
   }
   rememberReply(text: string) {
+    this.bindMemory();
     this.memory.append("assistant", text);
+  }
+  clearMemory() {
+    this.bindMemory();
+    this.memory.clear();
   }
   install(services: AtomServices) {
     if (this.services.voice !== services.voice) this.stop();
@@ -161,9 +177,10 @@ export class AtomRuntime {
       throw new Error("unavailable");
     return this.services.work(task);
   }
-  meter() {
-    const role = this.status.phase;
-    if (role !== "input" && role !== "output") return { role: "idle" as const, raw: 0 };
+  meter(): { role: "idle" | "input" | "output"; raw: number } {
+    const phase = this.status.phase;
+    if (phase === "off" || phase === "waiting") return { role: "idle", raw: 0 };
+    const role = phase === "output" ? "output" : "input";
     try {
       return { role, raw: this.sample[role]() };
     } catch {
