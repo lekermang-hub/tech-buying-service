@@ -46,17 +46,6 @@ export function Controller({ path, allowed, navigate }: { path: string; allowed:
     window.addEventListener("pagehide", stop);
     return () => window.removeEventListener("pagehide", stop);
   }, []);
-  useEffect(() => {
-    if (path !== "/") return;
-    const onScroll = () => {
-      const hero = document.querySelector(".s24-orb--hero");
-      if (!hero) return;
-      hero.classList.toggle("is-compact", window.scrollY > 180);
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [path]);
   if (!allowed) return null;
   return (
     <>

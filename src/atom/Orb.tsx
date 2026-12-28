@@ -1,8 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { atom } from "./runtime";
 import { createAtomParticles } from "./particles";
-import { AtomSphereEngine } from "./visual/AtomSphereEngine";
-import { AtomAudioAnalyser } from "./visual/AtomAudioAnalyser";
 import "./orb.css";
 
 let portraits = 0;
@@ -23,41 +21,34 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
   const ref = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean }>();
   const ignoreClick = useRef(false);
-  const { phase, voice, error, allowed, core } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
+  const { phase, voice, error, allowed } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
   const active = phase !== "off";
-  const decorative = size === "hero" || size === "studio" || size === "inline";
-  const visible = decorative || (voice && allowed);
+  const visible = (voice && allowed) || size === "studio";
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const c = el?.getContext("2d", { alpha: true });
+    if (!el || !c) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const analyser = new AtomAudioAnalyser();
-    let engine: AtomSphereEngine | undefined;
-    try {
-      engine = new AtomSphereEngine(el);
-    } catch {
-      engine = undefined;
-    }
-    const fallback = !engine?.stats.webgl;
-    const c = fallback ? el.getContext("2d", { alpha: true }) : null;
-    const points = fallback ? createAtomParticles(size === "floating" ? 500 : 1500) : null;
+    const points = createAtomParticles(size === "floating" ? 500 : 1500);
     let frame = 0,
       last = -100,
       shown = false,
       prev = "";
-    function drawCanvas(now: number) {
-      if (!c || !points || !el) return;
+    function draw(now: number) {
+      if (!shown || document.hidden) return;
+      frame = requestAnimationFrame(draw);
       if (now - last < (size === "floating" ? 40 : 30)) return;
       last = now;
       const { role, raw } = atom.meter();
-      const w = el.width;
+      const w = el!.width;
       if (reduced.matches && prev === role + w) return;
       prev = role + w;
       points.tick(now / 1000, role, raw, reduced.matches);
       const { pos, rgba, diam } = points;
       const center = w / 2,
         radius = w / 2.42;
-      c.clearRect(0, 0, w, w);
+      const ctx = c!;
+      ctx.clearRect(0, 0, w, w);
       for (let i = 0; i < diam.length; i++) {
         const k = i * 4,
           a = rgba[k + 3];
@@ -65,7 +56,7 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
         const x = center + pos[3 * i] * radius,
           y = center - pos[3 * i + 1] * radius;
         const r = Math.max(0.65, diam[i] * radius * 0.53);
-        c.fillStyle =
+        ctx.fillStyle =
           "rgb(" +
           Math.round(255 * rgba[k]) +
           "," +
@@ -73,30 +64,16 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
           "," +
           Math.round(255 * rgba[k + 2]) +
           ")";
-        c.globalAlpha = Math.min(1, a * 1.16);
-        c.beginPath();
-        c.arc(x, y, r, 0, Math.PI * 2);
-        c.fill();
+        ctx.globalAlpha = Math.min(1, a * 1.16);
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      c.globalAlpha = 1;
-    }
-    function draw(now: number) {
-      if (!shown || document.hidden) return;
-      frame = requestAnimationFrame(draw);
-      const snap = atom.snapshot();
-      engine?.visual.setState(snap.core);
-      engine?.visual.setEmotion(snap.emotion);
-      const meter = atom.meter();
-      analyser.fromRms(meter.role === "output" ? "output" : "input", meter.raw);
-      engine?.setSpectrum(meter.role === "output" ? analyser.output : analyser.input);
-      if (fallback) drawCanvas(now);
+      ctx.globalAlpha = 1;
     }
     function schedule() {
       cancelAnimationFrame(frame);
-      if (shown && !document.hidden) {
-        engine?.setVisible(true);
-        frame = requestAnimationFrame(draw);
-      } else engine?.setVisible(false);
+      if (shown && !document.hidden) frame = requestAnimationFrame(draw);
     }
     function show(value: boolean) {
       if (shown === value) return;
@@ -109,13 +86,11 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
     });
     io.observe(el);
     const ro = new ResizeObserver(([entry]) => {
-      const css = entry.contentRect.width;
-      const side = Math.round(Math.min(devicePixelRatio || 1, 2) * css);
+      const side = Math.round(Math.min(devicePixelRatio || 1, 2) * entry.contentRect.width);
       if (side > 0 && el.width !== side) {
         el.width = el.height = side;
         prev = "";
       }
-      engine?.resize(css);
     });
     ro.observe(el);
     document.addEventListener("visibilitychange", schedule);
@@ -125,7 +100,6 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       document.removeEventListener("visibilitychange", schedule);
       show(false);
       cancelAnimationFrame(frame);
-      engine?.dispose();
     };
   }, [size, visible]);
   if (!visible) return null;
@@ -141,7 +115,6 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       type="button"
       className={"s24-orb s24-orb--" + size + " " + className}
       data-phase={phase}
-      data-core={core}
       aria-label={label}
       title={label}
       aria-pressed={active}
@@ -204,6 +177,7 @@ export function FloatingOrb() {
   return visible ? null : <AtomOrb size="floating" />;
 }
 
+// Keep the current image until the original audio engine has been connected.
 export function AtomPortrait({
   size = "inline",
   className,
