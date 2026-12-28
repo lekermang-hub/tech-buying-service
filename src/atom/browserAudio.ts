@@ -5,6 +5,7 @@ import { makeAtomMeter } from "./particles.ts";
 import { boundary } from "./streaming.ts";
 import { PhraseCache } from "./voice/PhraseCache.ts";
 import { VoiceTurn } from "./voice/VoiceTurn.ts";
+import { newRequestId, payloadKey, requestGuard } from "./cost/RequestGuard.ts";
 
 export function wav16(blocks: Float32Array[], rate: number) {
   const samples = blocks.reduce((sum, b) => sum + b.length, 0);
@@ -126,14 +127,24 @@ export function browserAudio(timing: Timing, fast = true): SiteAudio {
     signal.throwIfAborted();
     const cached = phraseCache.get(text);
     if (cached) return cached;
-    const r = await fetch("/api/atom/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-      redirect: "error",
-      cache: "no-store",
-      signal,
-    });
+    const r = await requestGuard.send(
+      "/api/atom/tts",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+        redirect: "error",
+        cache: "no-store",
+      },
+      {
+        kind: "tts",
+        key: payloadKey(text),
+        requestId: newRequestId("tts"),
+        timeoutMs: 25000,
+        chars: text.length,
+        signal,
+      },
+    );
     if (!r.ok) throw new Error("tts");
     const buf = await r.arrayBuffer();
     signal.throwIfAborted();
@@ -212,14 +223,25 @@ export function browserAudio(timing: Timing, fast = true): SiteAudio {
         const ctrl = turn.beginStt();
         const timer = setTimeout(() => ctrl.abort(), 20000);
         try {
-          const r = await fetch("/api/atom/stt", {
-            method: "POST",
-            redirect: "error",
-            signal: ctrl.signal,
-            cache: "no-store",
-            headers: { "Content-Type": "audio/wav" },
-            body: wav16(blocks, ctx.sampleRate),
-          });
+          const wav = wav16(blocks, ctx.sampleRate);
+          const r = await requestGuard.send(
+            "/api/atom/stt",
+            {
+              method: "POST",
+              redirect: "error",
+              cache: "no-store",
+              headers: { "Content-Type": "audio/wav" },
+              body: wav,
+            },
+            {
+              kind: "stt",
+              key: id,
+              requestId: id,
+              timeoutMs: 20000,
+              audioMs: Math.round((blocks.reduce((n, b) => n + b.length, 0) / ctx.sampleRate) * 1000),
+              signal: ctrl.signal,
+            },
+          );
           if (!r.ok) throw new Error("stt");
           const body = await r.json();
           if (turn.sttSignal === ctrl.signal && !disposed)

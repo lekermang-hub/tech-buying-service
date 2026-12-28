@@ -2,6 +2,7 @@ import { normalize, pathKey, scopeFor } from "./commands.ts";
 import { atom, connectAtom, type Answer, type Context, type Line, type Task, type VoicePort } from "./runtime.ts";
 import { inspectSupport } from "./emotion/SupportGuard.ts";
 import { dnaInstruction } from "./personality/PersonalDNA.ts";
+import { newRequestId, payloadKey, requestGuard } from "./cost/RequestGuard.ts";
 
 // Keep media capture, echo detection, WAV encoding, output mixer and voice in
 // the existing site class. The adapter never acquires an additional device.
@@ -88,23 +89,35 @@ export async function askSite(
   signal.addEventListener("abort", cancel, { once: true });
   const limit = setTimeout(cancel, 30000);
   try {
-    const response = await fetch("/api/atom/ask", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      credentials: "same-origin",
-      redirect: "error",
-      cache: "no-store",
-      body: JSON.stringify({
-        history: outboundAskHistory(history),
-        ctx: {
-          ...ctx,
-          memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 16),
-          emotion: atom.emotion.instruction(),
-          dna: dnaInstruction(atom.dna),
-        },
-      }),
-    });
+    const payload = {
+      history: outboundAskHistory(history),
+      ctx: {
+        ...ctx,
+        memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 16),
+        emotion: atom.emotion.instruction(),
+        dna: dnaInstruction(atom.dna),
+      },
+    };
+    const body = JSON.stringify(payload);
+    const response = await requestGuard.send(
+      "/api/atom/ask",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        redirect: "error",
+        cache: "no-store",
+        body,
+      },
+      {
+        kind: "ask",
+        key: payloadKey(body),
+        requestId: newRequestId("ask"),
+        timeoutMs: 30000,
+        chars: body.length,
+        signal: controller.signal,
+      },
+    );
     if (!response.ok) throw new Error("ask");
     const answer = await response.json();
     signal.throwIfAborted();

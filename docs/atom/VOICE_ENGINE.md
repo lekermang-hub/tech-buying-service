@@ -71,6 +71,10 @@ Live ATOM MiniMax model id (`speech-2.8-hd` vs turbo vs older) was not re-read. 
 
 Polza catalog page for `openai/gpt-4o`, fetched 2026-12-28: 308.46 ₽ / 1M input tokens, 1 233.82 ₽ / 1M output tokens. ATOM’s live ask model is server-side and was not identified. ATOM LLM cost is not computed from the GPT-4o catalog price.
 
+## Cost control
+
+See `/workspace/docs/atom/COST_CONTROL.md`. Client request ids, in-flight idempotency, timeout, circuit breaker, rate limit, retry cap, and a local count ledger are on GitHub V11. Live model ids are unknown, so 1/10/30/60 minute cost lines are BLOCKED.
+
 ## Remaining limits
 
 - Live Poehali STT still does not abort the previous request.

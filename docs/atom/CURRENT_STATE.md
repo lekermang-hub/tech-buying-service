@@ -185,4 +185,13 @@ See `/workspace/docs/atom/VOICE_ENGINE.md`.
 - No MiniMax/Polza keys in this environment. Latency stages are BLOCKED. Poehali 7.4 s numbers were not remeasured.
 - Live Poehali voice path was not overwritten.
 
+## Cost control on GitHub V11
+
+See `/workspace/docs/atom/COST_CONTROL.md`.
+
+- STT, ask, and TTS send `X-Atom-Request-Id`. TTS body remains `{ text }`.
+- Identical in-flight requests are coalesced. Timeout, circuit breaker, rate limit, and retry cap are client-side.
+- Ledger records counts. Cost is `unknown` because live model ids are unknown.
+- 1/10/30/60 minute cost lines are BLOCKED. No paid APIs were called.
+
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.

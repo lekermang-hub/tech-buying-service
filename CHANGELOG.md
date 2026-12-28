@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-28 — Cost control
+
+- STT, ask, and TTS send `X-Atom-Request-Id`. TTS body stays `{ text }`.
+- Identical in-flight requests are not sent twice.
+- Timeout, abort, circuit breaker, rate limit, and a retry cap of 1.
+- Local ledger records counts. Cost stays unknown while live model ids are unknown.
+- 1/10/30/60 minute estimates are documented as estimates; cost lines are BLOCKED.
+- Live Poehali was not changed. No paid APIs were called.
+
 ## 2026-12-28 — Voice engine
 
 - One voice controller aborts the previous in-flight STT and cancels TTS/playback on barge-in.

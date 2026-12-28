@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 48 |
-| FAIL | 21 |
-| BLOCKED | 23 |
+| PASS | 52 |
+| FAIL | 22 |
+| BLOCKED | 24 |
 | NOT IMPLEMENTED | 12 |
-| **Total rows** | **104** |
+| **Total rows** | **110** |
 
-Counts above include the Memory 3.0 and voice-engine rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0, voice-engine, and cost-control rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -133,6 +133,12 @@ Counts above include the Memory 3.0 and voice-engine rows added after the audit.
 | V32 | Poehali 7.4 s remeasured | live | BLOCKED | Not remeasured |
 | V33 | ATOM MiniMax model id and per-reply cost | live | BLOCKED | Model id not re-read; published MiniMax rates recorded in VOICE_ENGINE.md |
 | V34 | ATOM Polza model id and per-reply cost | live | BLOCKED | Ask model is server-side and unidentified |
+| C1 | V11 request id on STT, ask, TTS | V11 GitHub | PASS | Header `X-Atom-Request-Id`; TTS body remains `{ text }` |
+| C2 | V11 identical in-flight request not sent twice | V11 GitHub | PASS | `RequestGuard` coalesces; unit test fetch count 1 |
+| C3 | V11 timeout, circuit breaker, rate limit, retry cap | V11 GitHub | PASS | Unit tests for circuit-open, rate-limit, retry cap 1 |
+| C4 | V11 ledger counts with unknown cost | V11 GitHub | PASS | `CostLedger.snapshot().cost` is `unknown` |
+| C5 | 1/10/30/60 minute ATOM cost estimate | V11 GitHub | BLOCKED | Turns/chars estimated; STT/ask/TTS cost lines BLOCKED, model ids unknown |
+| C6 | Live Poehali has V11 cost guard | live | FAIL | Not published |
 
 ## Poehali report vs this audit
 
