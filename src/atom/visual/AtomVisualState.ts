@@ -139,6 +139,26 @@ export function lookFor(state: AtomCoreState, emotion: AtomEmotion): AtomVisualP
   return merged;
 }
 
+export const COLOR_PROFILES = {
+  idle: "#c9d0dc",
+  listening: "#9fd0ff",
+  userSpeaking: "#2f7bff",
+  analysis: "#8a5cff",
+  speaking: "#ff8a3d",
+  support: "#3ad6c8",
+  success: "#f0c75e",
+} as const;
+
+export function colorFor(state: AtomCoreState, emotion: AtomEmotion) {
+  if (state === "SUCCESS" || emotion === "CELEBRATION") return COLOR_PROFILES.success;
+  if (emotion === "SUPPORTIVE" || emotion === "EMPATHETIC") return COLOR_PROFILES.support;
+  if (state === "THINKING" || state === "PROCESSING") return COLOR_PROFILES.analysis;
+  if (state === "SPEAKING") return COLOR_PROFILES.speaking;
+  if (state === "USER_SPEAKING") return COLOR_PROFILES.userSpeaking;
+  if (state === "LISTENING" || state === "CONNECTING") return COLOR_PROFILES.listening;
+  return COLOR_PROFILES.idle;
+}
+
 export function mapRuntimePhase(
   phase: "off" | "starting" | "listening" | "input" | "waiting" | "output",
   flags: { error?: boolean; work?: boolean; interrupted?: boolean } = {},

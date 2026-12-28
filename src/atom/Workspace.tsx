@@ -78,7 +78,7 @@ export default function Workspace() {
   const log = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
   const start = !lines.length && !photos.length && !partial && !pending;
-  const append = (line: Line) => setLines((old) => [...old, line].slice(-60));
+  const append = (line: Line) => setLines((old) => [...old, line]);
   useLayoutEffect(
     () => () => {
       job.current?.abort();
@@ -86,6 +86,11 @@ export default function Workspace() {
     },
     [],
   );
+  useEffect(() => {
+    atom.bindMemory();
+    const restored = atom.memory.all().map((turn) => ({ role: turn.role, text: turn.text }));
+    if (restored.length) setLines(restored);
+  }, []);
   useEffect(() => {
     const box = log.current;
     if (box && stick.current) box.scrollTop = box.scrollHeight;
@@ -127,6 +132,7 @@ export default function Workspace() {
     atom.stop();
     session.current = {};
     cancel();
+    atom.clearMemory();
     setLines([]);
     setPhotos([]);
     setIndex(0);
@@ -200,6 +206,17 @@ export default function Workspace() {
       await edit(quick);
       return;
     }
+    const lastTurn = atom.memory.all().at(-1);
+    if (!(lastTurn?.role === "user" && lastTurn.text === prompt)) atom.observeUtterance(prompt);
+    const recalled = atom.memory.chronologyAnswer(prompt);
+    if (recalled) {
+      const question: Line = { role: "user", text: prompt };
+      if (raw === text) setText("");
+      atom.rememberReply(recalled);
+      append(question);
+      append({ role: "assistant", text: recalled });
+      return;
+    }
     if (!work) {
       setAlert("Ответы Атома временно недоступны. Можно редактировать фото вручную.");
       return;
@@ -211,10 +228,11 @@ export default function Workspace() {
     if (raw === text) setText("");
     let streamed = "";
     try {
+      const packed = atom.memory.askLines(prompt, 16);
       const result = await atom.run({
         session: session.current,
         kind,
-        messages: [...lines.slice(-15), question],
+        messages: packed.length ? packed : [question],
         photos: current ? [current.file, ...photos.filter((_, i) => i !== index).map((a) => a.file)] : [],
         signal,
         delta: (s) => {
@@ -236,6 +254,7 @@ export default function Workspace() {
       }
       const answer = (result.text || streamed).trim() || (result.image ? "Фото готово." : "");
       if (!answer) throw new Error("empty");
+      atom.rememberReply(answer);
       append(question);
       append({ role: "assistant", text: answer });
       atom.rememberReply(answer);
@@ -344,7 +363,8 @@ export default function Workspace() {
             type="button"
             onClick={() => {
               clearDNA();
-              atom.memory.clear();
+              atom.clearMemory();
+              setLines([]);
               setAddressAs("");
             }}
           >

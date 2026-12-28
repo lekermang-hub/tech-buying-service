@@ -66,6 +66,7 @@ test("память отвечает на первый вопрос по хрон
   const packed = memory.pack("Что я спрашивал в начале?");
   assert.equal(packed.history[0].content, "Сколько стоит приём iPhone 13?");
   assert.ok(packed.history.length <= 40);
+  assert.equal(packed.session.firstUser, "Сколько стоит приём iPhone 13?");
 });
 
 test("эмоция не выводится из одной громкости и падает в нейтраль при низкой уверенности", () => {
