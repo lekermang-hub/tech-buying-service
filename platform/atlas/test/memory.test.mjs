@@ -10,6 +10,26 @@ async function memoryFile() {
   return path.join(dir, "memory.json");
 }
 
+function factOf(row) {
+  return row.fact ?? row.text;
+}
+
+test("память изолирована по аккаунту и не хранит персональные данные", async () => {
+  const file = await memoryFile();
+  const saved = await learn({ memoryFile: file, accountId: "a1", fact: "Предпросмотр останавливается до публикации" });
+  assert.equal(saved.ok, true);
+  await learn({ memoryFile: file, accountId: "a2", fact: "Другой аккаунт хранит свой урок" });
+  const personal = await learn({ memoryFile: file, accountId: "a1", fact: "Почта owner@example.com" });
+  assert.equal(personal.code, "personal_data");
+  const found = await recall({ memoryFile: file, accountId: "a1", query: "предпросмотр" });
+  assert.equal(found.facts.length, 1);
+  assert.equal(found.facts[0].accountId, "a1");
+  const removed = await forget({ memoryFile: file, accountId: "a1" });
+  assert.equal(removed.removed, 1);
+  const left = await recall({ memoryFile: file, accountId: "a2", query: "" });
+  assert.equal(left.facts.length, 1);
+});
+
 test("память изолирует факты разных аккаунтов", async () => {
   const file = await memoryFile();
   const owner = "owner-account";
@@ -34,13 +54,13 @@ test("память изолирует факты разных аккаунтов
   assert.equal(ownerFacts.ok, true);
   assert.equal(ownerFacts.facts.length, 1);
   assert.equal(ownerFacts.facts[0].accountId, owner);
-  assert.match(ownerFacts.facts[0].text, /Polza/);
+  assert.match(factOf(ownerFacts.facts[0]), /Polza/);
 
   const developerFacts = await recall({ memoryFile: file, accountId: developer, query: "" });
   assert.equal(developerFacts.facts.length, 1);
   assert.equal(developerFacts.facts[0].accountId, developer);
   assert.equal(
-    developerFacts.facts.some((row) => row.text.includes("Polza")),
+    developerFacts.facts.some((row) => factOf(row).includes("Polza")),
     false,
   );
 
@@ -52,7 +72,7 @@ test("память изолирует факты разных аккаунтов
   const afterDeveloper = await recall({ memoryFile: file, accountId: developer, query: "" });
   assert.equal(afterOwner.facts.length, 0);
   assert.equal(afterDeveloper.facts.length, 1);
-  assert.equal(afterDeveloper.facts[0].text, "Студия пишет журнал отдельно от магазина");
+  assert.equal(factOf(afterDeveloper.facts[0]), "Студия пишет журнал отдельно от магазина");
 });
 
 test("память отклоняет почту, телефон и номер документа", async () => {
@@ -125,15 +145,15 @@ test("recall возвращает совпадения новыми первым
   const matched = await recall({ memoryFile: file, accountId, query: "каталог" });
   assert.equal(matched.ok, true);
   assert.equal(matched.facts.length, 12);
-  assert.equal(matched.facts[0].text, "После задачи каталога сверять цену в рублях");
-  assert.equal(matched.facts[1].text, "Урок каталога номер 14");
-  assert.equal(matched.facts[11].text, "Урок каталога номер 4");
+  assert.equal(factOf(matched.facts[0]), "После задачи каталога сверять цену в рублях");
+  assert.equal(factOf(matched.facts[1]), "Урок каталога номер 14");
+  assert.equal(factOf(matched.facts[11]), "Урок каталога номер 4");
   assert.equal(
     matched.facts.every((row, index, rows) => index === 0 || Date.parse(rows[index - 1].at) >= Date.parse(row.at)),
     true,
   );
   assert.equal(
-    matched.facts.some((row) => row.text.includes("кассу магазина")),
+    matched.facts.some((row) => factOf(row).includes("кассу магазина")),
     false,
   );
 

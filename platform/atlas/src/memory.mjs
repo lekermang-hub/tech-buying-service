@@ -6,15 +6,15 @@ import { containsPersonalData } from "./policy.mjs";
 
 const MAX_RECALL = 12;
 const MIN_TEXT = 4;
-const MAX_FACT = 240;
-const MAX_LESSON = 200;
+const MAX_FACT = 400;
+const MAX_LESSON = 400;
 
 export async function remember({ memoryFile, accountId, fact, now = Date.now() }) {
-  return storeEntry({ memoryFile, accountId, text: fact, kind: "fact", maxLength: MAX_FACT, now });
+  return storeEntry({ memoryFile, accountId, fact, kind: "fact", maxLength: MAX_FACT, now });
 }
 
 export async function learn({ memoryFile, accountId, fact, now = Date.now() }) {
-  return storeEntry({ memoryFile, accountId, text: fact, kind: "lesson", maxLength: MAX_LESSON, now });
+  return storeEntry({ memoryFile, accountId, fact, kind: "lesson", maxLength: MAX_LESSON, now });
 }
 
 export async function recall({ memoryFile, accountId, query = "" }) {
@@ -45,13 +45,13 @@ export async function forget({ memoryFile, accountId }) {
   return { ok: true, removed: rows.length - kept.length };
 }
 
-async function storeEntry({ memoryFile, accountId, text, kind, maxLength, now }) {
+async function storeEntry({ memoryFile, accountId, fact, kind, maxLength, now }) {
   const account = validateAccount(accountId);
   if (!account.ok) return account;
   const file = validateMemoryFile(memoryFile);
   if (!file.ok) return file;
-  if (typeof text !== "string") return fail("bad_fact");
-  const value = text.trim();
+  if (typeof fact !== "string") return fail("bad_fact");
+  const value = fact.trim();
   if (value.length < MIN_TEXT || value.length > maxLength) return fail("bad_fact");
   if (containsPersonalData(value) || containsPersonalData(accountId)) return fail("personal_data");
   const entry = {
@@ -59,7 +59,7 @@ async function storeEntry({ memoryFile, accountId, text, kind, maxLength, now })
     at: new Date(now).toISOString(),
     accountId,
     kind,
-    text: value,
+    fact: value,
   };
   const rows = await readLedger(memoryFile);
   rows.push(entry);
@@ -69,7 +69,7 @@ async function storeEntry({ memoryFile, accountId, text, kind, maxLength, now })
 
 function matchesQuery(row, needle) {
   if (!needle) return true;
-  return String(row.text ?? "").toLowerCase().includes(needle);
+  return factText(row).toLowerCase().includes(needle);
 }
 
 function newestFirst(left, right) {
@@ -79,17 +79,23 @@ function newestFirst(left, right) {
 }
 
 function publicEntry(entry) {
+  const fact = factText(entry);
   return {
     id: entry.id,
     at: entry.at,
     accountId: entry.accountId,
-    kind: entry.kind,
-    text: entry.text,
+    kind: entry.kind ?? "lesson",
+    fact,
+    text: fact,
   };
 }
 
+function factText(row) {
+  return String(row.fact ?? row.text ?? "");
+}
+
 function validateAccount(accountId) {
-  if (typeof accountId !== "string" || accountId.length < 8 || accountId.length > 80) {
+  if (typeof accountId !== "string" || accountId.trim().length === 0 || accountId.length > 80) {
     return fail("bad_account");
   }
   return { ok: true };
