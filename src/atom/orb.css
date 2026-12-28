@@ -49,8 +49,14 @@
   --atom-side: 106px;
 }
 .s24-orb--hero {
-  --atom-side: clamp(128px, 38vw, 204px);
+  --atom-side: clamp(168px, 46vw, 280px);
   margin: -8px auto 6px;
+  transition:
+    width 0.35s ease,
+    transform 0.35s ease;
+}
+.s24-orb--hero.is-compact {
+  --atom-side: 84px;
 }
 .s24-orb[data-phase="listening"] canvas,
 .s24-orb[data-phase="starting"] canvas {

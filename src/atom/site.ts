@@ -1,5 +1,7 @@
 import { normalize, pathKey, scopeFor } from "./commands.ts";
-import { connectAtom, type Answer, type Context, type Line, type Task, type VoicePort } from "./runtime.ts";
+import { atom, connectAtom, type Answer, type Context, type Line, type Task, type VoicePort } from "./runtime.ts";
+import { inspectSupport } from "./emotion/SupportGuard.ts";
+import { dnaInstruction } from "./personality/PersonalDNA.ts";
 
 // Keep media capture, echo detection, WAV encoding, output mixer and voice in
 // the existing site class. The adapter never acquires an additional device.
@@ -94,8 +96,13 @@ export async function askSite(
       redirect: "error",
       cache: "no-store",
       body: JSON.stringify({
-        history: history.slice(-16).map(({ role, text }) => ({ role, content: text })),
-        ctx,
+        history: history.slice(-40).map(({ role, text }) => ({ role, content: text })),
+        ctx: {
+          ...ctx,
+          memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 16),
+          emotion: atom.emotion.instruction(),
+          dna: dnaInstruction(atom.dna),
+        },
       }),
     });
     if (!response.ok) throw new Error("ask");
@@ -146,6 +153,7 @@ export function siteServices(bindings: SiteBindings) {
         latest = id ?? "";
         committed = true;
         port.inputEnd(quiet * 1000);
+        atom.latency.start(id ?? "t");
       },
       playing: () => {
         if (playing) port.outputStart();
@@ -205,20 +213,31 @@ export function siteServices(bindings: SiteBindings) {
           answer = bindings.publicCommand?.(cmd) ?? null;
         if (answer === null && /^(повтори|повтори ответ|повтори еще раз)$/.test(cmd))
           answer = history[history.length - 1]?.text ?? "Пока нечего повторить.";
+        const support = inspectSupport(text);
+        if (answer === null && support.reply) answer = support.reply;
+        atom.observeUtterance(text);
+        const recalled = atom.memory.chronologyAnswer(text);
+        if (answer === null && recalled) answer = recalled;
         if (answer === null) {
           const q: Line = { role: "user", text };
           const context = port.context();
           const chat = port.conversation();
-          const reply = await ask([...(chat ?? history).slice(-15), q], context, signal);
+          const packed = atom.memory.pack(text, 16).history.map((h) => ({ role: h.role, text: h.content }));
+          const reply = await ask(packed.length ? packed : [...(chat ?? history).slice(-39), q], context, signal);
           if (!alive()) return;
           if (chat) port.spoken(q, { role: "assistant", text: reply });
           history.push(q, { role: "assistant", text: reply });
-          if (history.length > 16) history.splice(0, history.length - 16);
+          atom.rememberReply(reply);
+          if (history.length > 80) history.splice(0, history.length - 80);
           answer = reply;
         }
         if (!answer || !alive()) return;
+        if (history[history.length - 1]?.text !== answer) atom.rememberReply(answer);
         playing = true;
+        atom.latency.mark("ttsStart");
         await device.speak(answer, signal);
+        atom.latency.mark("playbackStart");
+        atom.latency.finish();
       } catch {
         if (alive()) {
           try {

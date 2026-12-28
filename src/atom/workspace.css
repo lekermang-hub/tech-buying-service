@@ -26,9 +26,26 @@
 .atom-desk :is(header, footer) {
   flex: none;
 }
+.atom-dna {
+  width: var(--room);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0 12px;
+  font-size: 13px;
+}
+.atom-dna input {
+  margin-left: 8px;
+  background: #16171b;
+  color: inherit;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 4px 8px;
+}
 .atom-desk header {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: 44px 1fr auto 44px;
   align-items: center;
   padding: 16px 0;
 }

@@ -23,6 +23,8 @@ import { atom, type Line } from "./runtime";
 import { AtomOrb } from "./Orb";
 import { useAtomPage } from "./useAtomPage";
 import { edits, quickEdit, renderPhoto, taskKind, type Edit } from "./photo";
+import { clearDNA, loadDNA, saveDNA } from "./personality/PersonalDNA";
+import { AtomVision } from "./vision/AtomVision";
 import "./workspace.css";
 
 const symbols = {
@@ -68,6 +70,10 @@ export default function Workspace() {
   const input = useRef<HTMLInputElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const session = useRef({});
+  const vision = useRef(new AtomVision());
+  const [dnaOpen, setDnaOpen] = useState(false);
+  const [addressAs, setAddressAs] = useState(() => loadDNA().addressAs);
+  const [cameraOn, setCameraOn] = useState(false);
   const job = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
   const stick = useRef(true);
@@ -312,7 +318,52 @@ export default function Workspace() {
         >
           <Trash2 />
         </button>
+        <button type="button" onClick={() => setDnaOpen((v) => !v)} aria-pressed={dnaOpen}>
+          Профиль
+        </button>
       </header>
+      {dnaOpen && (
+        <section className="atom-dna" aria-label="Персональный профиль">
+          <label>
+            Как обращаться
+            <input value={addressAs} onChange={(e) => setAddressAs(e.target.value)} maxLength={40} />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              const next = saveDNA({ ...loadDNA(), addressAs });
+              atom.dna = next;
+            }}
+          >
+            Сохранить
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              clearDNA();
+              atom.memory.clear();
+              setAddressAs("");
+            }}
+          >
+            Удалить данные
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (cameraOn) {
+                vision.current.disableCamera();
+                setCameraOn(false);
+                return;
+              }
+              const ok = window.confirm("Разрешить Атому включить камеру? Съёмка не сохраняется.");
+              void vision.current.enableCamera(ok).then(() => setCameraOn(true)).catch(() => setCameraOn(false));
+            }}
+          >
+            {cameraOn ? "Камера включена" : "Включить камеру"}
+          </button>
+          {cameraOn && <span role="status">Камера активна</span>}
+        </section>
+      )}
       <div className="atom-body">
         <section className="atom-stage">
           <AtomOrb size="studio" />

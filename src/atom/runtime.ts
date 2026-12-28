@@ -1,4 +1,9 @@
 import { intentFor, normalize, place, scopeFor, type Intent, type shownPrices } from "./commands.ts";
+import { EmotionEngine } from "./emotion/EmotionEngine.ts";
+import { ConversationMemory } from "./memory/ConversationMemory.ts";
+import { loadDNA, type PersonalDNA } from "./personality/PersonalDNA.ts";
+import { mapRuntimePhase, type AtomCoreState, type AtomEmotion } from "./visual/AtomVisualState.ts";
+import { VoiceLatencyMonitor } from "./voice/VoiceLatencyMonitor.ts";
 
 export type Context = {
   section: string;
@@ -44,7 +49,15 @@ export type AtomServices = {
   studioRoutes?: boolean;
 };
 type Phase = "off" | "starting" | "listening" | "input" | "waiting" | "output";
-type State = { allowed: boolean; phase: Phase; voice: boolean; work: boolean; error: boolean };
+type State = {
+  allowed: boolean;
+  phase: Phase;
+  voice: boolean;
+  work: boolean;
+  error: boolean;
+  core: AtomCoreState;
+  emotion: AtomEmotion;
+};
 type Surface = { path: string; allowed: boolean; execute: (intent: Intent) => string | null };
 const empty = () => 0;
 const hidden: Surface = { path: "", allowed: false, execute: () => null };
@@ -55,7 +68,19 @@ export class AtomRuntime {
   private view = hidden;
   private page?: { path: string; get: () => Page };
   private listeners = new Set<() => void>();
-  private status: State = { allowed: false, phase: "off", voice: false, work: false, error: false };
+  private status: State = {
+    allowed: false,
+    phase: "off",
+    voice: false,
+    work: false,
+    error: false,
+    core: "IDLE",
+    emotion: "NEUTRAL",
+  };
+  readonly memory = new ConversationMemory();
+  readonly emotion = new EmotionEngine();
+  readonly latency = new VoiceLatencyMonitor();
+  dna: PersonalDNA = loadDNA();
   private sample = { input: empty, output: empty };
   private latencies: number[] = [];
   private since?: number;
@@ -72,8 +97,20 @@ export class AtomRuntime {
   };
   snapshot = () => this.status;
   private update(patch: Partial<State>) {
-    this.status = { ...this.status, ...patch };
+    const next = { ...this.status, ...patch };
+    next.core = mapRuntimePhase(next.phase, { error: next.error, work: next.work && next.phase === "waiting" });
+    next.emotion = this.emotion.current().emotion;
+    this.status = next;
     for (const fn of this.listeners) fn();
+  }
+  observeUtterance(text: string) {
+    const guess = this.emotion.observe(text);
+    this.memory.append("user", text);
+    this.update({});
+    return guess;
+  }
+  rememberReply(text: string) {
+    this.memory.append("assistant", text);
   }
   install(services: AtomServices) {
     if (this.services.voice !== services.voice) this.stop();
