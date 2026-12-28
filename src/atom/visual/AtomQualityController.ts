@@ -1,4 +1,4 @@
-export type AtomQualityMode = "ECO" | "BALANCED" | "HIGH" | "ULTRA";
+export type AtomQualityMode = "ECO" | "BALANCED" | "HIGH" | "ULTRA" | "CINEMATIC";
 
 export type AtomQuality = {
   mode: AtomQualityMode;
@@ -14,6 +14,7 @@ const COUNTS: Record<AtomQualityMode, number> = {
   BALANCED: 3200,
   HIGH: 6400,
   ULTRA: 12000,
+  CINEMATIC: 18000,
 };
 
 export function budgetFor(quality: AtomQuality, compact: boolean) {

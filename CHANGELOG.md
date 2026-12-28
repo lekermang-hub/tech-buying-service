@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 — Neural brain V12
+
+- Replaced the particle sphere with an anatomical digital brain inside a transparent Fresnel sphere.
+- Stored the BodyParts3D brain mesh and its CC BY 4.0 license in `public/atom-ai/models/`.
+- Added surface sampling, inner neurons, Catmull-Rom fibers, synaptic pulses, and 36 visual profiles.
+- Visual Lab Pro can select profiles, camera views, and display sizes. `Deep_Voice_Man` is unchanged.
+- Live Poehali was not published or overwritten.
+
 ## 2026-12-28 — Commercial pages
 
 - Built the full `/reliseii` marketing page and 12 direction pages: LIFE, BUSINESS, IMAGE, VIDEO, MUSIC, DEV, AGENTS, RESEARCH, OFFICE, ACADEMY, VISION, MEMORY.

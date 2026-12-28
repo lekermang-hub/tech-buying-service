@@ -35,7 +35,7 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
     const analyser = new AtomAudioAnalyser();
     let engine: AtomSphereEngine | undefined;
     try {
-      engine = new AtomSphereEngine(el, { compact });
+      engine = new AtomSphereEngine(el, { compact, cinematic: size === "brand" });
     } catch {
       engine = undefined;
     }
@@ -63,6 +63,11 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
       const center = w / 2,
         radius = w / 2.42;
       c.clearRect(0, 0, w, w);
+      c.strokeStyle = "rgba(185,215,255,0.35)";
+      c.lineWidth = Math.max(1, w * 0.012);
+      c.beginPath();
+      c.arc(w / 2, w / 2, w * 0.42, 0, Math.PI * 2);
+      c.stroke();
       for (let i = 0; i < diam.length; i++) {
         const k = i * 4,
           a = rgba[k + 3];
