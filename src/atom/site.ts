@@ -113,7 +113,22 @@ export async function askSite(
 export function siteServices(bindings: SiteBindings) {
   const ask = bindings.ask ?? ((h, c, s) => askSite(h, c, s, bindings.publicItems));
   async function work(task: Task) {
-    if (bindings.studio) return bindings.studio(task);
+    if (bindings.studio) {
+      try {
+        return await bindings.studio(task);
+      } catch (reason) {
+        // A guest may ask a plain question. Never reroute files, paid work or an
+        // already submitted studio request to the public conversation endpoint.
+        if (
+          !(reason instanceof Error) ||
+          reason.message !== "login" ||
+          task.kind !== "chat" ||
+          task.photos.length
+        )
+          throw reason;
+        task.signal.throwIfAborted();
+      }
+    }
     if (task.photos.length || task.kind !== "chat") throw new Error("studio-unavailable");
     return { text: await ask(task.messages, { section: "Атом" }, task.signal) };
   }

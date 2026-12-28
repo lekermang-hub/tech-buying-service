@@ -384,3 +384,53 @@ test("замена только однозначных портретов, по�
   assert.equal(r.review.length, 1);
   assert.equal(migrate("X.tsx", r.code).count, 0);
 });
+
+import { wav16, speechGate } from "../src/atom/browserAudio.ts";
+
+test("WAV распознавания — моно PCM16, 16 кГц, без потери длительности", async () => {
+  const data = wav16([new Float32Array(24000).fill(0.25), new Float32Array(24000).fill(-0.25)], 48000);
+  const wav = new DataView(await data.arrayBuffer());
+  assert.equal(data.type, "audio/wav");
+  assert.equal(wav.getUint32(24, true), 16000);
+  assert.equal(wav.getUint16(22, true), 1);
+  assert.equal(wav.getUint16(34, true), 16);
+  assert.equal(wav.byteLength, 32044);
+  assert.equal(wav.getInt16(44, true), 8192);
+  assert.equal(wav.getInt16(32042, true), -8192);
+});
+test("пауза внутри фразы не разделяет её, тишина не запускает распознавание", () => {
+  const clips = [];
+  let starts = 0;
+  const gate = speechGate(
+    48000,
+    () => starts++,
+    (frames, tail) => clips.push({ count: frames.length, tail }),
+  );
+  const push = (n, amplitude) => {
+    for (let i = 0; i < n; i++) gate(new Float32Array(2048).fill(amplitude), false);
+  };
+  push(45, 0);
+  assert.equal(starts, 0);
+  push(24, 0.07);
+  push(7, 0);
+  push(12, 0.07);
+  assert.equal(clips.length, 0);
+  push(30, 0);
+  assert.equal(starts, 1);
+  assert.equal(clips.length, 1);
+  assert.ok(clips[0].tail >= 0.42 && clips[0].tail < 0.48);
+});
+
+test("гостевой вопрос доступен через /ask, фотографии не передаются в гостевой чат", async () => {
+  let count = 0;
+  const { work } = siteServices({
+    studio: studioWork({ account: () => null }),
+    ask: async () => {
+      count++;
+      return "Ответ";
+    },
+  });
+  assert.equal((await work(task())).text, "Ответ");
+  await assert.rejects(work({ ...task(), photos: [new File(["img"], "x.png")] }), /login/);
+  assert.equal(count, 1);
+});
