@@ -19,13 +19,16 @@
 
 | Слой | Ветка | Полный SHA | Состояние |
 | --- | --- | --- | --- |
-| V10 Emotional Core | `feature/atom-emotional-core-v10` | `e42618e06647f945688cd21b746cac21dce88a92` | сохранена |
+| V10 Emotional Core, исходный коммит | история V10 | `e42618e06647f945688cd21b746cac21dce88a92` | коммит сохранён, не переписывался |
+| V10 после squash-merge PR #1 | `feature/atom-emotional-core-v10` | `32bec53f16731036e2ad71d62933e4e60f5847bd` | указатель сдвинул владелец при merge PR #1; дерево совпадает с V11 |
 | V11 Ultimate Commercial | `feature/atom-ultimate-commercial-v11` | `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` | сохранена, PR #1 влит |
 | V12 Neural Brain | `feature/atom-neural-brain-v12` | HEAD ветки после последнего push; полный SHA в PR #2 | PR #2 |
 
 PR #1: `https://github.com/lekermang-hub/tech-buying-service/pull/1`  
-Влит в `feature/atom-ultimate-commercial-v11`. Merge commit: `32bec53f16731036e2ad71d62933e4e60f5847bd`.  
-HEAD V11 остаётся `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0`.
+Владелец squash-merge влил его в базовую ветку `feature/atom-emotional-core-v10`. Squash commit: `32bec53f16731036e2ad71d62933e4e60f5847bd`.  
+Исходный V10-коммит `e42618e06647f945688cd21b746cac21dce88a92` остаётся родителем этого squash.  
+HEAD ветки V11 остаётся `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0`. Дерево squash совпадает с деревом V11.  
+Этот агент ветку V10 не двигал и force push не делал. Возврат указателя V10 на `e42618e` потребовал бы force push и здесь не выполнялся.
 
 PR #2: `https://github.com/lekermang-hub/tech-buying-service/pull/2`  
 База: `feature/atom-ultimate-commercial-v11`. Голова: `feature/atom-neural-brain-v12`.
@@ -128,7 +131,8 @@ PR #2: `https://github.com/lekermang-hub/tech-buying-service/pull/2`
 
 | Проверка | Результат |
 | --- | --- |
-| V10 HEAD не сдвинут | `e42618e06647f945688cd21b746cac21dce88a92` |
+| Исходный V10-коммит сохранён | `e42618e06647f945688cd21b746cac21dce88a92` |
+| Ветка V10 после merge PR #1 | `32bec53f16731036e2ad71d62933e4e60f5847bd`, дерево равно V11 |
 | V11 HEAD не сдвинут | `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` |
 | V12 основан на V11 | да |
 | Memory 3.0, voice abort, cost guard | сохранены, тесты проходят |

@@ -175,7 +175,7 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | N8 | YooKassa webhook verifies payment with API | V12 GitHub | PASS | `action_yookassa_webhook` re-reads payment; unverified body cannot activate a deal |
 | N9 | Live YooKassa payment submitted | live | BLOCKED | Payment was not submitted |
 | N10 | ATOM TTS body still `{ text }` / Deep_Voice_Man | V12 GitHub | PASS | `browserAudio.synthesize` posts `{ text }` only |
-| N11 | V10 and V11 branches preserved | git | PASS | V10 `e42618e06647f945688cd21b746cac21dce88a92`; V11 `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` |
+| N11 | V10 and V11 branches preserved | git | PASS | Original V10 commit `e42618e06647f945688cd21b746cac21dce88a92` remains. V11 branch HEAD remains `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0`. After the owner squash-merged PR #1, `feature/atom-emotional-core-v10` points at `32bec53f16731036e2ad71d62933e4e60f5847bd`, whose tree matches V11. This agent did not move V10 and did not force-push |
 | N12 | Live Poehali serves V12 | live | FAIL | Not published |
 | N13 | Live microphone drives V12 brain | live | BLOCKED | Microphone was not opened |
 | N14 | ATOM server handlers in GitHub | git | NOT IMPLEMENTED | `/api/atom/ask|stt|tts` remain on live Poehali, not in this repo |
