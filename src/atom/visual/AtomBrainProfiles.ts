@@ -83,12 +83,12 @@ const BASE: AtomBrainMotion = {
   camera: 0.08,
 };
 
-function motion( partial: Partial<AtomBrainMotion>): AtomBrainMotion {
+function motion(partial: Partial<AtomBrainMotion>): AtomBrainMotion {
   return { ...BASE, ...partial };
 }
 
 export const ATOM_BRAIN_LOOKS: Record<AtomBrainProfileId, AtomBrainProfile> = {
-  IDLE: { id: "IDLE", colors: ["#DCEEFF", "#00D9FF", "#7547FF", "#287CFF"], motion: motion({ breath: 0.46, pulse: 0.28, spin: 0.1 }) },
+  IDLE: { id: "IDLE", colors: ["#00D9FF", "#7547FF", "#287CFF", "#00F5D4"], motion: motion({ breath: 0.46, pulse: 0.28, spin: 0.1 }) },
   GREETING: { id: "GREETING", colors: ["#F5FAFF", "#00D9FF", "#FFD66B", "#287CFF"], motion: motion({ outward: 0.35, pulse: 0.55, glow: 0.58, spin: 0.16 }) },
   LISTENING: { id: "LISTENING", colors: ["#00D9FF", "#287CFF", "#DCEEFF", "#00F5D4"], motion: motion({ inward: 0.2, orbit: 0.4, pulse: 0.4 }) },
   USER_SPEAKING: { id: "USER_SPEAKING", colors: ["#287CFF", "#00D9FF", "#DCEEFF", "#00F5D4"], motion: motion({ inward: 0.85, pulse: 0.62, fiber: 0.5 }) },

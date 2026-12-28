@@ -6,19 +6,18 @@ import { AtomCommercialShell } from "@/atom/commercial/AtomCommercialShell";
 export default function AtomTariffs() {
   return (
     <AtomCommercialShell title="ATOM — тарифы">
-      <PageSEO title="ATOM — тарифы" description="Тарифы ATOM. Живые цены в этом репозитории не опубликованы." url="https://skypka24.com/reliseii/tariffs" />
+      <PageSEO title="ATOM — тарифы"         description="Тарифы ATOM. Страница не меняет живые тарифы." url="https://skypka24.com/reliseii/tariffs" />
       <section className="atom-commercial__section">
         <AtomHeading>Тарифы</AtomHeading>
         <AtomText>
-          Страница не меняет живые тарифы. В коде этой сборки нет таблицы действующих цен ATOM, поэтому суммы не показаны
-          как текущий прайс.
+          Страница не меняет живые тарифы. Актуальные пакеты ATOM появятся после публикации прайса.
         </AtomText>
         <div className="atom-commercial__grid">
           <AtomCard>
             <AtomHeading as="h2" size="lg">
               Бесплатный старт
             </AtomHeading>
-            <AtomText>Можно открыть рабочее пространство и начать текстовый разговор без оплаты на этой странице.</AtomText>
+            <AtomText>Можно открыть рабочее пространство и начать текстовый разговор без оплаты.</AtomText>
             <Link className="atom-btn atom-btn--primary" to="/reliseii/app">
               Начать бесплатно
             </Link>
@@ -27,7 +26,7 @@ export default function AtomTariffs() {
             <AtomHeading as="h2" size="lg">
               Платные пакеты
             </AtomHeading>
-            <p className="atom-commercial__note">Статус: недоступно. Живой прайс и оплата ATOM здесь не подключены.</p>
+            <p className="atom-commercial__note">Оплата пакетов ATOM пока недоступна.</p>
             <AtomButton tone="ghost" disabled>
               Оплата недоступна
             </AtomButton>

@@ -30,7 +30,7 @@ export default function AtomOwner() {
       <section className="atom-commercial__section">
         <AtomHeading>ATOM CONTROL CENTER</AtomHeading>
         <AtomText>
-          Кабинет владельца показывает только реальные локальные данные. Если серверных сведений нет, стоит статус
+          Кабинет владельца показывает локальные данные этого браузера. Если серверных сведений нет, стоит статус
           «недоступно». Магазин, CRM и платежи Скупка24 отсюда не управляются.
         </AtomText>
         <div className="atom-commercial__grid">
@@ -64,7 +64,7 @@ export default function AtomOwner() {
             <AtomHeading as="h2" size="lg">
               Реферальная программа
             </AtomHeading>
-            <p className="atom-commercial__note">Статус: не готово. Выплаты не подключены.</p>
+            <p className="atom-commercial__note">Статус: недоступно. Выплаты пока недоступны.</p>
             <Link to="/reliseii/referral">Открыть раздел</Link>
           </AtomCard>
           <AtomCard>

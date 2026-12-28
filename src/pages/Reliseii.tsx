@@ -26,7 +26,7 @@ export default function Reliseii() {
       await promptEvent.prompt();
       return;
     }
-    setInstallNote("Отдельный установочный пакет ATOM пока не готов. Откройте рабочее пространство в браузере.");
+    setInstallNote("Откройте ATOM в браузере. Отдельный установочный пакет пока недоступен.");
   };
 
   const gallery = useMemo(
@@ -38,7 +38,7 @@ export default function Reliseii() {
     <AtomCommercialShell title="ATOM — Твой интеллект. Твои возможности. Твой АТОМ">
       <PageSEO
         title="ATOM — Твой интеллект. Твои возможности. Твой АТОМ"
-        description="ATOM помогает вести разговор, удерживать память и переходить к делу. Двенадцать направлений. Неготовые инструменты отмечены честно."
+        description="ATOM помогает вести разговор, помнить контекст и переходить к делу. Двенадцать направлений."
         url="https://skypka24.com/reliseii"
         ogImage="https://skypka24.com/atom-ai/brain/atom-core.png"
       />
@@ -51,7 +51,7 @@ export default function Reliseii() {
           <AtomSlogan variant="secondary" />
           <AtomText>
             Напишите задачу, задайте вопрос голосом или приложите фото. ATOM продолжит разговор в рабочем пространстве и
-            сохранит нить беседы в этом браузере.
+            сохранит ход беседы в этом браузере.
           </AtomText>
           <form
             className="atom-commercial__composer"
@@ -101,7 +101,7 @@ export default function Reliseii() {
           <AtomHeading as="h2" size="lg">
             Один интеллект для разговора и дела
           </AtomHeading>
-            <AtomText>
+          <AtomText>
             ATOM помогает сформулировать мысль, удержать контекст и выбрать следующий шаг. Разговор можно начать сразу и
             продолжить в рабочем пространстве.
           </AtomText>
@@ -114,14 +114,16 @@ export default function Reliseii() {
             </Link>
           </div>
         </div>
-        <img className="atom-commercial__brain-still" src="/atom-ai/brain/atom-core.png" alt="Цифровой мозг ATOM" />
+        <div className="atom-commercial__intro-brain">
+          <AtomOrb size="studio" />
+        </div>
       </section>
 
       <section className="atom-commercial__section" id="directions">
         <AtomHeading as="h2" size="lg">
           Двенадцать направлений
         </AtomHeading>
-        <AtomText>У каждого направления своя страница, понятная польза и честная отметка готовности.</AtomText>
+        <AtomText>Выберите задачу: личные планы, работа, фото, тексты, учёба или память разговора.</AtomText>
         <div className="atom-commercial__grid">
           {DIRECTIONS.map((item) => (
             <AtomCard key={item.id}>
@@ -144,7 +146,7 @@ export default function Reliseii() {
         <AtomHeading as="h2" size="lg">
           Галерея возможностей
         </AtomHeading>
-        <AtomText>Оригинальная графика направлений. Это иллюстрации, а не кадры чужого продукта.</AtomText>
+        <AtomText>Оригинальные образы направлений ATOM.</AtomText>
         <div className="atom-commercial__gallery">
           {gallery.map((item) => (
             <img key={item.src} src={item.src} alt={item.name} />
@@ -159,7 +161,7 @@ export default function Reliseii() {
         <AtomHeading as="h2" size="lg">
           Голос
         </AtomHeading>
-        <AtomText>ATOM отвечает тем же голосом, что и в рабочем экране. Отдельный голосовой движок здесь не создаётся.</AtomText>
+        <AtomText>Говорите с ATOM так же, как в рабочем пространстве. Ответ звучит тем же голосом.</AtomText>
       </section>
 
       <section className="atom-commercial__section" id="memory">
@@ -167,8 +169,8 @@ export default function Reliseii() {
           Память
         </AtomHeading>
         <AtomText>
-          Разговор сохраняется в этом браузере. Можно спросить, с чего началась беседа. Память между устройствами пока не
-          готова.
+          Разговор сохраняется в этом браузере. Можно спросить, с чего началась беседа. Память между устройствами пока
+          недоступна.
         </AtomText>
       </section>
 
@@ -177,7 +179,7 @@ export default function Reliseii() {
           Для работы
         </AtomHeading>
         <img className="atom-commercial__direction-image" src="/atom-ai/business/business-04.avif" alt="BUSINESS" />
-        <AtomText>В BUSINESS можно разобрать бриф, письмо и следующий шаг. Отдельный кабинет компании не готов.</AtomText>
+        <AtomText>В BUSINESS можно разобрать бриф, письмо и следующий шаг.</AtomText>
         <Link className="atom-btn atom-btn--ghost" to="/reliseii/business">
           Страница BUSINESS
         </Link>
@@ -187,17 +189,14 @@ export default function Reliseii() {
         <AtomHeading as="h2" size="lg">
           Создание сайтов
         </AtomHeading>
-        <p className="atom-commercial__note">Не готово: конструктор и публикация сайтов в этой сборке отсутствуют.</p>
+        <p className="atom-commercial__note">Конструктор сайтов пока недоступен.</p>
       </section>
 
       <section className="atom-commercial__section" id="tariffs">
         <AtomHeading as="h2" size="lg">
           Тарифы
         </AtomHeading>
-        <AtomText>
-          Страница не меняет живые тарифы. Действующий прайс ATOM в этом репозитории не опубликован, поэтому цифры не
-          показаны как текущие цены.
-        </AtomText>
+        <AtomText>Страница не меняет живые тарифы. Актуальные пакеты ATOM появятся после публикации прайса.</AtomText>
         <Link className="atom-btn atom-btn--ghost" to="/reliseii/tariffs">
           Открыть раздел тарифов
         </Link>
@@ -207,7 +206,7 @@ export default function Reliseii() {
         <AtomHeading as="h2" size="lg">
           Реферальная программа
         </AtomHeading>
-        <p className="atom-commercial__note">Не готово: реферальная программа в этой сборке не реализована.</p>
+        <p className="atom-commercial__note">Реферальные выплаты пока недоступны.</p>
         <Link className="atom-btn atom-btn--ghost" to="/reliseii/referral">
           Открыть реферальный раздел
         </Link>
@@ -220,15 +219,15 @@ export default function Reliseii() {
         <div className="atom-commercial__grid">
           <AtomCard>
             <AtomHeading as="h3" size="lg">
-              Можно ли уже генерировать видео?
+              Генерация видео
             </AtomHeading>
-            <AtomText>Нет. Направление VIDEO описано, генератор не подключён.</AtomText>
+            <AtomText>Можно собрать сценарий и структуру ролика. Готовый видеофайл пока недоступен.</AtomText>
           </AtomCard>
           <AtomCard>
             <AtomHeading as="h3" size="lg">
               Где открыть рабочий ATOM?
             </AtomHeading>
-            <AtomText>В рабочем пространстве /reliseii/app и на экране /atom.</AtomText>
+            <AtomText>В рабочем пространстве на этой платформе.</AtomText>
           </AtomCard>
           <AtomCard>
             <AtomHeading as="h3" size="lg">
@@ -243,7 +242,7 @@ export default function Reliseii() {
         <AtomHeading as="h2" size="lg">
           Правовые ссылки
         </AtomHeading>
-        <AtomText>Политика конфиденциальности и оферта ATOM здесь не опубликованы. Реквизиты магазина открываются отдельно.</AtomText>
+        <AtomText>Политика конфиденциальности и оферта ATOM пока не опубликованы. Реквизиты магазина открываются отдельно.</AtomText>
         <Link to="/requisites">Реквизиты</Link>
       </section>
 
@@ -257,7 +256,7 @@ export default function Reliseii() {
 
       <section className="atom-commercial__section" id="limits">
         <AtomHeading as="h2" size="lg">
-          Что ещё не готово
+          Пока недоступно
         </AtomHeading>
         <ul className="atom-commercial__limits">
           {NOT_READY_CLAIMS.map((item) => (

@@ -26,6 +26,8 @@ import { edits, quickEdit, renderPhoto, taskKind, type Edit } from "./photo";
 import { clearDNA, loadDNA, saveDNA } from "./personality/PersonalDNA";
 import { AtomVision } from "./vision/AtomVision";
 import { takeAtomHandoff } from "./commercial/handoff";
+import { DIRECTIONS } from "./commercial/catalog";
+import { Link } from "react-router-dom";
 import "./workspace.css";
 
 const symbols = {
@@ -57,7 +59,7 @@ function Picture({ file, alt }: { file: File; alt: string }) {
   return <img ref={ref} alt={alt} />;
 }
 
-export default function Workspace() {
+export default function Workspace({ commercial = true }: { commercial?: boolean }) {
   const { voice, phase, work } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
   const [lines, setLines] = useState<Line[]>([]);
   const [text, setText] = useState("");
@@ -314,7 +316,7 @@ export default function Workspace() {
 
   return (
     <main
-      className={"atom-desk" + (start ? " is-new" : "")}
+      className={"atom-desk" + (start ? " is-new" : "") + (commercial ? " is-commercial" : "")}
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => {
         e.preventDefault();
@@ -323,9 +325,10 @@ export default function Workspace() {
     >
       <header>
         <a
-          href="/"
-          aria-label="На главную"
+          href={commercial ? "/reliseii" : "/"}
+          aria-label={commercial ? "На платформу ATOM" : "На главную"}
           onClick={(e) => {
+            if (commercial) return;
             if (!e.metaKey && !e.ctrlKey && !e.shiftKey && atom.local("открой главную") !== null)
               e.preventDefault();
           }}
@@ -388,6 +391,22 @@ export default function Workspace() {
           </button>
           {cameraOn && <span role="status">Камера активна</span>}
         </section>
+      )}
+      <div className="atom-desk__main">
+      {commercial && (
+        <aside className="atom-rail atom-rail--left" aria-label="Направления ATOM">
+          <p className="atom-rail__title">Направления</p>
+          <nav>
+            {DIRECTIONS.map((item) => (
+              <Link key={item.id} to={item.path}>
+                {item.name}
+              </Link>
+            ))}
+          </nav>
+          <Link className="atom-rail__back" to="/reliseii">
+            На платформу
+          </Link>
+        </aside>
       )}
       <div className="atom-body">
         <section className="atom-stage">
@@ -476,6 +495,25 @@ export default function Workspace() {
             </div>
           </section>
         )}
+      </div>
+      {commercial && (
+        <aside className="atom-rail atom-rail--right" aria-label="Возможности рабочего пространства">
+          <p className="atom-rail__title">Сейчас доступно</p>
+          <ul>
+            <li>Текстовый разговор</li>
+            <li>Голос, если микрофон доступен</li>
+            <li>Фото и локальные правки</li>
+            <li>Память в этом браузере</li>
+          </ul>
+          <p className="atom-rail__title">Пока недоступно</p>
+          <ul>
+            <li>Генерация видео и музыки</li>
+            <li>Создание сайтов</li>
+            <li>Память между устройствами</li>
+          </ul>
+          <Link to="/reliseii/memory">Открыть MEMORY</Link>
+        </aside>
+      )}
       </div>
       <footer>
         {alert && <p role="alert">{alert}</p>}

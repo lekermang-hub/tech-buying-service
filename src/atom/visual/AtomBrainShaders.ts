@@ -55,13 +55,16 @@ void main() {
   if (vRegion > 0.5) region = uC1;
   if (vRegion > 1.5) region = uC2;
   if (vRegion > 2.5) region = uC3;
-  if (vRegion > 3.5) region = mix(uC0, vec3(1.0, 0.84, 0.42), 0.45);
-  if (vRegion > 4.5) region = mix(uC2, vec3(0.96, 0.98, 1.0), 0.35);
+  if (vRegion > 3.5) region = mix(uC0, uC3, 0.45);
+  if (vRegion > 4.5) region = mix(uC2, uC1, 0.35);
   vec3 silver = vec3(0.86, 0.93, 1.0);
   vec3 color = mix(region, silver, uSilver);
   color = mix(color, vec3(1.0, 0.48, 0.28), uError * 0.55);
   float alpha = (core * 0.7 + halo * 0.12) * vGlow * uGlow * (0.45 + vDepth * 0.28);
-  gl_FragColor = vec4(color * (0.62 + core * 0.28), alpha);
+  vec3 lit = color * (0.72 + core * 0.22);
+  float peak = max(lit.r, max(lit.g, lit.b));
+  if (peak > 0.92) lit *= 0.92 / peak;
+  gl_FragColor = vec4(lit, alpha);
 }
 `;
 
@@ -102,9 +105,12 @@ void main() {
   vec3 color = mix(uC0, uC1, smoothstep(0.0, 0.45, vProgress));
   color = mix(color, uC2, smoothstep(0.4, 0.75, vProgress));
   color = mix(color, uC3, smoothstep(0.7, 1.0, fract(vProgress + vBand * 0.2)));
-  color = mix(color, vec3(0.86, 0.93, 1.0), uSilver);
-  float alpha = (0.42 + vPulse * 0.7) * uGlow * uFiber;
-  gl_FragColor = vec4(color * (0.82 + vPulse * 0.55), alpha);
+  color = mix(color, vec3(0.86, 0.93, 1.0), uSilver * 0.22);
+  float alpha = (0.5 + vPulse * 0.45) * uGlow * uFiber;
+  vec3 lit = color * (0.78 + vPulse * 0.16);
+  float peak = max(lit.r, max(lit.g, lit.b));
+  if (peak > 0.9) lit *= 0.9 / peak;
+  gl_FragColor = vec4(lit, min(alpha, 0.38));
 }
 `;
 
@@ -135,7 +141,7 @@ void main() {
   grid += smoothstep(0.97, 1.0, abs(sin(atan(vPos.z, vPos.x) * 16.0))) * 0.12;
   float wave = 0.5 + 0.5 * sin(length(vPos.xy) * 10.0 - uTime * (0.6 + uInward * 2.0));
   float alpha = (fres * 0.42 + grid * 0.7 + wave * 0.03 * uInward) * uOpacity * 0.7;
-  vec3 color = mix(uTint, vec3(0.85, 0.94, 1.0), fres);
+  vec3 color = mix(uTint, mix(uTint, vec3(0.72, 0.9, 1.0), 0.35), fres);
   gl_FragColor = vec4(color, alpha);
 }
 `;
@@ -180,14 +186,17 @@ void main() {
   if (vRegion > 0.5) region = uC1;
   if (vRegion > 1.5) region = uC2;
   if (vRegion > 2.5) region = uC3;
-  if (vRegion > 3.5) region = mix(uC3, vec3(1.0, 0.82, 0.48), 0.22);
-  vec3 light = mix(vec3(0.62, 0.86, 1.0), region, 0.22);
-  light = mix(light, vec3(0.9, 0.95, 1.0), 0.42 + uSilver * 0.45);
+  if (vRegion > 3.5) region = mix(uC3, uC0, 0.35);
+  vec3 light = mix(region, uC1, 0.22 + fres * 0.18);
+  light = mix(light, uC2, gyri * 0.28);
+  light = mix(light, vec3(0.78, 0.9, 1.0), uSilver * 0.28);
   float pulse = 0.5 + 0.5 * sin(uTime * 1.15 + vPos.y * 7.0 + vPos.x * 3.0);
-  vec3 color = light * (0.28 + fres * 0.7 + gyri * 0.85 + pulse * 0.05);
-  float alpha = 0.22 + fres * 0.28 + gyri * 0.32;
-  alpha *= 1.0 - sulcus * 0.18;
-  gl_FragColor = vec4(color * uGlow, alpha);
+  vec3 color = light * (0.5 + fres * 0.42 + gyri * 0.55 + pulse * 0.06);
+  float luma = dot(color, vec3(0.299, 0.587, 0.114));
+  color *= 1.0 - smoothstep(0.72, 1.05, luma) * 0.42;
+  float alpha = 0.42 + fres * 0.22 + gyri * 0.28;
+  alpha *= 1.0 - sulcus * 0.12;
+  gl_FragColor = vec4(color * min(uGlow, 0.88), alpha);
 }
 `;
 
@@ -199,8 +208,8 @@ varying vec2 vUv;
 void main() {
   float d = length(vUv - 0.5);
   float glow = smoothstep(0.5, 0.0, d);
-  float alpha = glow * glow * (0.25 + uCore * 0.7 + uLow * 0.45);
-  gl_FragColor = vec4(uColor, alpha);
+  float alpha = glow * glow * (0.08 + uCore * 0.2 + uLow * 0.1);
+  gl_FragColor = vec4(uColor * (0.62 + glow * 0.08), alpha);
 }
 `;
 

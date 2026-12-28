@@ -23,7 +23,7 @@ export default function AtomGallery() {
       <PageSEO title="ATOM — галерея возможностей" description="Каталог оригинальных изображений ATOM." url="https://skypka24.com/reliseii/gallery" />
       <section className="atom-commercial__section">
         <AtomHeading>Галерея возможностей</AtomHeading>
-        <AtomText>Все 113 оригинальных материалов V11. Нажмите на карточку, чтобы открыть файл.</AtomText>
+        <AtomText>Оригинальные материалы ATOM. Нажмите на карточку, чтобы открыть файл.</AtomText>
         <div className="atom-commercial__actions">
           {roles.map((item) => (
             <AtomButton key={item} tone={role === item ? "primary" : "ghost"} onClick={() => setRole(item)}>

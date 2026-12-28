@@ -1,6 +1,6 @@
 # ATOM neural brain
 
-The living ATOM is a digital brain inside a transparent energy sphere. It is not a particle sphere and not biological tissue.
+The living ATOM is a digital brain inside a transparent energy sphere. It is not a particle sphere and not biological tissue. The canvas is transparent, so the sphere sits on the page background. Cortex and fibers use profile colors; the speaking profile keeps a warm palette and does not wash the core to white.
 
 ## Model
 
@@ -43,7 +43,7 @@ ECO, BALANCED, HIGH, ULTRA, CINEMATIC. The compact shop widget uses a smaller bu
 
 - Shop `/`: compact 62 px idle, 96 px while talking
 - `/reliseii`: large cinematic brain
-- `/atom`: studio brain
+- `/atom`: studio brain in the commercial workspace layout
 - `/atom/lab`: closed Visual Lab Pro on localhost
 - `/reliseii/app` opens the same workspace as `/atom`
 

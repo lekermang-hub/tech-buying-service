@@ -1,9 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { brainFrame, buildBrainCloud, brainBudget, regionOf, type BrainCloud } from "./AtomBrainBuild.ts";
 import {
   brainProfile,
@@ -66,7 +63,6 @@ export class AtomSphereEngine {
   readonly visual = new AtomVisualState();
   stats: EngineStats = { fps: 0, particles: 0, fibers: 0, quality: "ECO", webgl: false, profile: "IDLE", brain: false };
   private renderer?: THREE.WebGLRenderer;
-  private composer?: EffectComposer;
   private scene?: THREE.Scene;
   private camera?: THREE.PerspectiveCamera;
   private root?: THREE.Group;
@@ -159,7 +155,6 @@ export class AtomSphereEngine {
       this.canvas.height = side;
     }
     this.renderer?.setSize(side, side, false);
-    this.composer?.setSize(side, side);
     this.camera?.updateProjectionMatrix();
   }
   snapshot(): AtomVisualSnapshot {
@@ -195,7 +190,6 @@ export class AtomSphereEngine {
     this.cortexMats.forEach((mat) => mat.dispose());
     this.cortexMat?.dispose();
     this.orbitMat?.dispose();
-    this.composer?.dispose();
     this.renderer?.dispose();
   }
 
@@ -210,8 +204,8 @@ export class AtomSphereEngine {
     });
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(1);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.toneMappingExposure = 1;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 20);
@@ -229,12 +223,6 @@ export class AtomSphereEngine {
     this.canvas.dataset.webgl = "1";
     this.canvas.dataset.brain = "loading";
     this.canvas.dataset.quality = quality.mode;
-    if (!this.compact && quality.mode !== "ECO") {
-      const composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.08, 0.22, 0.86));
-      this.composer = composer;
-    }
     this.canvas.addEventListener("webglcontextlost", (e) => {
       e.preventDefault();
       this.stop();
@@ -301,7 +289,7 @@ export class AtomSphereEngine {
         uC1: { value: color("#00D9FF") },
         uC2: { value: color("#7547FF") },
         uC3: { value: color("#287CFF") },
-        uGlow: { value: 0.38 },
+        uGlow: { value: 0.32 },
         uSilver: { value: 0 },
         uError: { value: 0 },
       },
@@ -383,12 +371,12 @@ export class AtomSphereEngine {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       uniforms: {
-        uColor: { value: color("#F5FAFF") },
-        uCore: { value: 0.4 },
+        uColor: { value: color("#00D9FF") },
+        uCore: { value: 0.28 },
         uLow: { value: 0 },
       },
     });
-    this.core = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.55), this.coreMat);
+    this.core = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), this.coreMat);
     this.brain.add(this.inner, this.fibers, this.core);
     if (this.cortex) this.brain.add(this.cortex);
     this.brain.add(this.surface);
@@ -412,7 +400,7 @@ export class AtomSphereEngine {
         vertexShader: BRAIN_CORTEX_VERT,
         fragmentShader: BRAIN_CORTEX_FRAG,
         transparent: true,
-        depthWrite: true,
+        depthWrite: false,
         side: THREE.FrontSide,
         blending: THREE.NormalBlending,
         uniforms: {
@@ -465,7 +453,7 @@ export class AtomSphereEngine {
     if (this.orbit && !reduced) this.orbit.rotation.y = time * (0.08 + this.motion.orbit * 0.2);
     if (this.core && this.camera) this.core.quaternion.copy(this.camera.quaternion);
 
-    const applyPoints = (mat?: THREE.ShaderMaterial) => {
+    const applyPoints = (mat?: THREE.ShaderMaterial, glowScale = 1) => {
       if (!mat) return;
       mat.uniforms.uTime.value = time;
       mat.uniforms.uBreath.value = this.motion.breath * (this.spectrum.vad ? 0.7 : 1);
@@ -480,12 +468,12 @@ export class AtomSphereEngine {
       mat.uniforms.uC1.value.set(colors[1]);
       mat.uniforms.uC2.value.set(colors[2]);
       mat.uniforms.uC3.value.set(colors[3]);
-      mat.uniforms.uGlow.value = glow;
+      mat.uniforms.uGlow.value = glow * glowScale;
       mat.uniforms.uSilver.value = silver;
       mat.uniforms.uError.value = this.motion.errorSoft;
     };
     applyPoints(this.pointMat);
-    applyPoints(this.innerMat);
+    applyPoints(this.innerMat, 0.42);
     if (this.fiberMat) {
       this.fiberMat.uniforms.uTime.value = time;
       this.fiberMat.uniforms.uPulse.value = this.motion.pulse * (this.lab.pulse ?? 1) + mid;
@@ -495,7 +483,8 @@ export class AtomSphereEngine {
       this.fiberMat.uniforms.uC1.value.set(colors[1]);
       this.fiberMat.uniforms.uC2.value.set(colors[2]);
       this.fiberMat.uniforms.uC3.value.set(colors[3]);
-      this.fiberMat.uniforms.uGlow.value = glow;
+      const speakingFibers = profileId === "SPEAKING" || profileId === "USER_SPEAKING";
+      this.fiberMat.uniforms.uGlow.value = speakingFibers ? Math.min(glow, 0.42) : glow;
       this.fiberMat.uniforms.uFiber.value = (this.lab.fiberDensity ?? 1) * (0.45 + this.motion.fiber * 0.7);
       this.fiberMat.uniforms.uSilver.value = silver;
     }
@@ -506,15 +495,18 @@ export class AtomSphereEngine {
       this.shellMat.uniforms.uTint.value.set(colors[1]);
     }
     if (this.coreMat) {
-      this.coreMat.uniforms.uCore.value = (this.lab.core ?? 1) * this.motion.core;
-      this.coreMat.uniforms.uLow.value = low;
+      const speaking = profileId === "SPEAKING" || profileId === "USER_SPEAKING";
+      this.coreMat.uniforms.uColor.value.set(colors[speaking ? 0 : 1]);
+      this.coreMat.uniforms.uCore.value = speaking ? 0.08 : Math.min(0.28, (this.lab.core ?? 1) * this.motion.core * 0.62);
+      if (this.core) this.core.visible = !speaking;
+      this.coreMat.uniforms.uLow.value = Math.min(0.18, low);
     }
     for (const mat of this.cortexMats) {
       mat.uniforms.uC0.value.set(colors[0]);
       mat.uniforms.uC1.value.set(colors[1]);
       mat.uniforms.uC2.value.set(colors[2]);
       mat.uniforms.uC3.value.set(colors[3]);
-      mat.uniforms.uGlow.value = 0.48 + glow * 0.16;
+      mat.uniforms.uGlow.value = Math.min(0.84, 0.58 + glow * 0.18);
       mat.uniforms.uSilver.value = silver;
       mat.uniforms.uTime.value = time;
     }
@@ -530,8 +522,7 @@ export class AtomSphereEngine {
       this.placeCamera();
     }
 
-    if (this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera);
     this.stats = { ...this.stats, fps: Math.round(fps), profile: profileId, brain: this.loaded };
     this.canvas.dataset.profile = profileId;
     this.canvas.dataset.fps = String(Math.round(fps));

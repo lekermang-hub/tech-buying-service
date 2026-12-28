@@ -60,9 +60,20 @@
   width: 100%;
 }
 
-.atom-commercial__brain-still {
-  border-radius: 24px;
-  background: #050810;
+.atom-commercial__brain-still,
+.atom-commercial__intro-brain {
+  background: transparent;
+}
+.atom-commercial__intro-brain {
+  display: grid;
+  place-items: center;
+}
+
+.atom-commercial .s24-orb,
+.atom-commercial .s24-orb canvas,
+.atom-desk .s24-orb,
+.atom-desk .s24-orb canvas {
+  background: transparent;
 }
 
 .atom-commercial__field {

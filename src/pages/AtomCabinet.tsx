@@ -14,7 +14,7 @@ export default function AtomCabinet() {
       <PageSEO title="ATOM — личный кабинет" description="Локальный кабинет ATOM: память, расходы и вход в кабинет магазина." url="https://skypka24.com/reliseii/cabinet" />
       <section className="atom-commercial__section">
         <AtomHeading>Личный кабинет</AtomHeading>
-        <AtomText>Здесь видны только данные этого браузера. Серверный кабинет ATOM пока не подключён.</AtomText>
+        <AtomText>Здесь видны данные этого браузера. Серверный кабинет ATOM пока недоступен.</AtomText>
         <div className="atom-commercial__grid">
           <AtomCard>
             <AtomHeading as="h2" size="lg">

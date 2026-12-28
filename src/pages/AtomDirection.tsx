@@ -27,7 +27,7 @@ export default function AtomDirection() {
       <section className="atom-commercial__hero">
         <img className="atom-commercial__direction-image" src={item.image} alt={item.name} />
         <div className="atom-commercial__hero-copy">
-          <AtomBadge>{item.readiness === "not-ready" ? "Направление ещё не запущено" : "Можно начать разговор"}</AtomBadge>
+          <AtomBadge>{item.readiness === "not-ready" ? "Сценарий и разбор" : "Можно начать разговор"}</AtomBadge>
           <AtomHeading>{item.headline}</AtomHeading>
           <AtomText>{item.description}</AtomText>
           <p className="atom-commercial__note">{item.readinessNote}</p>
@@ -39,7 +39,7 @@ export default function AtomDirection() {
         <AtomHeading as="h2" size="lg">
           Как это выглядит
         </AtomHeading>
-        <AtomText>Иллюстрации показывают образ направления. Это не выдача живого генератора.</AtomText>
+        <AtomText>Иллюстрации передают образ направления.</AtomText>
         <div className="atom-commercial__gallery">
           {item.demos.map((demo) => (
             <AtomCard key={demo.src}>

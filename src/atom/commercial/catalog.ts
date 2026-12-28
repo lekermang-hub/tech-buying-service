@@ -32,7 +32,7 @@ export type Direction = {
   prompts: string[];
 };
 
-const art = "Оригинальная иллюстрация ATOM. Это не результат живого генератора.";
+const art = "Иллюстрация направления, не готовый результат.";
 
 /** Showcase files whose baked-in labels were checked against the 30 demo images. */
 export const SHOWCASE_DEMO_DIRECTION: Record<string, DirectionId> = {
@@ -76,14 +76,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/life/direction-life.avif",
     mobileImage: "/atom-ai/mobile/mobile-01.avif",
     capabilities: ["/atom-ai/life/capability-life-a.avif", "/atom-ai/life/capability-life-b.avif"],
-    headline: "Соберите день и ближайшие дела в одном спокойном разговоре",
+    headline: "Соберите день и выберите главные шаги",
     description:
-      "LIFE помогает разложить личные планы, выбрать главные шаги и вернуться к началу беседы. Отдельный календарь и напоминания пока не подключены.",
+      "LIFE помогает разложить личные планы, выделить главное и вернуться к началу разговора.",
     seoTitle: "ATOM LIFE — личные планы и ясный следующий шаг",
-    seoDescription: "Направление ATOM LIFE: личные планы и разговор с ATOM. Отдельный планировщик жизни пока не готов.",
+    seoDescription: "ATOM LIFE помогает собрать личные планы и выбрать следующий шаг.",
     readiness: "partial",
-    readinessNote:
-      "Готово: разговор в рабочем экране и локальная память в этом браузере. Не готово: отдельный планировщик LIFE, календарь и напоминания.",
+    readinessNote: "Календарь и напоминания пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-01.avif", caption: art },
       { src: "/atom-ai/showcase/demo-02.avif", caption: art },
@@ -106,13 +105,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/business/direction-business.avif",
     mobileImage: "/atom-ai/mobile/mobile-02.avif",
     capabilities: ["/atom-ai/business/capability-business-a.avif", "/atom-ai/business/capability-business-b.avif"],
-    headline: "Доведите рабочую задачу до следующего конкретного шага",
+    headline: "Доведите рабочую задачу до следующего шага",
     description:
-      "BUSINESS помогает собрать бриф, сократить письмо и сравнить варианты решения. Отдельный кабинет компании, счета и командная работа пока не готовы.",
+      "BUSINESS помогает собрать бриф, сократить письмо и сравнить варианты решения.",
     seoTitle: "ATOM BUSINESS — брифы, письма и рабочие решения",
-    seoDescription: "Направление ATOM BUSINESS: брифы, письма и разбор задачи. Отдельный бизнес-кабинет пока не готов.",
+    seoDescription: "ATOM BUSINESS помогает собрать бриф, письмо и следующий рабочий шаг.",
     readiness: "partial",
-    readinessNote: "Готово: текстовый разбор задачи в рабочем экране. Не готово: отдельный бизнес-кабинет, счета и командная работа.",
+    readinessNote: "Кабинет компании, счета и командная работа пока недоступны.",
     demos: [
       { src: "/atom-ai/business/business-01.avif", caption: art },
       { src: "/atom-ai/showcase/demo-04.avif", caption: art },
@@ -137,11 +136,11 @@ export const DIRECTIONS: Direction[] = [
     capabilities: ["/atom-ai/image/capability-image-a.avif", "/atom-ai/image/capability-image-b.avif"],
     headline: "Прикрепите фото и поправьте кадр, свет и контраст",
     description:
-      "IMAGE открывает локальные правки фото в рабочем экране: поворот, кадр, свет и контраст. Генерация новых изображений по запросу пока не подключена.",
-    seoTitle: "ATOM IMAGE — правка фото в рабочем экране",
-    seoDescription: "Направление ATOM IMAGE: прикрепить фото и править его локально. Генератор изображений пока не готов.",
+      "IMAGE открывает локальные правки фото: поворот, кадр, свет и контраст.",
+    seoTitle: "ATOM IMAGE — правка фото в рабочем пространстве",
+    seoDescription: "ATOM IMAGE позволяет прикрепить фото и править его локально.",
     readiness: "partial",
-    readinessNote: "Готово: прикрепить фото и локальные правки. Не готово: генерация изображений и студийный конвейер обработки.",
+    readinessNote: "Генерация новых изображений пока недоступна.",
     demos: [
       { src: "/atom-ai/showcase/demo-07.avif", caption: art },
       { src: "/atom-ai/showcase/demo-08.avif", caption: art },
@@ -149,7 +148,7 @@ export const DIRECTIONS: Direction[] = [
     scenarios: [
       "Прикрепить фото товара и повернуть или кадрировать его.",
       "Сделать светлее тёмный снимок перед разговором.",
-      "Не принимать иллюстрацию страницы за готовый результат генератора.",
+      "Отличить иллюстрацию страницы от готового кадра.",
     ],
     prompts: [
       "Открой редактор и помоги кадрировать фото.",
@@ -164,21 +163,21 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/video/direction-video.avif",
     mobileImage: "/atom-ai/mobile/mobile-04.avif",
     capabilities: ["/atom-ai/video/capability-video-a.avif", "/atom-ai/video/capability-video-b.avif"],
-    headline: "Соберите сценарий ролика, пока сам генератор ещё не подключён",
+    headline: "Соберите сценарий, ритм и порядок сцен",
     description:
-      "VIDEO помогает описать замысел: сцены, ритм и кадр. Готового видеофайла, монтажа и экспорта ролика пока нет.",
-    seoTitle: "ATOM VIDEO — сценарий без готового генератора",
-    seoDescription: "Направление ATOM VIDEO. Генерация и монтаж видео пока не реализованы.",
+      "VIDEO помогает описать замысел ролика: сцены, ритм и кадр.",
+    seoTitle: "ATOM VIDEO — сценарий и структура ролика",
+    seoDescription: "ATOM VIDEO помогает собрать сценарий и структуру ролика.",
     readiness: "not-ready",
-    readinessNote: "Не готово: генерация видео, монтаж, экспорт ролика. Страница не запускает скрытый генератор.",
+    readinessNote: "Готовый видеофайл, монтаж и экспорт пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-10.avif", caption: art },
       { src: "/atom-ai/showcase/demo-11.avif", caption: art },
     ],
     scenarios: [
       "Набросать текстовый сценарий ролика.",
-      "Разобрать структуру короткого видео без обещания готового файла.",
-      "Остановиться, если нужен сам видеофайл: инструмента ещё нет.",
+      "Разобрать структуру короткого видео.",
+      "Остановиться, если нужен сам видеофайл.",
     ],
     prompts: [
       "Напиши сценарий ролика на 30 секунд.",
@@ -193,13 +192,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/music/direction-music.avif",
     mobileImage: "/atom-ai/mobile/mobile-05.avif",
     capabilities: ["/atom-ai/music/capability-music-a.avif", "/atom-ai/music/capability-music-b.avif"],
-    headline: "Соберите текст и настроение трека, пока генератор музыки не готов",
+    headline: "Соберите текст, форму и настроение трека",
     description:
-      "MUSIC помогает написать куплет, разложить форму песни и описать звучание словами. Генерация трека и сведение пока не реализованы.",
-    seoTitle: "ATOM MUSIC — тексты без генератора треков",
-    seoDescription: "Направление ATOM MUSIC. Генерация музыки пока не реализована.",
+      "MUSIC помогает написать куплет, разложить форму песни и описать звучание словами.",
+    seoTitle: "ATOM MUSIC — текст и форма песни",
+    seoDescription: "ATOM MUSIC помогает написать текст и разложить форму трека.",
     readiness: "not-ready",
-    readinessNote: "Не готово: генерация музыки, аранжировка, экспорт трека. Текстовый разбор идеи доступен в рабочем экране.",
+    readinessNote: "Генерация трека и сведение пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-13.avif", caption: art },
       { src: "/atom-ai/showcase/demo-14.avif", caption: art },
@@ -207,7 +206,7 @@ export const DIRECTIONS: Direction[] = [
     scenarios: [
       "Написать черновик текста песни.",
       "Описать настроение трека словами.",
-      "Не обещать готовый аудиофайл.",
+      "Остановиться, если нужен готовый аудиофайл.",
     ],
     prompts: [
       "Напиши куплет о ночном городе.",
@@ -222,20 +221,20 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/dev/direction-dev.avif",
     mobileImage: "/atom-ai/mobile/mobile-06.avif",
     capabilities: ["/atom-ai/dev/capability-dev-a.avif", "/atom-ai/dev/capability-dev-b.avif"],
-    headline: "Разберите код и следующий шаг разработки в разговоре",
+    headline: "Разберите код и следующий шаг разработки",
     description:
-      "DEV помогает сформулировать задачу, прочитать фрагмент и предложить правку. Отдельной среды запуска кода и репозитория агента пока нет.",
+      "DEV помогает сформулировать задачу, прочитать фрагмент кода и предложить правку.",
     seoTitle: "ATOM DEV — разбор кода в разговоре",
-    seoDescription: "Направление ATOM DEV: разбор задачи и фрагмента кода. Отдельная среда запуска пока не готова.",
+    seoDescription: "ATOM DEV помогает разобрать задачу и фрагмент кода.",
     readiness: "partial",
-    readinessNote: "Готово: текстовый разбор в рабочем экране. Не готово: запуск кода, репозиторий агента и автодеплой.",
+    readinessNote: "Запуск кода, репозиторий агента и автодеплой пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-16.avif", caption: art },
       { src: "/atom-ai/showcase/demo-17.avif", caption: art },
     ],
     scenarios: [
       "Объяснить ошибку по фрагменту кода.",
-      "Составить план правки без обещания автоматического коммита.",
+      "Составить план правки без автоматического коммита.",
       "Проверить, что предлагаемый шаг можно сделать вручную.",
     ],
     prompts: [
@@ -251,25 +250,25 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/agents/direction-agents.avif",
     mobileImage: "/atom-ai/mobile/mobile-07.avif",
     capabilities: ["/atom-ai/agents/capability-agents-a.avif", "/atom-ai/agents/capability-agents-b.avif"],
-    headline: "Опишите поручение для одного ATOM: каталог агентов ещё не открыт",
+    headline: "Разложите поручение на понятные шаги",
     description:
-      "AGENTS — будущее направление поручений и ролей. Сейчас работает один ATOM и один голосовой контроллер. Магазин агентов и автономные исполнители не запущены.",
-    seoTitle: "ATOM AGENTS — направление без каталога агентов",
-    seoDescription: "Направление ATOM AGENTS. Каталог агентов и автономные исполнители пока не реализованы.",
+      "AGENTS помогает описать задачу и проверить результат. Сейчас работает один ATOM.",
+    seoTitle: "ATOM AGENTS — поручения и проверка шагов",
+    seoDescription: "ATOM AGENTS помогает разложить поручение на шаги.",
     readiness: "not-ready",
-    readinessNote: "Не готово: каталог агентов, роли, автономный запуск задач. Второй ATOM на сайте не создаётся.",
+    readinessNote: "Каталог агентов и автономный запуск пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-19.avif", caption: art },
       { src: "/atom-ai/showcase/demo-20.avif", caption: art },
     ],
     scenarios: [
       "Описать поручение текстом для одного ATOM.",
-      "Разделить задачу на шаги без обещания автозапуска.",
-      "Не создавать второй голосовой контроллер.",
+      "Разделить задачу на шаги без автозапуска.",
+      "Проверить результат вручную.",
     ],
     prompts: [
       "Разбей эту задачу на шаги для одного помощника.",
-      "Какие агенты пока не готовы?",
+      "Какие агенты пока недоступны?",
       "Составь чеклист проверки результата вручную.",
     ],
   },
@@ -280,13 +279,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/research/direction-research.avif",
     mobileImage: "/atom-ai/mobile/mobile-08.avif",
     capabilities: ["/atom-ai/research/capability-research-a.avif", "/atom-ai/research/capability-research-b.avif"],
-    headline: "Соберите вопрос исследования и отделите известное от проверки",
+    headline: "Соберите вопрос и отделите известное от проверки",
     description:
-      "RESEARCH помогает сформулировать вопрос, гипотезу и список проверки. Отдельный поиск по источникам и отчёт с цитатами пока не подключены.",
-    seoTitle: "ATOM RESEARCH — структура вопроса без отдельного поиска",
-    seoDescription: "Направление ATOM RESEARCH: структура вопроса и гипотезы. Отдельный исследовательский поиск пока не готов.",
+      "RESEARCH помогает сформулировать вопрос, гипотезу и список того, что нужно проверить.",
+    seoTitle: "ATOM RESEARCH — вопрос, гипотеза и проверка",
+    seoDescription: "ATOM RESEARCH помогает собрать исследовательский вопрос и план проверки.",
     readiness: "partial",
-    readinessNote: "Готово: текстовый разбор вопроса. Не готово: отдельный поиск по источникам и отчёт с цитатами.",
+    readinessNote: "Отдельный поиск по источникам и отчёт с цитатами пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-22.avif", caption: art },
       { src: "/atom-ai/showcase/demo-23.avif", caption: art },
@@ -311,11 +310,11 @@ export const DIRECTIONS: Direction[] = [
     capabilities: ["/atom-ai/office/capability-office-a.avif", "/atom-ai/office/capability-office-b.avif"],
     headline: "Соберите письмо, повестку или короткий документ",
     description:
-      "OFFICE помогает подготовить текст письма, план встречи или черновик документа. Таблицы, почтовый ящик и совместная правка пока не реализованы.",
-    seoTitle: "ATOM OFFICE — черновики без офисного пакета",
-    seoDescription: "Направление ATOM OFFICE: черновики писем и повесток. Отдельный офисный пакет пока не готов.",
+      "OFFICE помогает подготовить текст письма, план встречи или черновик документа.",
+    seoTitle: "ATOM OFFICE — письма, повестки и черновики",
+    seoDescription: "ATOM OFFICE помогает подготовить письмо, повестку или короткий документ.",
     readiness: "partial",
-    readinessNote: "Готово: текстовые черновики. Не готово: таблицы, почта, совместное редактирование.",
+    readinessNote: "Таблицы, почта и совместная правка пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-25.avif", caption: art },
       { src: "/atom-ai/showcase/demo-26.avif", caption: art },
@@ -323,12 +322,12 @@ export const DIRECTIONS: Direction[] = [
     scenarios: [
       "Собрать повестку встречи.",
       "Переписать письмо короче.",
-      "Не обещать автоматическую отправку почты.",
+      "Остановиться, если нужна автоматическая отправка почты.",
     ],
     prompts: [
       "Собери повестку встречи на 20 минут.",
       "Сделай это письмо короче и вежливее.",
-      "Какие офисные инструменты пока не готовы?",
+      "Какие офисные инструменты пока недоступны?",
     ],
   },
   {
@@ -338,13 +337,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/academy/direction-academy.avif",
     mobileImage: "/atom-ai/mobile/mobile-02.avif",
     capabilities: ["/atom-ai/academy/capability-academy-a.avif", "/atom-ai/academy/capability-academy-b.avif"],
-    headline: "Разберите тему урока и соберите короткий план занятия",
+    headline: "Разберите тему и соберите короткий план занятия",
     description:
-      "ACADEMY помогает объяснить тему простыми словами, собрать план занятия и вопросы для проверки. Каталог курсов, прогресс ученика и сертификаты пока не реализованы.",
-    seoTitle: "ATOM ACADEMY — разбор темы без платформы курсов",
-    seoDescription: "Направление ATOM ACADEMY: объяснение темы и план занятия. Платформа курсов пока не готова.",
+      "ACADEMY помогает объяснить тему простыми словами и собрать план занятия с вопросами для проверки.",
+    seoTitle: "ATOM ACADEMY — объяснение темы и план занятия",
+    seoDescription: "ATOM ACADEMY помогает объяснить тему и собрать план занятия.",
     readiness: "partial",
-    readinessNote: "Готово: объяснение темы. Не готово: курсы, прогресс ученика, сертификаты.",
+    readinessNote: "Курсы, прогресс ученика и сертификаты пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-27.avif", caption: art },
       { src: "/atom-ai/showcase/demo-28.avif", caption: art },
@@ -352,12 +351,12 @@ export const DIRECTIONS: Direction[] = [
     scenarios: [
       "Объяснить тему простыми словами.",
       "Собрать план занятия на 15 минут.",
-      "Не обещать выдачу сертификата.",
+      "Остановиться, если нужен сертификат.",
     ],
     prompts: [
       "Объясни тему так, будто я слышу её впервые.",
       "Собери план занятия на 15 минут.",
-      "Какие учебные функции пока не готовы?",
+      "Какие учебные функции пока недоступны?",
     ],
   },
   {
@@ -367,13 +366,13 @@ export const DIRECTIONS: Direction[] = [
     image: "/atom-ai/vision/direction-vision.avif",
     mobileImage: "/atom-ai/mobile/mobile-03.avif",
     capabilities: ["/atom-ai/vision/capability-vision-a.avif", "/atom-ai/vision/capability-vision-b.avif"],
-    headline: "Прикрепите фото, а камеру включайте только после согласия",
+    headline: "Прикрепите фото. Камера включается только после согласия",
     description:
-      "VISION работает с фото в рабочем экране и с камерой после явного согласия. Коммерческое распознавание сцены и генерация по снимку пока не подключены.",
+      "VISION работает с фото в рабочем пространстве. Камера открывается только после явного согласия.",
     seoTitle: "ATOM VISION — фото и камера после согласия",
-    seoDescription: "Направление ATOM VISION: фото в рабочем экране и камера после согласия. Генерация по фото пока не готова.",
+    seoDescription: "ATOM VISION работает с фото и включает камеру только после согласия.",
     readiness: "partial",
-    readinessNote: "Готово: прикрепить фото; камера только после согласия. Не готово: коммерческое распознавание и генерация по снимку.",
+    readinessNote: "Распознавание сцены и генерация по снимку пока недоступны.",
     demos: [
       { src: "/atom-ai/showcase/demo-29.avif", caption: art },
       { src: "/atom-ai/vision/capability-vision-a.avif", caption: art },
@@ -398,12 +397,11 @@ export const DIRECTIONS: Direction[] = [
     capabilities: ["/atom-ai/memory/capability-memory-a.avif", "/atom-ai/memory/capability-memory-b.avif"],
     headline: "Вернитесь к началу разговора в этом браузере",
     description:
-      "MEMORY хранит ходы беседы локально, закрепляет первый вопрос и отвечает на «Что я спрашивал в начале?». Память между устройствами пока не реализована.",
+      "MEMORY хранит ходы беседы локально, закрепляет первый вопрос и отвечает, с чего начался разговор.",
     seoTitle: "ATOM MEMORY — локальная хронология разговора",
-    seoDescription: "Направление ATOM MEMORY: локальная память разговора в этом браузере. Память между устройствами не готова.",
+    seoDescription: "ATOM MEMORY хранит разговор в этом браузере и помнит первый вопрос.",
     readiness: "partial",
-    readinessNote:
-      "Готово: локальная память, первый вопрос, изоляция аккаунта, очистка. Не готово: память между устройствами и сервер ATOM memory.",
+    readinessNote: "Память между устройствами пока недоступна.",
     demos: [
       { src: "/atom-ai/showcase/demo-30.avif", caption: art },
       { src: "/atom-ai/memory/capability-memory-b.avif", caption: art },
@@ -439,9 +437,8 @@ export const NOT_READY_CLAIMS = [
   "Отдельное мобильное приложение ATOM",
   "Установка отдельного пакета ATOM",
   "Реферальная программа",
-  "Живые тарифы в этом репозитории",
+  "Живые тарифы ATOM",
   "Память между устройствами",
-  "Серверные обработчики ATOM в GitHub-сборке без Poehali",
 ] as const;
 
 export const RELISEII_NAV = [

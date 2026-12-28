@@ -236,7 +236,7 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
         ignoreClick.current = false;
       }}
     >
-      <canvas ref={ref} width={280} height={280} aria-hidden="true" />
+      <canvas ref={ref} width={280} height={280} aria-hidden="true" style={{ background: "transparent" }} />
     </button>
   );
 }

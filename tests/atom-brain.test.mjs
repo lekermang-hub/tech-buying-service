@@ -45,6 +45,11 @@ test("orb uses the brain engine and shop sizes stay 62 and 96", () => {
   assert.match(orb, /loadAtomSettings/);
   assert.match(engine, /atom-brain\.glb/);
   assert.match(engine, /CatmullRomCurve3|buildBrainCloud/);
+  assert.match(engine, /setClearColor\(0x000000, 0\)/);
+  assert.match(engine, /alpha: true/);
+  assert.doesNotMatch(engine, /UnrealBloomPass|EffectComposer/);
+  const orbCss = readFileSync(new URL("../src/atom/orb.css", import.meta.url), "utf8");
+  assert.match(orbCss, /background: transparent/);
   assert.match(lab, /ATOM_BRAIN_PROFILES/);
   assert.match(lab, /CINEMATIC_POWER/);
 });

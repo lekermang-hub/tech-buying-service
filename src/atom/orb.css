@@ -25,6 +25,7 @@
   height: auto;
   display: block;
   pointer-events: none;
+  background: transparent;
 }
 .s24-orb:focus-visible {
   outline: 2px solid #ffcd52;

@@ -67,8 +67,14 @@ test("marketing page uses design system, brand sphere, and honest limits", () =>
   assert.match(reliseii, /Начать бесплатно/);
   assert.match(reliseii, /Установить ATOM/);
   assert.match(reliseii, /не меняет живые тарифы/);
-  assert.match(reliseii, /Не готово: конструктор/);
+  assert.match(reliseii, /Конструктор сайтов пока недоступен/);
   assert.match(reliseii, /Реферальная программа/);
+  assert.match(reliseii, /сохранит ход беседы/);
+  assert.doesNotMatch(reliseii, /нить беседы/);
+  assert.match(workspace, /is-commercial/);
+  assert.match(workspace, /Направления/);
+  assert.match(workspace, /Сейчас доступно/);
+  assert.match(workspace, /atom-desk__main/);
   assert.doesNotMatch(reliseii, /отзыв|клиентов уже|тысяч пользователей/i);
   assert.match(directionPage, /from "@\/atom\/design"/);
   assert.match(directionPage, /Запустить/);
@@ -92,9 +98,10 @@ test("unimplemented tools are marked not ready", () => {
   assert.ok(NOT_READY_CLAIMS.includes("Создание сайтов"));
   assert.ok(NOT_READY_CLAIMS.includes("Генерация видео"));
   for (const item of DIRECTIONS) {
-    assert.match(item.readinessNote, /Не готово|не готов|не реализован/i);
+    assert.match(item.readinessNote, /пока недоступн/i);
+    assert.doesNotMatch(item.headline, /пока|не готов|не подключ/i);
     for (const demo of item.demos) {
-      assert.match(demo.caption, /не результат живого генератора/);
+      assert.match(demo.caption, /не готовый результат/);
       assert.equal(existsSync(new URL(`../public${demo.src}`, import.meta.url)), true);
       const labeled = SHOWCASE_DEMO_DIRECTION[demo.src];
       if (labeled) assert.equal(labeled, item.id);

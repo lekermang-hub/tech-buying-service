@@ -11,13 +11,11 @@ export default function AtomReferral() {
 
   return (
     <AtomCommercialShell title="ATOM — реферальная программа">
-      <PageSEO title="ATOM — реферальная программа" description="Реферальный раздел ATOM. Выплаты пока не подключены." url="https://skypka24.com/reliseii/referral" />
+      <PageSEO title="ATOM — реферальная программа" description="Реферальный раздел ATOM. Выплаты пока недоступны." url="https://skypka24.com/reliseii/referral" />
       <section className="atom-commercial__section">
         <AtomHeading>Реферальная программа</AtomHeading>
-        <p className="atom-commercial__note">Не готово: реферальная программа в этой сборке не реализована.</p>
-        <AtomText>
-          Можно сохранить локальный код и ссылку. Начисления, выплаты и серверный учёт приглашений пока недоступны.
-        </AtomText>
+        <AtomText>Сохраните свой код и ссылку. Ими можно поделиться уже сейчас.</AtomText>
+        <p className="atom-commercial__note">Начисления и выплаты пока недоступны.</p>
         <AtomCard>
           <AtomHeading as="h2" size="lg">
             Ваш локальный код
@@ -27,7 +25,7 @@ export default function AtomReferral() {
           <AtomButton
             onClick={async () => {
               await navigator.clipboard.writeText(link);
-              setCopied("Ссылка скопирована. Это локальный черновик, выплаты не начисляются.");
+              setCopied("Ссылка скопирована. Выплаты пока недоступны.");
             }}
           >
             Скопировать ссылку
