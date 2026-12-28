@@ -1,5 +1,10 @@
 # ATOM changelog
 
+## 2026-12-28 — Russian marketing voice copy
+
+- Hero voice limit and voice product section in `MARKETING_PLAN.md` are rewritten in plain Russian. Meaning is unchanged.
+- Code was not changed. `Deep_Voice_Man` stays the live voice id.
+
 ## 2026-12-28 — Marketing voice copy
 
 - `MARKETING_PLAN.md` now uses one voice limit: GitHub build without bound audio has no voice; live microphone was not tested.
