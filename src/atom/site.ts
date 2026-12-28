@@ -96,7 +96,7 @@ export async function askSite(
       redirect: "error",
       cache: "no-store",
       body: JSON.stringify({
-        history: history.slice(-40).map(({ role, text }) => ({ role, content: text })),
+        history: outboundAskHistory(history),
         ctx: {
           ...ctx,
           memory: atom.memory.pack(history[history.length - 1]?.text ?? "", 16),
@@ -115,6 +115,16 @@ export async function askSite(
     clearTimeout(limit);
     signal.removeEventListener("abort", cancel);
   }
+}
+
+function outboundAskHistory(history: Line[]) {
+  atom.bindMemory();
+  const last = history[history.length - 1]?.text ?? "";
+  const packed = atom.memory.askLines(last, 16);
+  const packedLast = packed[packed.length - 1];
+  if (packed.length && packedLast?.text === last)
+    return packed.map(({ role, text }) => ({ role, content: text }));
+  return history.map(({ role, text }) => ({ role, content: text }));
 }
 
 export function siteServices(bindings: SiteBindings) {
@@ -222,8 +232,8 @@ export function siteServices(bindings: SiteBindings) {
           const q: Line = { role: "user", text };
           const context = port.context();
           const chat = port.conversation();
-          const packed = atom.memory.pack(text, 16).history.map((h) => ({ role: h.role, text: h.content }));
-          const reply = await ask(packed.length ? packed : [...(chat ?? history).slice(-39), q], context, signal);
+          const packed = atom.memory.askLines(text, 16);
+          const reply = await ask(packed.length ? packed : [...history, q], context, signal);
           if (!alive()) return;
           if (chat) port.spoken(q, { role: "assistant", text: reply });
           history.push(q, { role: "assistant", text: reply });

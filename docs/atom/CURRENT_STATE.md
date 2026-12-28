@@ -101,6 +101,19 @@ then `ask` sends `history.slice(-40)`. After 40 messages the first user turn is 
 
 `docs/atom/VOICE_OPTIMIZATION.md` saying the live client still sends `history.slice(-16)` is stale relative to the bundle fetched today.
 
+## Memory 3.0 on GitHub V11
+
+Commit on `feature/atom-ultimate-commercial-v11` adds `ConversationMemory` as the store for both voice ask and `/atom` text.
+
+- First user turn is pinned.
+- Packed model context includes retrieved earlier turns plus recent turns, capped at 40, without using `history.slice` as the store.
+- «Что я спрашивал в начале?» is answered locally from the pinned utterance.
+- Accounts are isolated by fingerprinted `client_token` / `employee_token`, or `guest`.
+- Same-browser reload restores `localStorage` key `atom.memory.v3.*`.
+- Cross-device memory is BLOCKED: no ATOM memory server exists in this repo.
+
+Live Poehali was not published or overwritten. Production still has the slice failure described above. See `/workspace/docs/atom/MEMORY_ENGINE.md`.
+
 ## Voice path
 
 | Topic | Live Poehali | GitHub V10 |

@@ -17,11 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 38 |
-| FAIL | 17 |
-| BLOCKED | 17 |
+| PASS | 44 |
+| FAIL | 19 |
+| BLOCKED | 18 |
 | NOT IMPLEMENTED | 9 |
-| **Total rows** | **81** |
+| **Total rows** | **90** |
+
+Counts above include the Memory 3.0 rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -108,6 +110,15 @@ Poehali latency numbers were not remeasured.
 | E2 | Support / crisis guard | V10 | PASS | Unit test passed; crisis reply mentions 112. Live not exercised |
 | E3 | Personal DNA | V10 | PASS | Unit test passed; live bundle has no `atom.dna.v10` |
 | E4 | Camera consent | V10 | PASS | Unit test passed. Live `/atom` has no camera button string |
+| M7 | V11 pins first user turn after 20/50/100/200/500 turns | V11 GitHub | PASS | `tests/atom-memory.test.mjs` |
+| M8 | V11 `/atom` text uses memory, not `lines.slice(-15)` | V11 GitHub | PASS | `Workspace.tsx` packs `atom.memory.askLines` and answers chronology locally |
+| M9 | V11 voice ask uses memory, not `slice(-39)` | V11 GitHub | PASS | `site.ts` voice path; memory test asks 25 turns then first-question |
+| M10 | V11 deterministic «Что я спрашивал в начале?» | V11 GitHub | PASS | Local `chronologyAnswer` from pinned first user turn |
+| M11 | V11 same-browser reload restores memory | V11 GitHub | PASS | `localStorage` key `atom.memory.v3.*`; reload test |
+| M12 | V11 account isolation and clear | V11 GitHub | PASS | client/staff/guest keys; clear removes only current account |
+| M13 | V11 cross-device memory | V11 GitHub | BLOCKED | No ATOM memory server in GitHub; live server sources absent |
+| M14 | Live Poehali runs Memory 3.0 | live | FAIL | Live still slices history; this commit was not published |
+| M15 | `history.slice` is the only live memory mechanism | live | FAIL | Unchanged production JS |
 
 ## Poehali report vs this audit
 
@@ -117,7 +128,7 @@ Poehali latency numbers were not remeasured.
 | Transparent movable sphere, 62/96, drag, remembered position, cookie adapt | PASS on live JS/CSS. V10 GitHub differs on size and does not persist position. |
 | Latency improvements | BLOCKED. Not remeasured. |
 | Parallel repeat STT and TTS | STT overlap possible in live code (FAIL). TTS prefetch present (PASS as design). Live session BLOCKED. |
-| Memory failed, first question not recalled | FAIL. Live client drops early turns and has no chronology answer. |
+| Memory failed, first question not recalled | FAIL on live. GitHub V11 Memory 3.0 answers this locally; live was not updated. |
 | Live microphone not tested | BLOCKED, same as the report. |
 | Site not published; changes in preview | FAIL versus current production, which already serves ATOM. Unpublished Poehali preview, if any, was not accessible. |
 
