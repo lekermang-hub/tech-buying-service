@@ -195,4 +195,14 @@ See `/workspace/docs/atom/COST_CONTROL.md`.
 - Ledger records counts. Measured ATOM bill is `unknown` because live model ids are unknown.
 - 1/10/30/60 minute scenario estimates from published MiniMax and Polza catalog prices are in `COST_CONTROL.md`. They are not an invoice. No paid APIs were called.
 
+## Living Sphere V11 on GitHub
+
+See `/workspace/docs/atom/LIVING_SPHERE.md`.
+
+- Shop `/` uses the compact floating sphere, 62 px idle and 96 px while talking. The V10 hero orb is gone. The shop tech image is back on the GitHub homepage.
+- `/reliseii` mounts the large brand sphere. The compact floating sphere is hidden on that route.
+- Voice motion reads real meter RMS. Technical state and emotion stay independent.
+- Local headless Chrome rendered the compact sphere at 62 px with 325 ECO particles, and the `/reliseii` sphere at 520 px with 1200 ECO particles. Thousands of particles were not rendered in that session.
+- Live Poehali sphere, homepage, and `/reliseii` were not overwritten.
+
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.

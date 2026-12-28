@@ -79,7 +79,7 @@ const ZERO: AtomVisualParams = {
 const STATE_LOOK: Record<AtomCoreState, Partial<AtomVisualParams>> = {
   IDLE: { silver: 1, breath: 0.42, spin: 0.18, glow: 0.26, wave: 0.05 },
   CONNECTING: { silver: 0.55, blue: 0.45, breath: 0.5, spin: 0.28, glow: 0.34 },
-  LISTENING: { blue: 1, silver: 0.12, wave: 0.22, breath: 0.38, glow: 0.4 },
+  LISTENING: { blue: 0.72, silver: 0.28, wave: 0.22, breath: 0.38, glow: 0.4 },
   USER_SPEAKING: { blue: 1, wave: 0.72, turbulence: 0.16, glow: 0.52, spin: 0.26 },
   PROCESSING: { violet: 0.7, blue: 0.3, corePull: 0.35, spin: 0.32, glow: 0.44 },
   THINKING: { violet: 1, corePull: 0.78, turbulence: 0.2, spin: 0.36, glow: 0.5, tightness: 0.62 },
@@ -133,6 +133,26 @@ export function lookFor(state: AtomCoreState, emotion: AtomEmotion): AtomVisualP
   }
   if (state === "ERROR") merged.impulse = Math.min(merged.impulse, 0.22);
   return merged;
+}
+
+export const COLOR_PROFILES = {
+  idle: "#c9d0dc",
+  listening: "#9fd0ff",
+  userSpeaking: "#2f7bff",
+  analysis: "#8a5cff",
+  speaking: "#ff8a3d",
+  support: "#3ad6c8",
+  success: "#f0c75e",
+} as const;
+
+export function colorFor(state: AtomCoreState, emotion: AtomEmotion) {
+  if (state === "SUCCESS" || emotion === "CELEBRATION") return COLOR_PROFILES.success;
+  if (emotion === "SUPPORTIVE" || emotion === "EMPATHETIC") return COLOR_PROFILES.support;
+  if (state === "THINKING" || state === "PROCESSING") return COLOR_PROFILES.analysis;
+  if (state === "SPEAKING") return COLOR_PROFILES.speaking;
+  if (state === "USER_SPEAKING") return COLOR_PROFILES.userSpeaking;
+  if (state === "LISTENING" || state === "CONNECTING") return COLOR_PROFILES.listening;
+  return COLOR_PROFILES.idle;
 }
 
 export function mapRuntimePhase(

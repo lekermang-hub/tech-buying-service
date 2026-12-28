@@ -177,9 +177,10 @@ export class AtomRuntime {
       throw new Error("unavailable");
     return this.services.work(task);
   }
-  meter() {
-    const role = this.status.phase;
-    if (role !== "input" && role !== "output") return { role: "idle" as const, raw: 0 };
+  meter(): { role: "idle" | "input" | "output"; raw: number } {
+    const phase = this.status.phase;
+    if (phase === "off" || phase === "waiting") return { role: "idle", raw: 0 };
+    const role = phase === "output" ? "output" : "input";
     try {
       return { role, raw: this.sample[role]() };
     } catch {

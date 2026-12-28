@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-28 — Living Sphere V11
+
+- Shop homepage keeps the compact floating sphere at 62 px idle and 96 px while talking, and shows the shop tech hero image again.
+- `/reliseii` mounts the large living ATOM as the brand character. One runtime and one voice controller remain.
+- Sphere motion uses real `atom.meter()` RMS. Listening reads the input meter. Voice reaction is not a random animation.
+- Color profiles stay independent of emotion: silver, light blue, bright blue, violet, copper-orange, turquoise, gold.
+- Compact GPU budget is adaptive and lower than the brand budget. Canvas fallback remains. Reduced motion is respected.
+- Local headless Chrome rendered 325 compact particles and 1200 brand particles in ECO. Thousands were not rendered in that session.
+- Live Poehali was not changed.
+
 ## 2026-12-28 — Cost scenario estimates
 
 - Measured ATOM bill stays unknown while live model ids are unknown.

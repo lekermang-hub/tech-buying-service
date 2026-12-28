@@ -40,13 +40,17 @@
   position: fixed;
   touch-action: none;
   z-index: 49;
-  --atom-side: 74px;
+  --atom-side: 62px;
   right: calc(env(safe-area-inset-right, 0px) + 10px);
   bottom: calc(env(safe-area-inset-bottom, 0px) + var(--atom-bottom, 80px));
   filter: drop-shadow(0 1px 3px #070d18);
 }
 .s24-orb--floating[aria-pressed="true"] {
-  --atom-side: 106px;
+  --atom-side: 96px;
+}
+.s24-orb--brand {
+  --atom-side: min(72vw, 520px);
+  margin: 12px auto 18px;
 }
 .s24-orb--hero {
   --atom-side: clamp(168px, 46vw, 280px);

@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 53 |
-| FAIL | 22 |
-| BLOCKED | 25 |
+| PASS | 61 |
+| FAIL | 23 |
+| BLOCKED | 27 |
 | NOT IMPLEMENTED | 12 |
-| **Total rows** | **112** |
+| **Total rows** | **123** |
 
-Counts above include the Memory 3.0, voice-engine, and cost-control rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0, voice-engine, cost-control, and Living Sphere V11 rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -141,6 +141,17 @@ Counts above include the Memory 3.0, voice-engine, and cost-control rows added a
 | C6 | Live Poehali has V11 cost guard | live | FAIL | Not published |
 | C7 | Measured live ATOM bill | live | BLOCKED | Live STT provider, ask model id, and MiniMax TTS model id unknown |
 | C8 | `X-Atom-Request-Id` proven safe on live ATOM CORS | live | BLOCKED | Audit recorded CORS `*` but not Allow-Headers. Header is not sent |
+| L1 | V11 shop homepage keeps compact 62 / 96 sphere | V11 GitHub | PASS | `orb.css` floating 62 px and pressed 96 px; `HeroLeft.tsx` has no `AtomOrb` |
+| L2 | V11 shop homepage keeps the tech hero image | V11 GitHub | PASS | `HeroLeft.tsx` restores alt `iPhone, MacBook, Apple Watch, AirPods и золото — выкуп в Скупка24` |
+| L3 | V11 `/reliseii` large living ATOM | V11 GitHub | PASS | `App.tsx` route and `Reliseii.tsx` mount `AtomOrb size="brand"` |
+| L4 | V11 one ATOM and one voice controller | V11 GitHub | PASS | `AtomHost` still mounts one controller; `/reliseii` hides the compact floating orb |
+| L5 | V11 voice motion uses real meter RMS | V11 GitHub | PASS | `atom.meter()` returns input RMS while listening; sphere test compares quiet vs loud canvas ticks |
+| L6 | V11 technical state independent of emotion | V11 GitHub | PASS | Existing visual-state test plus sphere color test |
+| L7 | V11 color profiles | V11 GitHub | PASS | `colorFor` unit test for idle/listen/speak/think/support/success |
+| L8 | V11 GPU path, adaptive quality, canvas fallback, reduced motion | V11 GitHub | PASS | Local headless Chrome rendered WebGL: compact 325 particles ECO, brand 1200 particles ECO |
+| L9 | V11 compact thousands of GPU particles at usable fps | V11 GitHub | BLOCKED | This machine rendered compact 325 and brand 1200. Thousands were not rendered here |
+| L10 | Live Poehali has Living Sphere V11 | live | FAIL | Not published |
+| L11 | Live microphone drives the V11 sphere | live | BLOCKED | Microphone was not opened |
 
 ## Poehali report vs this audit
 

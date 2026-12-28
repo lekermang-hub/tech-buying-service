@@ -18,14 +18,15 @@ function change(n: number) {
   for (const listener of observers) listener();
 }
 
-type Size = "floating" | "hero" | "inline" | "studio";
+type Size = "floating" | "hero" | "inline" | "studio" | "brand";
 export function AtomOrb({ size = "inline", className = "" }: { size?: Size; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drag = useRef<{ id: number; x: number; y: number; left: number; top: number; moved: boolean }>();
   const ignoreClick = useRef(false);
   const { phase, voice, error, allowed, core } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
   const active = phase !== "off";
-  const decorative = size === "hero" || size === "studio" || size === "inline";
+  const decorative = size === "hero" || size === "studio" || size === "inline" || size === "brand";
+  const compact = size === "floating";
   const visible = decorative || (voice && allowed);
   useEffect(() => {
     const el = ref.current;
@@ -34,13 +35,17 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
     const analyser = new AtomAudioAnalyser();
     let engine: AtomSphereEngine | undefined;
     try {
-      engine = new AtomSphereEngine(el);
+      engine = new AtomSphereEngine(el, { compact });
     } catch {
       engine = undefined;
     }
     const fallback = !engine?.stats.webgl;
     const c = fallback ? el.getContext("2d", { alpha: true }) : null;
-    const points = fallback ? createAtomParticles(size === "floating" ? 500 : 1500) : null;
+    const points = fallback ? createAtomParticles(compact ? 280 : size === "brand" ? 1500 : 900) : null;
+    if (fallback) {
+      el.dataset.webgl = "0";
+      el.dataset.particles = String(compact ? 280 : size === "brand" ? 1500 : 900);
+    }
     let frame = 0,
       last = -100,
       shown = false,

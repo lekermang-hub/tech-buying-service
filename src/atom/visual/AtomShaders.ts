@@ -34,17 +34,17 @@ void main() {
   p.xz = mat2(cs, -sn, sn, cs) * p.xz;
 
   float breath = 1.0 + uBreath * 0.045 * sin(uTime * 1.15 + aSeed * 6.28);
-  float wave = sin(uTime * 2.2 + length(p) * 8.0 + aSeed * 4.0) * uWave * (0.035 + uLevel * 0.08);
+  float wave = sin(uTime * 2.2 + length(p) * 8.0 + aSeed * 4.0) * uWave * (0.02 + uLevel * 0.14);
   float noise = (fib(p, aSeed).x - 0.5) * uTurbulence * 0.08;
   float radius = mix(1.0, 0.42, uCorePull * step(1.5, layer));
   if (layer > 4.5) {
     float orbit = uTime * (0.4 + uOrbit);
-    p = vec3(cos(orbit + aSeed * 6.28), sin(aSeed * 9.0) * 0.25, sin(orbit + aSeed * 6.28)) * (1.18 + 0.08 * uOrbit);
+    p = vec3(cos(orbit + aSeed * 6.28), sin(aSeed * 9.0) * 0.22, sin(orbit + aSeed * 6.28)) * (1.02 + 0.03 * uOrbit);
   } else {
     p *= breath * radius * (0.92 + 0.08 * uTightness);
     p += normalize(p + 0.0001) * (wave + noise + uImpulse * 0.08);
-    p.x += sin(uTime * 1.7 + p.y * 3.0) * uMid * 0.03;
-    p.y += cos(uTime * 1.3 + p.x * 2.4) * uLow * 0.025;
+    p.x += sin(uTime * 1.7 + p.y * 3.0) * uMid * 0.06;
+    p.y += cos(uTime * 1.3 + p.x * 2.4) * uLow * 0.05;
   }
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
