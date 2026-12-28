@@ -17,13 +17,13 @@ Poehali latency numbers were not remeasured.
 
 | Status | Count |
 | --- | --- |
-| PASS | 68 |
-| FAIL | 25 |
-| BLOCKED | 27 |
-| NOT IMPLEMENTED | 12 |
-| **Total rows** | **132** |
+| PASS | 78 |
+| FAIL | 26 |
+| BLOCKED | 29 |
+| NOT IMPLEMENTED | 13 |
+| **Total rows** | **146** |
 
-Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V11, design-system, and visual-asset rows added after the audit. Live production is still the audited Poehali build.
+Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V11, design-system, visual-asset, and Neural Brain V12 rows added after the audit. Live production is still the audited Poehali build.
 
 ## Matrix
 
@@ -90,7 +90,7 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | P1 | Studio tariffs / token balance UI | live | PASS | `/reliseii` HTML: free Atom, token packs from 300 ₽, Sberbank transfer, “Я оплатил” |
 | P2 | Studio payment via YooKassa | live | NOT IMPLEMENTED | `/reliseii` describes Sberbank phone transfer, not YooKassa checkout |
 | P3 | YooKassa shop/safe-deal payments in GitHub | git | PASS | `backend/yookassa-payment`, `backend/safe-deals` create YooKassa payments |
-| P4 | YooKassa webhook signature check | git | FAIL | `action_yookassa_webhook` trusts POST body; no signature verify in file |
+| P4 | YooKassa webhook signature check | git | FAIL | Original GitHub handler trusted POST body. V12 re-reads the payment from YooKassa API and refuses unverified activation. Live webhook was not posted |
 | P5 | Live payment submission | live | BLOCKED | Not submitted, per instructions |
 | P6 | Generations / models catalog | live | PASS | `/reliseii` lists GPT, Claude, Gemini, Flux, Kling, Whisper, ElevenLabs, etc. Actual generation not run |
 | P7 | 379 models claim | live | BLOCKED | Marketing copy on `/reliseii`; catalog count not independently verified |
@@ -165,6 +165,20 @@ Counts above include the Memory 3.0, voice-engine, cost-control, Living Sphere V
 | M2 | 12 direction pages with SEO and honest limits | V11 GitHub | PASS | `/reliseii/:direction` for LIFE–MEMORY; unimplemented tools marked not ready |
 | M3 | Live tariffs unchanged and not invented | V11 GitHub | PASS | No tariff table in repo; page says live prices are not shown |
 | M4 | Live Poehali serves the V11 commercial pages | live | FAIL | Not published |
+| N1 | V12 anatomical digital brain in energy sphere | V12 GitHub | PASS | BodyParts3D GLB, Fresnel sphere, local Chrome screenshots in `docs/atom/brain-screenshots/` |
+| N2 | 36 visual profiles with distinct motion | V12 GitHub | PASS | `tests/atom-brain.test.mjs`; Visual Lab and `/reliseii/preview` list all 36 ids |
+| N3 | Cinematic brain animation recording | V12 GitHub | PASS | `docs/atom/brain-screenshots/brain-animation.mp4`, 130 frames, 6.5 s |
+| N4 | Commercial routes `/reliseii/app` gallery tariffs cabinet settings referral owner preview | V12 GitHub | PASS | `src/App.tsx`; screenshots in `docs/atom/page-screenshots/` |
+| N5 | Showcase demo labels match direction pages | V12 GitHub | PASS | `SHOWCASE_DEMO_DIRECTION` plus commercial test; MUSIC/VIDEO/OFFICE/MEMORY pages checked in screenshots |
+| N6 | Shop `/` keeps tech hero and compact 62 px brain widget | V12 GitHub | PASS | Local screenshot after splash: hero alt present, floating canvas 62 px |
+| N7 | Local ATOM settings reach the brain engine | V12 GitHub | PASS | `AtomOrb` calls `loadAtomSettings()` and `engine.setLab()` |
+| N8 | YooKassa webhook verifies payment with API | V12 GitHub | PASS | `action_yookassa_webhook` re-reads payment; unverified body cannot activate a deal |
+| N9 | Live YooKassa payment submitted | live | BLOCKED | Payment was not submitted |
+| N10 | ATOM TTS body still `{ text }` / Deep_Voice_Man | V12 GitHub | PASS | `browserAudio.synthesize` posts `{ text }` only |
+| N11 | V10 and V11 branches preserved | git | PASS | V10 `e42618e06647f945688cd21b746cac21dce88a92`; V11 `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` |
+| N12 | Live Poehali serves V12 | live | FAIL | Not published |
+| N13 | Live microphone drives V12 brain | live | BLOCKED | Microphone was not opened |
+| N14 | ATOM server handlers in GitHub | git | NOT IMPLEMENTED | `/api/atom/ask|stt|tts` remain on live Poehali, not in this repo |
 
 ## Poehali report vs this audit
 

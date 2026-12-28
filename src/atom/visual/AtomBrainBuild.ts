@@ -252,18 +252,18 @@ export function buildBrainCloud(root: THREE.Object3D, budget: BrainBudget): Brai
 
 export function brainBudget(mode: string, compact: boolean): BrainBudget {
   const table: Record<string, BrainBudget> = {
-    ECO: { surface: 1400, inner: 360, fibers: 280, orbit: 80 },
-    BALANCED: { surface: 4200, inner: 1100, fibers: 900, orbit: 160 },
-    HIGH: { surface: 7800, inner: 2000, fibers: 1800, orbit: 240 },
+    ECO: { surface: 2200, inner: 520, fibers: 420, orbit: 90 },
+    BALANCED: { surface: 6400, inner: 1600, fibers: 1400, orbit: 180 },
+    HIGH: { surface: 9800, inner: 2400, fibers: 2200, orbit: 260 },
     ULTRA: { surface: 12000, inner: 3200, fibers: 2800, orbit: 320 },
-    CINEMATIC: { surface: 18000, inner: 4600, fibers: 4200, orbit: 420 },
+    CINEMATIC: { surface: 12000, inner: 2800, fibers: 3200, orbit: 320 },
   };
   const base = table[mode] ?? table.BALANCED;
   if (!compact) return base;
   return {
-    surface: Math.min(base.surface, 900),
-    inner: Math.min(base.inner, 220),
-    fibers: Math.min(base.fibers, 160),
-    orbit: Math.min(base.orbit, 48),
+    surface: Math.min(base.surface, 1600),
+    inner: Math.min(base.inner, 360),
+    fibers: Math.min(base.fibers, 280),
+    orbit: Math.min(base.orbit, 56),
   };
 }

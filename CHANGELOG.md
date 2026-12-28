@@ -6,6 +6,11 @@
 - Stored the BodyParts3D brain mesh and its CC BY 4.0 license in `public/atom-ai/models/`.
 - Added surface sampling, inner neurons, Catmull-Rom fibers, synaptic pulses, and 36 visual profiles.
 - Visual Lab Pro can select profiles, camera views, and display sizes. `Deep_Voice_Man` is unchanged.
+- Commercial routes now include `/reliseii/app`, gallery, tariffs, cabinet, settings, referral, owner, and preview.
+- Showcase demo images are mapped to the direction named on the artwork.
+- Local visual settings reach the brain engine. Shop `/` still keeps the tech hero and the compact 62/96 widget.
+- YooKassa webhook in `backend/safe-deals/index.py` re-reads the payment from the YooKassa API before activating a deal.
+- Page screenshots and the brain animation recording are in `docs/atom/page-screenshots/` and `docs/atom/brain-screenshots/`.
 - Live Poehali was not published or overwritten.
 
 ## 2026-12-28 — Commercial pages
@@ -15,7 +20,7 @@
 - `/reliseii` keeps the large living ATOM. The shop homepage still keeps the compact 62/96 sphere.
 - Unimplemented tools are marked not ready. Demo images are labeled as illustrations, not generator results.
 - Live tariffs were not changed. No tariff table exists in this repository, so brief prices are not shown as live prices.
-- Workspace, control center, and marketing plan were not started. Live Poehali was not changed.
+- Workspace, cabinet, settings, referral, owner, and preview pages were added on the V12 branch. Live Poehali was not changed.
 
 ## 2026-12-28 — Commercial-quality visual assets
 

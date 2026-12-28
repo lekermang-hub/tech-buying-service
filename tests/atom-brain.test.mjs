@@ -42,6 +42,7 @@ test("orb uses the brain engine and shop sizes stay 62 and 96", () => {
   const engine = readFileSync(new URL("../src/atom/visual/AtomSphereEngine.ts", import.meta.url), "utf8");
   const lab = readFileSync(new URL("../src/atom/VisualLab.tsx", import.meta.url), "utf8");
   assert.match(orb, /AtomSphereEngine/);
+  assert.match(orb, /loadAtomSettings/);
   assert.match(engine, /atom-brain\.glb/);
   assert.match(engine, /CatmullRomCurve3|buildBrainCloud/);
   assert.match(lab, /ATOM_BRAIN_PROFILES/);

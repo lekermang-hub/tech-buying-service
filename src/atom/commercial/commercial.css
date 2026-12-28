@@ -3,9 +3,32 @@
 }
 
 .atom-commercial__wrap {
-  width: min(1120px, calc(100% - 32px));
+  width: min(1160px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 24px 0 72px;
+  padding: 28px 0 88px;
+}
+
+.atom-commercial__intro {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  padding: 28px;
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--atom-intelligence-blue) 22%, transparent), transparent 42%),
+    color-mix(in srgb, var(--atom-midnight) 88%, transparent);
+}
+
+.atom-commercial__intro-brain {
+  display: grid;
+  place-items: center;
+}
+
+.atom-commercial__limits {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  color: var(--atom-silver-light);
 }
 
 .atom-commercial__nav {
@@ -20,6 +43,38 @@
 .atom-commercial__nav a {
   color: var(--atom-silver-light);
   text-decoration: none;
+}
+
+.atom-commercial__nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.atom-commercial__nav a.active {
+  color: var(--atom-pure-light);
+}
+
+.atom-commercial__brain-still,
+.atom-commercial__workspace {
+  width: 100%;
+}
+
+.atom-commercial__brain-still {
+  border-radius: 24px;
+  background: #050810;
+}
+
+.atom-commercial__field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.atom-commercial__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .atom-commercial__hero {
@@ -90,7 +145,8 @@
 }
 
 @media (min-width: 800px) {
-  .atom-commercial__hero {
+  .atom-commercial__hero,
+  .atom-commercial__intro {
     grid-template-columns: minmax(280px, 520px) 1fr;
   }
 

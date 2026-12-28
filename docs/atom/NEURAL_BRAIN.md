@@ -45,8 +45,14 @@ ECO, BALANCED, HIGH, ULTRA, CINEMATIC. The compact shop widget uses a smaller bu
 - `/reliseii`: large cinematic brain
 - `/atom`: studio brain
 - `/atom/lab`: closed Visual Lab Pro on localhost
-- `/reliseii/app` is not in this GitHub tree
+- `/reliseii/app` opens the same workspace as `/atom`
+
+## Evidence
+
+- Page screenshots: `docs/atom/page-screenshots/`
+- Brain angles and profiles: `docs/atom/brain-screenshots/`
+- Animation: `docs/atom/brain-screenshots/brain-animation.mp4`
 
 ## Poehali
 
-Do not overwrite the live Poehali site with this branch. Integration notes are in `docs/atom/POEHALI_NEURAL_BRAIN.md`.
+Do not overwrite the live Poehali site with this branch. Integration notes are in `docs/atom/POEHALI_NEURAL_BRAIN.md` and `docs/atom/FINAL_POEHALI_HANDOFF.md`.

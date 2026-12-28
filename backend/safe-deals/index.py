@@ -870,6 +870,27 @@ def action_yookassa_create_payment(body):
         cur.close(); conn.close()
 
 
+def _yookassa_fetch_payment(payment_id: str):
+    """Перечитывает платёж в API ЮKassa. Тело webhook само по себе не доказательство оплаты."""
+    import urllib.request as _urlreq
+    import urllib.error as _urlerr
+    import base64 as _b64
+    shop_id = (os.environ.get('YOOKASSA_SHOP_ID') or '').strip()
+    secret = (os.environ.get('YOOKASSA_SECRET_KEY') or '').strip()
+    if not shop_id or not secret:
+        return None
+    auth = _b64.b64encode(f'{shop_id}:{secret}'.encode('utf-8')).decode('ascii')
+    req = _urlreq.Request(
+        f'https://api.yookassa.ru/v3/payments/{payment_id}',
+        headers={'Authorization': f'Basic {auth}', 'Content-Type': 'application/json'},
+    )
+    try:
+        with _urlreq.urlopen(req, timeout=12) as resp:
+            return json.loads(resp.read())
+    except Exception:
+        return None
+
+
 def action_yookassa_webhook(body):
     """Webhook от ЮKassa: при succeeded — активируем услугу."""
     event = body.get('event') or ''
@@ -879,6 +900,23 @@ def action_yookassa_webhook(body):
     metadata = obj.get('metadata') or {}
     if not pid:
         return _ok({'ok': True})
+
+    shop_id = (os.environ.get('YOOKASSA_SHOP_ID') or '').strip()
+    secret = (os.environ.get('YOOKASSA_SECRET_KEY') or '').strip()
+    if not shop_id or not secret:
+        return _err(503, 'Проверка платежа ЮKassa недоступна')
+    verified = _yookassa_fetch_payment(pid)
+    if not verified:
+        return _err(502, 'Не удалось проверить платёж в ЮKassa')
+    if verified.get('id') != pid:
+        return _err(400, 'Идентификатор платежа не совпал')
+    status = verified.get('status') or status
+    metadata = verified.get('metadata') or metadata
+    obj = verified
+    if status == 'succeeded':
+        event = 'payment.succeeded'
+    else:
+        event = ''
 
     conn = _get_conn()
     cur = conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)

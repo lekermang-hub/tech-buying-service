@@ -1,0 +1,20 @@
+{
+  "id": "/reliseii",
+  "name": "ATOM",
+  "short_name": "ATOM",
+  "description": "ATOM — цифровой интеллект для разговора, памяти и рабочих задач.",
+  "start_url": "/reliseii",
+  "display": "standalone",
+  "background_color": "#050810",
+  "theme_color": "#050810",
+  "lang": "ru",
+  "scope": "/reliseii",
+  "icons": [
+    {
+      "src": "/atom-ai/brain/atom-core.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -37,7 +37,9 @@ export default function VisualLab() {
     if (requested && ATOM_BRAIN_PROFILES.includes(requested)) setProfile(requested);
     if (requestedView && VIEWS.includes(requestedView)) setView(requestedView);
     if (params.get("silver") === "1") setSilver(1);
-    const engine = new AtomSphereEngine(canvas.current, { cinematic: params.get("profile") === "CINEMATIC_POWER" });
+    const engine = new AtomSphereEngine(canvas.current, {
+      cinematic: true || params.get("profile") === "CINEMATIC_POWER",
+    });
     engineRef.current = engine;
     engine.start();
     let raf = 0;

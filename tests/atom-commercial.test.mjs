@@ -1,11 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DIRECTIONS, NOT_READY_CLAIMS, isDirectionId } from "../src/atom/commercial/catalog.ts";
+import { existsSync } from "node:fs";
+import { DIRECTIONS, NOT_READY_CLAIMS, SHOWCASE_DEMO_DIRECTION, isDirectionId } from "../src/atom/commercial/catalog.ts";
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
 const reliseii = readFileSync(new URL("../src/pages/Reliseii.tsx", import.meta.url), "utf8");
 const directionPage = readFileSync(new URL("../src/pages/AtomDirection.tsx", import.meta.url), "utf8");
+const owner = readFileSync(new URL("../src/pages/AtomOwner.tsx", import.meta.url), "utf8");
+const tariffs = readFileSync(new URL("../src/pages/AtomTariffs.tsx", import.meta.url), "utf8");
 const surface = readFileSync(new URL("../src/atom/Surface.tsx", import.meta.url), "utf8");
 const hero = readFileSync(new URL("../src/components/skupka/hero/HeroLeft.tsx", import.meta.url), "utf8");
 const workspace = readFileSync(new URL("../src/atom/Workspace.tsx", import.meta.url), "utf8");
@@ -27,6 +30,14 @@ const ids = [
 
 test("commercial routes cover /reliseii and 12 directions", () => {
   assert.match(app, /path="\/reliseii"/);
+  assert.match(app, /path="\/reliseii\/app"/);
+  assert.match(app, /path="\/reliseii\/gallery"/);
+  assert.match(app, /path="\/reliseii\/tariffs"/);
+  assert.match(app, /path="\/reliseii\/cabinet"/);
+  assert.match(app, /path="\/reliseii\/settings"/);
+  assert.match(app, /path="\/reliseii\/referral"/);
+  assert.match(app, /path="\/reliseii\/owner"/);
+  assert.match(app, /path="\/reliseii\/preview"/);
   assert.match(app, /path="\/reliseii\/:direction"/);
   assert.equal(DIRECTIONS.length, 12);
   assert.deepEqual(
@@ -65,6 +76,10 @@ test("marketing page uses design system, brand sphere, and honest limits", () =>
   assert.match(workspace, /takeAtomHandoff/);
   assert.equal(surface.includes('path !== "/reliseii"'), true);
   assert.doesNotMatch(hero, /AtomOrb/);
+  assert.match(owner, /Статус: недоступно/);
+  assert.match(owner, /Deep_Voice_Man/);
+  assert.match(tariffs, /не меняет живые тарифы/);
+  assert.doesNotMatch(owner, /отзыв|клиентов уже|тысяч пользователей/i);
 });
 
 test("unimplemented tools are marked not ready", () => {
@@ -80,6 +95,9 @@ test("unimplemented tools are marked not ready", () => {
     assert.match(item.readinessNote, /Не готово|не готов|не реализован/i);
     for (const demo of item.demos) {
       assert.match(demo.caption, /не результат живого генератора/);
+      assert.equal(existsSync(new URL(`../public${demo.src}`, import.meta.url)), true);
+      const labeled = SHOWCASE_DEMO_DIRECTION[demo.src];
+      if (labeled) assert.equal(labeled, item.id);
     }
   }
 });

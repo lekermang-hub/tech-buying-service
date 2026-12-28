@@ -52,6 +52,13 @@
   --atom-side: min(72vw, 520px);
   margin: 12px auto 18px;
 }
+.s24-orb--studio {
+  --atom-side: clamp(180px, 42vw, 280px);
+  margin: 0 auto;
+}
+.s24-orb--inline {
+  --atom-side: 96px;
+}
 .s24-orb--hero {
   --atom-side: clamp(168px, 46vw, 280px);
   margin: -8px auto 6px;

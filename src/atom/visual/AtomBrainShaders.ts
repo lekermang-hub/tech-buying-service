@@ -30,7 +30,7 @@ void main() {
   vGlow = reveal * (0.45 + 0.55 * abs(wave)) * (0.7 + uLevel * 0.6);
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(uPoint * (0.85 + aDepth * 0.5) * (28.0 / max(0.4, -mv.z)), 1.4, 9.0);
+  gl_PointSize = clamp(uPoint * (0.75 + aDepth * 0.35) * (22.0 / max(0.4, -mv.z)), 1.1, 5.2);
 }
 `;
 
@@ -60,8 +60,8 @@ void main() {
   vec3 silver = vec3(0.86, 0.93, 1.0);
   vec3 color = mix(region, silver, uSilver);
   color = mix(color, vec3(1.0, 0.48, 0.28), uError * 0.55);
-  float alpha = (core * 0.9 + halo * 0.22) * vGlow * uGlow * (0.62 + vDepth * 0.38);
-  gl_FragColor = vec4(color * (0.85 + core * 0.55), alpha);
+  float alpha = (core * 0.7 + halo * 0.12) * vGlow * uGlow * (0.45 + vDepth * 0.28);
+  gl_FragColor = vec4(color * (0.62 + core * 0.28), alpha);
 }
 `;
 
@@ -103,8 +103,8 @@ void main() {
   color = mix(color, uC2, smoothstep(0.4, 0.75, vProgress));
   color = mix(color, uC3, smoothstep(0.7, 1.0, fract(vProgress + vBand * 0.2)));
   color = mix(color, vec3(0.86, 0.93, 1.0), uSilver);
-  float alpha = (0.38 + vPulse * 0.85) * uGlow * uFiber;
-  gl_FragColor = vec4(color * (0.8 + vPulse), alpha);
+  float alpha = (0.42 + vPulse * 0.7) * uGlow * uFiber;
+  gl_FragColor = vec4(color * (0.82 + vPulse * 0.55), alpha);
 }
 `;
 
@@ -143,10 +143,12 @@ void main() {
 export const BRAIN_CORTEX_VERT = `
 varying vec3 vNormal;
 varying vec3 vView;
+varying vec3 vPos;
 varying float vRegion;
 uniform float uRegion;
 void main() {
   vRegion = uRegion;
+  vPos = position;
   vNormal = normalize(normalMatrix * normal);
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vView = normalize(-mv.xyz);
@@ -161,22 +163,30 @@ uniform vec3 uC2;
 uniform vec3 uC3;
 uniform float uGlow;
 uniform float uSilver;
+uniform float uTime;
 varying vec3 vNormal;
 varying vec3 vView;
+varying vec3 vPos;
 varying float vRegion;
 void main() {
   vec3 n = normalize(vNormal);
-  float ndv = abs(dot(n, normalize(vView)));
-  float fres = pow(1.0 - ndv, 1.8);
-  float gyri = smoothstep(0.15, 0.95, ndv);
+  vec3 view = normalize(vView);
+  float ndv = abs(dot(n, view));
+  float fres = pow(1.0 - ndv, 2.35);
+  float fold = clamp(length(dFdx(n)) + length(dFdy(n)), 0.0, 1.0);
+  float gyri = smoothstep(0.035, 0.22, fold);
+  float sulcus = smoothstep(0.42, 0.08, ndv);
   vec3 region = uC0;
   if (vRegion > 0.5) region = uC1;
   if (vRegion > 1.5) region = uC2;
   if (vRegion > 2.5) region = uC3;
-  if (vRegion > 3.5) region = mix(uC3, vec3(1.0, 0.78, 0.42), 0.4);
-  region = mix(region, vec3(0.86, 0.93, 1.0), uSilver);
-  vec3 color = region * (0.28 + gyri * 0.72) + vec3(0.82, 0.93, 1.0) * fres * 0.28;
-  float alpha = 0.55 + gyri * 0.28 + fres * 0.12;
+  if (vRegion > 3.5) region = mix(uC3, vec3(1.0, 0.82, 0.48), 0.22);
+  vec3 light = mix(vec3(0.62, 0.86, 1.0), region, 0.22);
+  light = mix(light, vec3(0.9, 0.95, 1.0), 0.42 + uSilver * 0.45);
+  float pulse = 0.5 + 0.5 * sin(uTime * 1.15 + vPos.y * 7.0 + vPos.x * 3.0);
+  vec3 color = light * (0.28 + fres * 0.7 + gyri * 0.85 + pulse * 0.05);
+  float alpha = 0.22 + fres * 0.28 + gyri * 0.32;
+  alpha *= 1.0 - sulcus * 0.18;
   gl_FragColor = vec4(color * uGlow, alpha);
 }
 `;
