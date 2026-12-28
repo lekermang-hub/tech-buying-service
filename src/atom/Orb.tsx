@@ -25,7 +25,8 @@ export function AtomOrb({ size = "inline", className = "" }: { size?: Size; clas
   const ignoreClick = useRef(false);
   const { phase, voice, error, allowed, core } = useSyncExternalStore(atom.subscribe, atom.snapshot, atom.snapshot);
   const active = phase !== "off";
-  const visible = (voice && allowed) || size === "studio";
+  const decorative = size === "hero" || size === "studio" || size === "inline";
+  const visible = decorative || (voice && allowed);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
