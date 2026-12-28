@@ -1,0 +1,1020 @@
+{
+  "target": 112,
+  "created": 112,
+  "missing": [],
+  "totalBytes": 758013,
+  "formats": [
+    "avif",
+    "webp"
+  ],
+  "files": [
+    {
+      "path": "/atom-ai/brand/direction-brand.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8790
+    },
+    {
+      "path": "/atom-ai/hero/direction-hero.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7440
+    },
+    {
+      "path": "/atom-ai/life/direction-life.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6617
+    },
+    {
+      "path": "/atom-ai/business/direction-business.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5629
+    },
+    {
+      "path": "/atom-ai/image/direction-image.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5163
+    },
+    {
+      "path": "/atom-ai/video/direction-video.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8683
+    },
+    {
+      "path": "/atom-ai/music/direction-music.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7785
+    },
+    {
+      "path": "/atom-ai/dev/direction-dev.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7187
+    },
+    {
+      "path": "/atom-ai/agents/direction-agents.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6597
+    },
+    {
+      "path": "/atom-ai/research/direction-research.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5759
+    },
+    {
+      "path": "/atom-ai/office/direction-office.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5245
+    },
+    {
+      "path": "/atom-ai/academy/direction-academy.avif",
+      "role": "direction",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9003
+    },
+    {
+      "path": "/atom-ai/vision/capability-vision-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9313
+    },
+    {
+      "path": "/atom-ai/vision/capability-vision-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7199
+    },
+    {
+      "path": "/atom-ai/memory/capability-memory-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9136
+    },
+    {
+      "path": "/atom-ai/memory/capability-memory-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6805
+    },
+    {
+      "path": "/atom-ai/image/capability-image-a.webp",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "webp",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8086
+    },
+    {
+      "path": "/atom-ai/image/capability-image-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5970
+    },
+    {
+      "path": "/atom-ai/video/capability-video-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6574
+    },
+    {
+      "path": "/atom-ai/video/capability-video-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9109
+    },
+    {
+      "path": "/atom-ai/music/capability-music-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6728
+    },
+    {
+      "path": "/atom-ai/music/capability-music-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9590
+    },
+    {
+      "path": "/atom-ai/dev/capability-dev-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9682
+    },
+    {
+      "path": "/atom-ai/dev/capability-dev-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8192
+    },
+    {
+      "path": "/atom-ai/agents/capability-agents-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8907
+    },
+    {
+      "path": "/atom-ai/agents/capability-agents-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7244
+    },
+    {
+      "path": "/atom-ai/research/capability-research-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8944
+    },
+    {
+      "path": "/atom-ai/research/capability-research-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6229
+    },
+    {
+      "path": "/atom-ai/office/capability-office-a.webp",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "webp",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7932
+    },
+    {
+      "path": "/atom-ai/office/capability-office-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5934
+    },
+    {
+      "path": "/atom-ai/academy/capability-academy-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6657
+    },
+    {
+      "path": "/atom-ai/academy/capability-academy-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9100
+    },
+    {
+      "path": "/atom-ai/life/capability-life-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6586
+    },
+    {
+      "path": "/atom-ai/life/capability-life-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9569
+    },
+    {
+      "path": "/atom-ai/business/capability-business-a.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9751
+    },
+    {
+      "path": "/atom-ai/business/capability-business-b.avif",
+      "role": "capability",
+      "width": 800,
+      "height": 800,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8015
+    },
+    {
+      "path": "/atom-ai/showcase/demo-01.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8604
+    },
+    {
+      "path": "/atom-ai/showcase/demo-02.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7627
+    },
+    {
+      "path": "/atom-ai/showcase/demo-03.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6761
+    },
+    {
+      "path": "/atom-ai/showcase/demo-04.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5679
+    },
+    {
+      "path": "/atom-ai/showcase/demo-05.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5544
+    },
+    {
+      "path": "/atom-ai/showcase/demo-06.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7686
+    },
+    {
+      "path": "/atom-ai/showcase/demo-07.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8751
+    },
+    {
+      "path": "/atom-ai/showcase/demo-08.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7750
+    },
+    {
+      "path": "/atom-ai/showcase/demo-09.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6847
+    },
+    {
+      "path": "/atom-ai/showcase/demo-10.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5402
+    },
+    {
+      "path": "/atom-ai/showcase/demo-11.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5482
+    },
+    {
+      "path": "/atom-ai/showcase/demo-12.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8315
+    },
+    {
+      "path": "/atom-ai/showcase/demo-13.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7425
+    },
+    {
+      "path": "/atom-ai/showcase/demo-14.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7671
+    },
+    {
+      "path": "/atom-ai/showcase/demo-15.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6589
+    },
+    {
+      "path": "/atom-ai/showcase/demo-16.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5496
+    },
+    {
+      "path": "/atom-ai/showcase/demo-17.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5514
+    },
+    {
+      "path": "/atom-ai/showcase/demo-18.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9675
+    },
+    {
+      "path": "/atom-ai/showcase/demo-19.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8211
+    },
+    {
+      "path": "/atom-ai/showcase/demo-20.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7744
+    },
+    {
+      "path": "/atom-ai/showcase/demo-21.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6781
+    },
+    {
+      "path": "/atom-ai/showcase/demo-22.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5475
+    },
+    {
+      "path": "/atom-ai/showcase/demo-23.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5361
+    },
+    {
+      "path": "/atom-ai/showcase/demo-24.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9007
+    },
+    {
+      "path": "/atom-ai/showcase/demo-25.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8141
+    },
+    {
+      "path": "/atom-ai/showcase/demo-26.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7813
+    },
+    {
+      "path": "/atom-ai/showcase/demo-27.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6478
+    },
+    {
+      "path": "/atom-ai/showcase/demo-28.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5597
+    },
+    {
+      "path": "/atom-ai/showcase/demo-29.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5489
+    },
+    {
+      "path": "/atom-ai/showcase/demo-30.avif",
+      "role": "demo",
+      "width": 960,
+      "height": 540,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8279
+    },
+    {
+      "path": "/atom-ai/marketing/banner-01.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7309
+    },
+    {
+      "path": "/atom-ai/marketing/banner-02.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8055
+    },
+    {
+      "path": "/atom-ai/marketing/banner-03.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6164
+    },
+    {
+      "path": "/atom-ai/marketing/banner-04.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5312
+    },
+    {
+      "path": "/atom-ai/marketing/banner-05.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5297
+    },
+    {
+      "path": "/atom-ai/marketing/banner-06.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8017
+    },
+    {
+      "path": "/atom-ai/marketing/banner-07.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6988
+    },
+    {
+      "path": "/atom-ai/marketing/banner-08.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7587
+    },
+    {
+      "path": "/atom-ai/marketing/banner-09.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6236
+    },
+    {
+      "path": "/atom-ai/marketing/banner-10.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5325
+    },
+    {
+      "path": "/atom-ai/marketing/banner-11.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 5124
+    },
+    {
+      "path": "/atom-ai/marketing/banner-12.avif",
+      "role": "ad-banner",
+      "width": 1200,
+      "height": 400,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9670
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-01.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4690
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-02.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4552
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-03.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4677
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-04.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4647
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-05.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4637
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-06.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4778
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-07.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4720
+    },
+    {
+      "path": "/atom-ai/mobile/mobile-08.avif",
+      "role": "mobile",
+      "width": 540,
+      "height": 960,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 4780
+    },
+    {
+      "path": "/atom-ai/business/business-01.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7779
+    },
+    {
+      "path": "/atom-ai/business/business-02.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7415
+    },
+    {
+      "path": "/atom-ai/business/business-03.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8812
+    },
+    {
+      "path": "/atom-ai/business/business-04.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8052
+    },
+    {
+      "path": "/atom-ai/business/business-05.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8130
+    },
+    {
+      "path": "/atom-ai/business/business-06.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 9862
+    },
+    {
+      "path": "/atom-ai/business/business-07.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8554
+    },
+    {
+      "path": "/atom-ai/business/business-08.avif",
+      "role": "business",
+      "width": 800,
+      "height": 600,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7697
+    },
+    {
+      "path": "/atom-ai/hero/background-01.webp",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "webp",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7760
+    },
+    {
+      "path": "/atom-ai/hero/background-02.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7832
+    },
+    {
+      "path": "/atom-ai/hero/background-03.webp",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "webp",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 8452
+    },
+    {
+      "path": "/atom-ai/hero/background-04.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 6917
+    },
+    {
+      "path": "/atom-ai/hero/background-05.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7514
+    },
+    {
+      "path": "/atom-ai/hero/background-06.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7587
+    },
+    {
+      "path": "/atom-ai/hero/background-07.webp",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "webp",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7634
+    },
+    {
+      "path": "/atom-ai/hero/background-08.avif",
+      "role": "background",
+      "width": 1280,
+      "height": 720,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 7726
+    },
+    {
+      "path": "/atom-ai/brand/icon-01.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2513
+    },
+    {
+      "path": "/atom-ai/brand/icon-02.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2511
+    },
+    {
+      "path": "/atom-ai/brand/icon-03.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2665
+    },
+    {
+      "path": "/atom-ai/brand/icon-04.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2457
+    },
+    {
+      "path": "/atom-ai/brand/icon-05.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2412
+    },
+    {
+      "path": "/atom-ai/brand/icon-06.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2676
+    },
+    {
+      "path": "/atom-ai/brand/icon-07.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2423
+    },
+    {
+      "path": "/atom-ai/brand/icon-08.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2585
+    },
+    {
+      "path": "/atom-ai/brand/icon-09.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2669
+    },
+    {
+      "path": "/atom-ai/brand/icon-10.avif",
+      "role": "icon",
+      "width": 256,
+      "height": 256,
+      "format": "avif",
+      "origin": "procedural original artwork in the ATOM palette; no third-party photo and no paid image API",
+      "bytes": 2470
+    }
+  ]
+}

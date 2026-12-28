@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-28 — Original visual assets
+
+- Created 112 original procedural ATOM images under `public/atom-ai/`.
+- Formats are compressed AVIF, with WebP kept where it was smaller. Total image weight is under 1 MB.
+- Manifests: `public/atom-ai/assets-manifest.json` and `docs/atom/ASSETS_MANIFEST.md`.
+- No paid MiniMax, Polza, or other paid image APIs were called. Commercial pages were not built.
+- Live Poehali was not changed.
+
 ## 2026-12-28 — Design system and brand guidelines
 
 - Added ATOM color tokens, slogans, and reusable UI primitives for later pages.

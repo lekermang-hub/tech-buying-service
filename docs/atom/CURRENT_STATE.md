@@ -214,4 +214,13 @@ See `/workspace/docs/atom/DESIGN_SYSTEM.md` and `/workspace/docs/atom/BRAND_GUID
 - `/reliseii` remains the Living Sphere stub until the commercial-pages commit.
 - Live Poehali was not overwritten.
 
+## Visual assets on GitHub V11
+
+See `/workspace/docs/atom/ASSETS_MANIFEST.md`.
+
+- 112 original procedural images are in `public/atom-ai/`.
+- Manifest lists path, role, dimensions, format, and origin for every file.
+- Paid image APIs were not called. Commercial pages were not built.
+- Live Poehali was not overwritten.
+
 See `/workspace/docs/atom/FEATURE_MATRIX.md` for PASS / FAIL / BLOCKED / NOT IMPLEMENTED.
