@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-28 — Scenario business, finance, and marketing docs
+
+- Expanded the ATOM business, financial, and marketing plans with labeled scenario tables.
+- Guideline tariffs stay unpublished. No measured revenue or user counts were added.
+- Live Poehali was not published.
+
 ## 2026-12-28 — Plan docs, PWA, public Polza catalog
 
 - Added the missing ATOM plan documents and root `AGENTS.md`.

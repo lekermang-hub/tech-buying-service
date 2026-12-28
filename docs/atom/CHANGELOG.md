@@ -1,5 +1,12 @@
 # ATOM changelog
 
+## 2026-12-28 — Scenario business, finance, and marketing docs
+
+- Expanded `BUSINESS_PLAN.md`, `FINANCIAL_MODEL.md`, and `MARKETING_PLAN.md` with labeled scenario math, guideline tariffs, free-tier cost, and 100 / 1 000 / 10 000 / 100 000 user tables.
+- Guideline tariffs are not live prices. Revenue, users, conversion, CAC, and LTV were not invented.
+- `CURRENT_STATE.md` now points at this V12 tree and keeps SECURITY_AUDIT FAIL items visible.
+- Live Poehali was not published. No paid completion API was called.
+
 ## 2026-12-28 — Plan docs, PWA, public Polza catalog
 
 - Added the missing plan, architecture, business, finance, marketing, API, security, test, handoff, rollback, and next-task documents, plus root `AGENTS.md`.

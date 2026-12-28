@@ -23,6 +23,7 @@ Ship ATOM as a commercial AI surface on top of the existing shop, without replac
 | Shop hero and 62/96 widget | PASS | `HeroLeft.tsx`, `orb.css` |
 | YooKassa UUID + API re-read | PASS | `backend/safe-deals/index.py`, `backend/yookassa-payment/index.py` |
 | Plan docs in this set | PASS | files listed in `CHANGELOG.md` |
+| Scenario business, finance, and marketing math | PASS | `BUSINESS_PLAN.md`, `FINANCIAL_MODEL.md`, `MARKETING_PLAN.md`. Not measured results |
 | ATOM PWA manifest, icons, install listener | PASS | `public/atom-manifest.json`, `src/atom/commercial/pwa.ts` |
 | Public Polza catalog GET and direction routing | PASS | `src/atom/commercial/polzaCatalog.ts`. Completions stay BLOCKED |
 

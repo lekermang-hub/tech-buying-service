@@ -1,8 +1,39 @@
 # ATOM current state — audit 2026-12-28
 
-Audit only. No rewrite, publish, deploy, payment, or live microphone test.
+This file now describes GitHub branch `feature/atom-neural-brain-v12` after the scenario-doc update. The original live-vs-V10 audit remains below. Live Poehali was not published.
 
 Times below are Moscow time (UTC+3) unless a source timestamp already carries a zone.
+
+## Current GitHub tree
+
+| Item | Value |
+| --- | --- |
+| Branch | `feature/atom-neural-brain-v12` |
+| PR | https://github.com/lekermang-hub/tech-buying-service/pull/2 |
+| Previous docs/PWA HEAD | `825e8881a0ae943db2ee1a02d911d3cad01e3370` |
+| This commit | current HEAD of `feature/atom-neural-brain-v12`; full SHA in PR #2 |
+| V11 base | `3e770c8fc3a20a33ae090e2fd5cda2f333a891d0` |
+| Live publish | NOT IMPLEMENTED from this task |
+| `Deep_Voice_Man` | unchanged. TTS body `{ text }` |
+| Shop hero and CRM | unchanged |
+
+Present on this tree: neural brain, commercial pages, Memory 3.0, PWA manifest and icons, public Polza catalog listing, plan docs. Scenario math is in `BUSINESS_PLAN.md`, `FINANCIAL_MODEL.md`, and `MARKETING_PLAN.md`. Guideline tariffs are not live prices. Measured revenue, users, conversion, CAC, and LTV remain BLOCKED.
+
+MASTER PLAN is now `docs/atom/MASTER_PLAN.md`. MASTER DESIGN DIRECTIVE 2027 is still NOT IMPLEMENTED.
+
+### FAIL items kept visible from `SECURITY_AUDIT.md`
+
+- Tokens in `localStorage`: XSS on this origin can read `client_token` and `employee_token`
+- `backend/yookassa-payment` CORS: `Access-Control-Allow-Origin: *`
+- Exact `/reliseii` is not hidden in `pageInfo()`
+- Live ATOM CORS previously returned `Access-Control-Allow-Origin: *`
+- Same-browser XSS can read unencrypted `localStorage` memory
+
+The earlier audit note that the safe-deal webhook trusts the POST body is stale for this GitHub tree: V12 re-reads the YooKassa API and accepts only a UUID payment id. Live webhook POST remains BLOCKED.
+
+## Original audit record
+
+The sections below are the 2026-12-28 live-vs-V10 audit. They are historical evidence, not a claim that GitHub is still on V10.
 
 ## What was audited
 
@@ -156,7 +187,7 @@ Present on V10:
 - `/workspace/docs/atom/VOICE_OPTIMIZATION.md`
 - `/workspace/docs/ATOM_POEHALI.md`
 
-**MASTER PLAN** and **MASTER DESIGN DIRECTIVE 2027** were not found in this repo, on upstream `main` code search, or in the Project store.
+At audit time, **MASTER PLAN** and **MASTER DESIGN DIRECTIVE 2027** were not found. MASTER PLAN is now `docs/atom/MASTER_PLAN.md`. MASTER DESIGN DIRECTIVE 2027 is still absent.
 
 ## Security blockers
 
