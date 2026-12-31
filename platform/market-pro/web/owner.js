@@ -26,6 +26,7 @@ async function render() {
   const promo = await api("/api/owner/promo-kit");
   const growth = await api("/api/owner/development");
   const sync = await api("/api/owner/sync");
+  const retail = await api("/api/owner/retail");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
@@ -60,6 +61,24 @@ async function render() {
       <div class="card tone-0"><b>Скидки</b><div class="stat">${data.referralDiscounts || 0} ₽</div></div>
       <div class="card tone-1"><b>Расходы</b><div class="stat">${data.expensesRub || 0} ₽</div></div>
       <div class="card tone-2"><b>Продления</b><div class="stat">${data.renewals || 0}</div></div>
+    </div>
+    <div class="card"><h3>Розничный магазин</h3>
+      <p>Заказы сегодня: <b>${retail.ordersToday || 0}</b> · продажи: <b>${retail.salesToday || 0}</b> · каталог: <b>${retail.catalog || 0}</b></p>
+      <p>Выручка: ${retail.revenue || 0} ₽ · закупка: ${retail.purchaseCost || 0} ₽ · маржа: ${retail.margin || 0} ₽</p>
+      <p>Ожидают: ${retail.pending || 0} · последнее обновление цен: ${esc(retail.lastPriceUpdate || "ещё не было")}</p>
+      ${retail.stale ? "<p>Цены устарели и не выдаются покупателю как текущие.</p>" : ""}
+      <label class="field">Вставить прайс<textarea id="retailPriceText" placeholder="Категория и строки прайса"></textarea></label>
+      <button class="btn" id="retailImport">Импортировать прайс</button>
+      <label class="field">Наценка, ₽<input id="retailMarkup" value="${retail.settings?.markupRub || 3000}"/></label>
+      <button class="btn ghost" id="retailSaveMarkup">Сохранить наценку</button>
+      <button class="btn ghost" id="retailMonitor">Проверить разрешённые источники</button>
+      <h3>Заказы</h3>
+      ${(retail.orders || []).slice(0, 20).map((order) => `<p><b>${esc(order.number)}</b> · ${esc(order.name)} · ${esc(order.phone)} · ${esc(order.title)} · ${esc(order.status)}
+        <br>Розница ${esc(order.retailPriceAtOrder || "уточнить")} · закупка ${esc(order.supplierPriceAtOrder || "уточнить")} · маржа ${esc(order.margin || "уточнить")}
+        <button class="btn" data-retailstatus="${esc(order.id)}" data-status="accepted">Принять</button>
+        <button class="btn ghost" data-retailstatus="${esc(order.id)}" data-status="confirmed">Подтвердить</button>
+        <button class="btn ghost" data-retailstatus="${esc(order.id)}" data-status="issued">Выдан</button>
+        <button class="btn ghost" data-retailstatus="${esc(order.id)}" data-status="cancelled">Отменить</button></p>`).join("") || "<p class='muted'>Розничных заказов пока нет.</p>"}
     </div>
     <div class="card"><h3>LIVE SYNC</h3>
       <p>Синхронизировано на витрине: <b>${sync.synced || 0}</b> · скрыто по нулевому остатку: <b>${sync.hidden || 0}</b></p>
@@ -230,6 +249,25 @@ box.onclick = async (e) => {
   if (t.id === "bindSuper") {
     const bound = await api("/api/owner/bind-super", { method: "POST", body: JSON.stringify({ initData: document.getElementById("ownerInit").value }) });
     alert(bound.ok ? "SUPER_OWNER закреплён." : bound.message || bound.code || "Не удалось закрепить.");
+    return render();
+  }
+  if (t.id === "retailImport") {
+    const result = await api("/api/owner/retail/import", { method: "POST", body: JSON.stringify({ text: document.getElementById("retailPriceText").value, full: false }) });
+    alert(result.ok ? `Распознано: ${result.preview?.recognized || result.added || 0}. Добавлено: ${result.added}. Обновлено: ${result.updated}.` : result.message || "Импорт не удался.");
+    return render();
+  }
+  if (t.id === "retailSaveMarkup") {
+    await api("/api/owner/retail/settings", { method: "POST", body: JSON.stringify({ markupRub: Number(document.getElementById("retailMarkup").value || 3000) }) });
+    return render();
+  }
+  if (t.id === "retailMonitor") {
+    const result = await api("/api/owner/retail/monitor", { method: "POST", body: "{}" });
+    alert((result.sources || []).map((item) => `${item.id}: ${item.note || item.status}`).join("\n") || "Проверка завершена.");
+    return render();
+  }
+  if (t.dataset.retailstatus) {
+    const result = await api("/api/owner/retail/order", { method: "POST", body: JSON.stringify({ orderId: t.dataset.retailstatus, status: t.dataset.status }) });
+    if (!result.ok) alert(result.message);
     return render();
   }
   if (t.id === "syncNow") {

@@ -19,6 +19,10 @@ const state = {
   draftPhotos: [],
   previewSeen: localStorage.getItem("mp_preview_seen") === "1",
   theme: localStorage.getItem("mp_theme") || "light",
+  retail: { category: "", q: "", stock: "", itemId: "", compare: JSON.parse(localStorage.getItem("mp_retail_compare") || "[]") },
+  retailHome: null,
+  retailCatalog: null,
+  retailItem: null,
 };
 
 const CATS = [
@@ -59,6 +63,7 @@ const photoSrc = (src) => {
   if (value.startsWith("/assets/")) return value;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(value)) return value;
   if (/^https:\/\/(cdn\.poehali\.dev|skypka24\.com)\//i.test(value)) return value;
+  if (value.startsWith("/retail-photo/")) return value;
   return "/assets/cat-other-vivid.jpg";
 };
 const gallery = (photos) => {
@@ -121,6 +126,7 @@ function previewView() {
     </div>
     <div class="card">
       <div class="more-list">
+        <button class="more-item" data-view="retail"><b>Новая техника Скупка24</b><span>Розничный каталог для Калуги без подписки</span></button>
         <button class="more-item" id="guestBuy"><b>Посмотреть биржу</b><span>Цены, фото и город без анкеты</span></button>
         <button class="more-item" data-view="shelves"><b>Найти поставщика</b><span>Полки магазинов и перекупов</span></button>
         <button class="more-item" id="entryPro"><b>Открыть свою витрину</b><span>Постоянная ссылка на полку</span></button>
@@ -222,6 +228,7 @@ function marketHome(hello = "") {
         <div class="stat-pill"><b>${home.shops || 0}</b><span>полок</span></div>
         <div class="stat-pill"><b>${home.communities || 23}</b><span>разделов</span></div>
       </div>
+      <button class="card menu-card action-card" data-view="retail"><img src="/assets/cat-apple-vivid.jpg" alt=""/><span><b>Новая техника в Калуге</b><div class="muted">Каталог Скупка24. Заказ без подписки PRO.</div></span></button>
       <div class="choice">
         <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать свою технику</b><div class="muted">Бесплатно. Карточка, 1–5 фото и цена.</div></span></button>
         <button class="card menu-card action-card shelf" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>Я занимаюсь торговлей техникой</b><div class="muted">Витрина, заявки и 7 дней PRO один раз.</div></span></button>
@@ -258,6 +265,122 @@ function marketHome(hello = "") {
         <button class="btn ghost" id="shareMarket">Поделиться площадкой</button>
         <p class="muted"><a href="/legal">Правила, подписка и персональные данные</a></p>
       </div>`;
+}
+
+function retailPrice(item) {
+  if (!item) return "Цена уточняется";
+  if (item.stale) return "Цена на проверке";
+  if (item.askPrice || !item.retailPrice) return "Цену уточняйте";
+  return `${item.retailPrice} ₽`;
+}
+
+function retailCards(items) {
+  if (!items?.length) return `<p class="muted">В этой подборке пока нет реальных товаров.</p>`;
+  return `<div class="retail-grid">${items.map((item) => `
+    <button class="retail-card" data-retail="${esc(item.id)}">
+      <img src="${photoSrc(item.photos?.[0])}" alt=""/>
+      <b>${esc(item.title)}</b>
+      <span>${esc([item.storage, item.color, item.region, item.sim].filter(Boolean).join(" · "))}</span>
+      <strong>${esc(retailPrice(item))}</strong>
+      <i>${esc(item.stockLabel)}</i>
+    </button>`).join("")}</div>`;
+}
+
+function retailView() {
+  const home = state.retailHome || {};
+  const catalog = state.retailCatalog || { items: [], categories: [] };
+  return `
+    <section class="hero photo">
+      <img src="/assets/hero-vivid.jpg" alt=""/>
+      <div class="hero-copy">
+        <p class="eyebrow">Скупка24 · Калуга</p>
+        <h1>Новая техника</h1>
+        <p>Розничный каталог без подписки. Цены и наличие подтверждаются перед выдачей.</p>
+      </div>
+    </section>
+    ${home.stale ? `<div class="card"><p>Последнее подтверждённое обновление: ${esc(home.latestAt || "нет данных")}. Старые цены не выдаются за текущие.</p></div>` : ""}
+    <div class="card search-card">
+      <label class="field">Город<input value="Калуга" disabled/></label>
+      <label class="field">Поиск<input id="retailQ" value="${esc(state.retail.q)}" placeholder="iPhone, Dyson, Samsung"/></label>
+      <label class="field">Наличие
+        <select id="retailStock">
+          <option value="">Все статусы</option>
+          <option value="kaluga">В наличии в Калуге</option>
+          <option value="supplier">В наличии у поставщика</option>
+          <option value="preorder">Под заказ</option>
+          <option value="ask">Уточнить цену</option>
+        </select>
+      </label>
+      <button class="btn" id="retailSearch">Найти</button>
+    </div>
+    <div class="card">
+      <h3>Категории</h3>
+      <div class="cats">${(catalog.categories || home.categories || []).map((cat) => `<button class="cat" data-retailcat="${esc(cat.id)}"><img src="/assets/cat-electronics-vivid.jpg" alt=""/><span>${esc(cat.title)} · ${cat.count}</span></button>`).join("") || "<p class='muted'>Категории появятся после импорта прайса.</p>"}</div>
+    </div>
+    <div class="card"><h3>Товары в наличии у поставщика</h3>${retailCards(home.inStock)}</div>
+    <div class="card"><h3>Каталог</h3>${retailCards(catalog.items)}</div>
+    <div class="card">
+      <button class="btn ghost" data-view="retailCompare">Сравнение</button>
+      <button class="btn ghost" data-view="retailOrders">Мои заказы</button>
+    </div>`;
+}
+
+function retailItemView() {
+  const data = state.retailItem || {};
+  const item = data.item;
+  if (!item) return `<div class="card"><p>Товар не найден.</p><button class="btn" data-view="retail">К каталогу</button></div>`;
+  return `
+    <div class="card">
+      <img class="ph" src="${photoSrc(item.photos?.[0])}" alt=""/>
+      <p class="muted">${esc(item.photoNote || "")}</p>
+      <h2>${esc(item.title)}</h2>
+      <p>${esc([item.storage, item.ram, item.color, item.region, item.sim, item.kit].filter(Boolean).join(" · "))}</p>
+      <p class="stat">${esc(retailPrice(item))}</p>
+      <p>${esc(item.stockLabel)}</p>
+      <p class="muted">${esc(item.fulfillment)}</p>
+      <p class="muted">Срок поставщика «на следующий день» для Калуги не обещается без подтверждения логистики.</p>
+      <div class="retail-variants">${(data.variants || []).map((variant) => `<button class="btn ghost" data-retail="${esc(variant.id)}">${esc([variant.color, variant.storage, variant.sim, variant.region].filter(Boolean).join(" · ") || variant.title)}</button>`).join("")}</div>
+      <button class="btn" data-retailorder="${esc(item.id)}">Заказать</button>
+      <button class="btn ghost" data-compare="${esc(item.id)}">Сравнить</button>
+      <button class="btn ghost" data-view="retail">Назад</button>
+    </div>`;
+}
+
+function retailOrderView() {
+  const item = state.retailItem?.item;
+  const saved = JSON.parse(localStorage.getItem("mp_retail_customer") || "{}");
+  if (!item) return `<div class="card"><p>Товар не найден.</p></div>`;
+  return `
+    <div class="card">
+      <h2>Заказ</h2>
+      <p>${esc(item.title)} · ${esc(retailPrice(item))}</p>
+      <label class="field">Имя<input id="ordName" value="${esc(saved.name || state.me?.name || "")}"/></label>
+      <label class="field">Телефон<input id="ordPhone" value="${esc(saved.phone || "")}"/></label>
+      <label class="field">Город<input id="ordCity" value="${esc(saved.city || "Калуга")}"/></label>
+      <label class="field">Получение
+        <select id="ordGet"><option value="pickup">Получение в Калуге после подтверждения</option><option value="ask">Уточнить способ</option></select>
+      </label>
+      <label class="field">Комментарий<textarea id="ordComment"></textarea></label>
+      <label class="check"><input id="ordConsent" type="checkbox"/> Согласен на обработку персональных данных</label>
+      ${item.stale || item.askPrice ? `<label class="check"><input id="ordRecheck" type="checkbox"/> Понимаю, что цену и наличие проверят перед подтверждением</label>` : ""}
+      <button class="btn" id="ordSend">Отправить заказ</button>
+      <p class="muted">Предоплата за неподтверждённый товар не принимается.</p>
+    </div>`;
+}
+
+function retailOrdersView() {
+  const ids = JSON.parse(localStorage.getItem("mp_retail_orders") || "[]");
+  return `<div class="card"><h2>Мои заказы</h2>${ids.map((id) => `<p data-myorder="${esc(id)}">${esc(id)}</p>`).join("") || "<p class='muted'>Заказов пока нет.</p>"}<button class="btn" data-view="retail">К каталогу</button></div>`;
+}
+
+async function retailCompareView() {
+  const ids = state.retail.compare || [];
+  const items = [];
+  for (const id of ids) {
+    const data = await api(`/api/retail/item?id=${encodeURIComponent(id)}`);
+    if (data.item) items.push(data.item);
+  }
+  return `<div class="card"><h2>Сравнение</h2>${items.map((item) => `<p><b>${esc(item.title)}</b><br>${esc(retailPrice(item))} · ${esc(item.stockLabel)} · ${esc(item.storage || "")} · ${esc(item.color || "")}</p>`).join("") || "<p class='muted'>Добавьте товары из карточки.</p>"}<button class="btn" data-view="retail">К каталогу</button></div>`;
 }
 
 function addView() {
@@ -650,6 +773,30 @@ async function render() {
     $(homeView());
     return;
   }
+  if (state.view === "retail") {
+    state.retailHome = await api("/api/retail/home");
+    state.retailCatalog = await api(`/api/retail/catalog?${new URLSearchParams({ category: state.retail.category, q: state.retail.q, stock: state.retail.stock, limit: "240" })}`);
+    $(retailView());
+    return;
+  }
+  if (state.view === "retailItem") {
+    state.retailItem = await api(`/api/retail/item?id=${encodeURIComponent(state.retail.itemId)}`);
+    $(retailItemView());
+    return;
+  }
+  if (state.view === "retailOrder") {
+    state.retailItem = await api(`/api/retail/item?id=${encodeURIComponent(state.retail.itemId)}`);
+    $(retailOrderView());
+    return;
+  }
+  if (state.view === "retailOrders") {
+    $(retailOrdersView());
+    return;
+  }
+  if (state.view === "retailCompare") {
+    $(await retailCompareView());
+    return;
+  }
   if (!state.me && state.entry) {
     $(homeView());
     return;
@@ -805,7 +952,41 @@ document.getElementById("app").onclick = async (e) => {
   if (t.dataset.openroom) { state.community = t.dataset.openroom; state.view = "chats"; return render(); }
   if (t.dataset.section !== undefined) { state.section = t.dataset.section; state.guestBrowse = true; state.view = "buy"; return render(); }
   if (t.dataset.catgo) { state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
-  if (t.dataset.view) { state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } return render(); }
+  if (t.dataset.view) { state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
+  if (t.dataset.retailcat) { state.retail.category = t.dataset.retailcat; state.view = "retail"; return render(); }
+  if (t.dataset.retail) { state.retail.itemId = t.dataset.retail; state.view = "retailItem"; return render(); }
+  if (t.dataset.retailorder) { state.retail.itemId = t.dataset.retailorder; state.view = "retailOrder"; return render(); }
+  if (t.dataset.compare) {
+    state.retail.compare = [...new Set([...(state.retail.compare || []), t.dataset.compare])].slice(0, 4);
+    localStorage.setItem("mp_retail_compare", JSON.stringify(state.retail.compare));
+    alert("Товар добавлен к сравнению.");
+    return;
+  }
+  if (t.id === "retailSearch") {
+    state.retail.q = document.getElementById("retailQ")?.value || "";
+    state.retail.stock = document.getElementById("retailStock")?.value || "";
+    return render();
+  }
+  if (t.id === "ordSend") {
+    const payload = {
+      productId: state.retail.itemId,
+      name: document.getElementById("ordName").value,
+      phone: document.getElementById("ordPhone").value,
+      city: document.getElementById("ordCity").value || "Калуга",
+      fulfillment: document.getElementById("ordGet").value,
+      comment: document.getElementById("ordComment").value,
+      consent: document.getElementById("ordConsent").checked,
+      acceptPriceCheck: Boolean(document.getElementById("ordRecheck")?.checked),
+    };
+    const result = await api("/api/retail/order", { method: "POST", body: JSON.stringify(payload) });
+    if (!result.ok) return alert(result.message || "Не удалось оформить заказ.");
+    localStorage.setItem("mp_retail_customer", JSON.stringify({ name: payload.name, phone: payload.phone, city: payload.city }));
+    const ids = JSON.parse(localStorage.getItem("mp_retail_orders") || "[]");
+    localStorage.setItem("mp_retail_orders", JSON.stringify([result.order.id, ...ids].slice(0, 20)));
+    alert(`Заказ ${result.order.number} принят. Цена будет подтверждена перед выдачей.`);
+    state.view = "retailOrders";
+    return render();
+  }
   if (t.dataset.shelf) { state.shopSlug = t.dataset.shelf; state.view = "shelf"; return render(); }
   if (t.dataset.follow) {
     const result = await api("/api/shop-follow", { method: "POST", body: JSON.stringify({ slug: t.dataset.follow }) });
@@ -1088,6 +1269,16 @@ function applyLaunch(payload) {
   if (join === "sellers" || join === "customers") state.entry = "seller";
   if (join === "buyers" || join === "suppliers" || join === "pro") state.entry = "pro";
   if (join === "market") state.guestBrowse = false;
+  if (String(payload || "").startsWith("shop")) {
+    state.previewSeen = true;
+    state.view = "retail";
+    state.retail.category = String(payload).split("_")[1] || "";
+  }
+  if (String(payload || "").startsWith("item_")) {
+    state.previewSeen = true;
+    state.view = "retailItem";
+    state.retail.itemId = String(payload).slice(5);
+  }
 }
 
 function launchFromLocation() {
