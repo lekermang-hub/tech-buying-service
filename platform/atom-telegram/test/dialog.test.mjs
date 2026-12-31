@@ -11,6 +11,8 @@ import { telegramFiles } from "../src/runtime.mjs";
 import { rememberUpdate } from "../src/webhook.mjs";
 import { measureFunnel } from "../src/analytics.mjs";
 import { CONTENT_PACK } from "../src/content.mjs";
+import { referralLink } from "../src/growth.mjs";
+import { enqueueNotice, queuedNotices, markJobNotices } from "../src/notify.mjs";
 
 async function setup() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "atom-tg-"));
@@ -156,5 +158,55 @@ test("контент-пакет содержит 30 постов, 20 ролик�
   assert.equal(CONTENT_PACK.videos.length, 20);
   assert.equal(CONTENT_PACK.lessons.length, 10);
   assert.equal(CONTENT_PACK.posts.every((post) => post.button.text === "Попробовать"), true);
+  assert.equal(CONTENT_PACK.posts.every((post) => post.button.url.includes("AIStudio360Ultimate_bot")), true);
   assert.equal(CONTENT_PACK.channel.created, false);
+});
+
+test("приглашение использует настоящее имя бота", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1005, verified: true });
+  const reply = await handleDialog(files, { actor: actor.actor, telegramUserId: 1005, text: "пригласить" });
+  assert.match(reply.text, /t\.me\/AIStudio360Ultimate_bot\?start=ref_/);
+  assert.equal(reply.text.includes("BOT_USERNAME_PENDING"), false);
+  const link = await referralLink({ growthFile: files.growthFile, accountId: actor.actor.id });
+  assert.equal(link.botCreated, true);
+});
+
+test("помощь и paysupport отвечают без оплаты", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1006, verified: true });
+  const help = await handleDialog(files, { actor: actor.actor, telegramUserId: 1006, text: "/help" });
+  assert.match(help.text, /\/paysupport/);
+  const pay = await handleDialog(files, { actor: actor.actor, telegramUserId: 1006, text: "/paysupport" });
+  assert.match(pay.text, /выключена/);
+});
+
+test("подтверждение готовит файл результата и закрывает уведомление задачи", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1007, verified: true });
+  await handleDialog(files, { actor: actor.actor, telegramUserId: 1007, text: "нарисуй обложку" });
+  const done = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1007,
+    text: "подтверждаю",
+    idempotencyKey: "job-file-1",
+  });
+  assert.equal(done.document.filename, "atom-result.txt");
+  assert.match(done.document.text, /Тестовый режим/);
+  const queued = await queuedNotices({ notifyFile: files.notifyFile, accountId: actor.actor.id });
+  assert.equal(queued.length, 1);
+  await markJobNotices({
+    notifyFile: files.notifyFile,
+    accountId: actor.actor.id,
+    jobId: done.jobId,
+    status: "delivered",
+  });
+  const left = await queuedNotices({ notifyFile: files.notifyFile, accountId: actor.actor.id });
+  assert.equal(left.length, 0);
+  const extra = await enqueueNotice({
+    notifyFile: files.notifyFile,
+    accountId: actor.actor.id,
+    text: "очередь",
+  });
+  assert.equal(extra.queued, true);
 });

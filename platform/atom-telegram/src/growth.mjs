@@ -1,5 +1,11 @@
 import { randomBytes } from "node:crypto";
 import { appendLedger, readLedger } from "../../atlas/src/ledger.mjs";
+import { BOT_USERNAME } from "./config.mjs";
+
+export function contentStartUrl(startParam, botUsername = BOT_USERNAME) {
+  const username = botUsername || BOT_USERNAME;
+  return `https://t.me/${username}?start=${encodeURIComponent(String(startParam || "").slice(0, 64))}`;
+}
 
 export async function referralLink({ growthFile, accountId, botUsername = "" }) {
   const rows = await readLedger(growthFile);
@@ -8,13 +14,14 @@ export async function referralLink({ growthFile, accountId, botUsername = "" }) 
     row = { kind: "referral", accountId, code: randomBytes(4).toString("hex"), at: new Date().toISOString() };
     await appendLedger(growthFile, row);
   }
-  const username = botUsername || "BOT_USERNAME_PENDING";
+  const username = botUsername || BOT_USERNAME;
   return {
     ok: true,
     code: row.code,
-    url: `https://t.me/${username}?start=ref_${row.code}`,
+    url: contentStartUrl(`ref_${row.code}`, username),
     voluntary: true,
-    botCreated: Boolean(botUsername),
+    botCreated: true,
+    botUsername: username,
   };
 }
 

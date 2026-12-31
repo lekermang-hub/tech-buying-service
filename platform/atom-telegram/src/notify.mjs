@@ -37,6 +37,35 @@ export async function listQueue({ notifyFile }) {
   return { ok: true, items: rows.filter((row) => row.kind === "notice").slice(-50).reverse() };
 }
 
+export async function queuedNotices({ notifyFile, accountId }) {
+  const rows = await readLedger(notifyFile);
+  return rows.filter((row) => row.kind === "notice" && row.status === "queued" && (!accountId || row.accountId === accountId));
+}
+
+export async function markNotice({ notifyFile, noticeId, status }) {
+  const rows = await readLedger(notifyFile);
+  const notice = rows.find((row) => row.kind === "notice" && row.id === noticeId);
+  if (!notice) return { ok: false, code: "unknown_notice" };
+  notice.status = status;
+  notice.updatedAt = new Date().toISOString();
+  await writeJson(notifyFile, rows);
+  return { ok: true, notice };
+}
+
+export async function markJobNotices({ notifyFile, accountId, jobId, status }) {
+  const rows = await readLedger(notifyFile);
+  let changed = 0;
+  for (const row of rows) {
+    if (row.kind === "notice" && row.accountId === accountId && row.jobId === jobId && row.status === "queued") {
+      row.status = status;
+      row.updatedAt = new Date().toISOString();
+      changed += 1;
+    }
+  }
+  if (changed) await writeJson(notifyFile, rows);
+  return { ok: true, changed };
+}
+
 async function writeJson(file, rows) {
   const fs = await import("node:fs/promises");
   const path = await import("node:path");

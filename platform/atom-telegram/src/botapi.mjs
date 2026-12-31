@@ -30,6 +30,24 @@ export async function answerCallback(callbackId, text = "") {
   return telegramCall("answerCallbackQuery", { callback_query_id: callbackId, text: String(text).slice(0, 180) });
 }
 
+export async function sendDocument(chatId, { filename, bytes, caption = "" }, { fetchImpl = fetch } = {}) {
+  const token = botToken();
+  if (!token) return { ok: false, code: "bot_token_missing", offline: true };
+  const form = new FormData();
+  form.set("chat_id", String(chatId));
+  if (caption) form.set("caption", String(caption).slice(0, 900));
+  form.set("document", new Blob([bytes], { type: "text/plain; charset=utf-8" }), filename);
+  const response = await fetchImpl(`https://api.telegram.org/bot${token}/sendDocument`, {
+    method: "POST",
+    body: form,
+  });
+  const data = await response.json().catch(() => ({ ok: false }));
+  if (!data.ok) {
+    console.error(safeLog({ method: "sendDocument", code: data.error_code, description: data.description }));
+  }
+  return data;
+}
+
 export async function downloadTelegramFile(fileId, { fetchImpl = fetch } = {}) {
   const token = botToken();
   if (!token) return { ok: false, code: "bot_token_missing" };

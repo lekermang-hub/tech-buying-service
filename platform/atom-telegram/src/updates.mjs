@@ -1,9 +1,11 @@
 import { botToken } from "./config.mjs";
 import { handleDialog, loadState } from "./dialog.mjs";
 import { ensureTelegramActor } from "./identity.mjs";
+import { findBindingByAccount } from "./linking.mjs";
+import { markJobNotices, markNotice, queuedNotices } from "./notify.mjs";
 import { rejectPaymentUpdate } from "./stars.mjs";
 import { rememberUpdate } from "./webhook.mjs";
-import { answerCallback, downloadTelegramFile, sendDialogReply } from "./botapi.mjs";
+import { answerCallback, downloadTelegramFile, sendDialogReply, sendDocument, telegramCall } from "./botapi.mjs";
 import { saveUpload } from "./files.mjs";
 
 export async function processTelegramUpdate(files, update, { live = false } = {}) {
@@ -41,8 +43,43 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
     idempotencyKey: `tg:${update.update_id}`,
   });
   if (live && update.callback_query?.id) await answerCallback(update.callback_query.id);
-  if (live && botToken() && dialog.ok) await sendDialogReply(message.chat.id, dialog);
+  if (live && botToken() && dialog.ok) {
+    await sendDialogReply(message.chat.id, dialog);
+    if (dialog.document?.text) {
+      await sendDocument(message.chat.id, {
+        filename: dialog.document.filename || "atom-result.txt",
+        bytes: Buffer.from(String(dialog.document.text), "utf8"),
+        caption: dialog.document.caption || "",
+      });
+    }
+    if (dialog.jobId) {
+      await markJobNotices({
+        notifyFile: files.notifyFile,
+        accountId: actor.actor.id,
+        jobId: dialog.jobId,
+        status: "delivered",
+      });
+    }
+    await deliverQueuedNotices(files, actor.actor.id);
+  }
   return { ok: true, dialog, offline: !botToken() };
+}
+
+export async function deliverQueuedNotices(files, accountId) {
+  const binding = await findBindingByAccount({ bindingsFile: files.bindingsFile, accountId });
+  if (!binding.ok) return { ok: true, delivered: 0 };
+  const queued = await queuedNotices({ notifyFile: files.notifyFile, accountId });
+  let delivered = 0;
+  for (const notice of queued) {
+    const sent = await telegramCall("sendMessage", {
+      chat_id: binding.binding.telegramUserId,
+      text: notice.text,
+    });
+    if (!sent.ok) continue;
+    await markNotice({ notifyFile: files.notifyFile, noticeId: notice.id, status: "delivered" });
+    delivered += 1;
+  }
+  return { ok: true, delivered };
 }
 
 function fallbackAttachments(message) {

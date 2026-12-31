@@ -44,6 +44,9 @@ await telegramCall("setMyCommands", {
     { command: "balance", description: "Баланс" },
     { command: "support", description: "Поддержка" },
     { command: "settings", description: "Настройки" },
+    { command: "help", description: "Помощь" },
+    { command: "paysupport", description: "Поддержка по оплате" },
+    { command: "terms", description: "Условия" },
   ],
 });
 

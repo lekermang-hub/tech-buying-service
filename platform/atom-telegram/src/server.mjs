@@ -18,6 +18,7 @@ import { verifyWebhookSecret } from "./webhook.mjs";
 import { weeklyChallenge, listGallery } from "./growth.mjs";
 import { processTelegramUpdate } from "./updates.mjs";
 import { handleDialog } from "./dialog.mjs";
+import { saveUpload } from "./files.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -117,11 +118,25 @@ async function miniApi(req, res, files, url) {
       text: body.text,
       hasPhoto: body.hasPhoto,
       hasVoice: body.hasVoice,
+      hasDocument: body.hasDocument,
       attachments: body.attachments || [],
       startParam: body.startParam || "",
       idempotencyKey: body.idempotencyKey,
     });
     return json(res, dialog.ok ? 200 : 400, dialog);
+  }
+  if (req.method === "POST" && url.pathname === "/miniapp/upload") {
+    const body = await readBody(req);
+    const bytes = Buffer.from(String(body.base64 || ""), "base64");
+    const stored = await saveUpload({
+      uploadsDir: files.uploadsDir,
+      uploadsFile: files.uploadsFile,
+      accountId: session.actor.id,
+      kind: body.kind || "document",
+      name: body.name || "file.bin",
+      bytes,
+    });
+    return json(res, stored.ok ? 200 : 400, stored);
   }
   return json(res, 404, { ok: false, code: "not_found" });
 }

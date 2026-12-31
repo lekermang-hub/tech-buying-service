@@ -1,6 +1,6 @@
 import { accountBalance } from "../../atlas/src/billing.mjs";
 import { readLedger } from "../../atlas/src/ledger.mjs";
-import { SITE_STATUS, TEST_MODE, VOICE_ID } from "./config.mjs";
+import { BOT_USERNAME, SITE_STATUS, TEST_MODE, VOICE_ID } from "./config.mjs";
 import { catalogTools } from "./catalog-tools.mjs";
 import { classifyIntent, parseCommand } from "./intent.mjs";
 import { buildQuote } from "./quote.mjs";
@@ -8,7 +8,7 @@ import { executeQuotedJob } from "./executor.mjs";
 import { listHistory, listProjects, saveProject, saveTurn } from "./history.mjs";
 import { enqueueNotice, setSubscription } from "./notify.mjs";
 import { consumeLinkCode, unlinkTelegram } from "./linking.mjs";
-import { attributeStart, referralLink, weeklyChallenge } from "./growth.mjs";
+import { attributeStart, contentStartUrl, referralLink, weeklyChallenge } from "./growth.mjs";
 import { isolateRole } from "./identity.mjs";
 
 const KEYBOARD = [
@@ -159,12 +159,40 @@ async function handleCommand(files, input, command) {
   }
   if (command.command === "support") {
     return reply({
-      text: "Поддержка АТОМ: опишите проблему одним сообщением. Telegram Support не помогает с покупками внутри бота. Оплата сейчас выключена, команда /paysupport сохранена на будущее.",
+      text: "Поддержка АТОМ: опишите проблему одним сообщением. Telegram Support не помогает с покупками внутри бота. Оплата сейчас выключена. По вопросам оплаты позже будет /paysupport.",
     });
+  }
+  if (command.command === "paysupport") {
+    return reply({
+      text: "Оплата Stars сейчас выключена, списаний нет. Если позже появится платёж, напишите сюда номер операции. Telegram Support покупки внутри бота не разбирает.",
+    });
+  }
+  if (command.command === "help") {
+    return reply({
+      text: [
+        "Команды АТОМ:",
+        "/start — начать",
+        "/new — новый диалог",
+        "/create — создать",
+        "/projects — мои проекты",
+        "/history — история",
+        "/trends — тренды",
+        "/balance — баланс",
+        "/support — поддержка",
+        "/settings — настройки",
+        "/paysupport — поддержка по оплате",
+        "/terms — условия",
+        "Приглашение: напишите «пригласить». Ссылка добровольная.",
+        `Бот: @${BOT_USERNAME}. Тестовый режим, оплата выключена.`,
+      ].join("\n"),
+    });
+  }
+  if (command.command === "invite") {
+    return inviteReply(files, actor.id);
   }
   if (command.command === "settings") {
     return reply({
-      text: "Настройки:\n• уведомления о готовности — «подписка вкл» / «подписка выкл»\n• связать аккаунт сайта — «связать»\n• удалить связь — «отвязать»\n• тактильный отклик задаётся в Mini App",
+      text: "Настройки:\n• уведомления о готовности — «подписка вкл» / «подписка выкл»\n• связать аккаунт сайта — «связать»\n• удалить связь — «отвязать»\n• пригласить друга — «пригласить»\n• тактильный отклик задаётся в Mini App",
     });
   }
   if (command.command === "studio") {
@@ -182,7 +210,7 @@ async function handleCommand(files, input, command) {
   if (command.command === "terms") {
     return reply({ text: "Условия тестового режима: платных действий нет, персональные данные в задачи лучше не присылать, связь аккаунта можно удалить командой «отвязать»." });
   }
-  return reply({ text: "Команды: Новый диалог, Создать, Мои проекты, История, Тренды, Баланс, Поддержка, Настройки." });
+  return reply({ text: "Команды: /help, Новый диалог, Создать, Мои проекты, История, Тренды, Баланс, Поддержка, Настройки." });
 }
 
 async function confirmQuote(files, input) {
@@ -220,11 +248,20 @@ async function confirmQuote(files, input) {
     text: `Готово: ${executed.job.result.title}`,
   });
   await saveState(files, input.actor.id, {});
+  const resultText = `${executed.job.result.title}\n\n${executed.job.result.body}`;
   return reply({
-    text: `${executed.job.result.title}\n\n${executed.job.result.body}\n\nСледующий шаг: уточните задачу или откройте ATOM Studio. Скачать и отправить друзьям можно после появления файла.`,
+    text: `${resultText}\n\nСледующий шаг: уточните задачу или откройте ATOM Studio. Файл результата можно скачать из этого чата.`,
     result: executed.job.result,
     jobId: executed.job.id,
     duplicate: executed.duplicate === true,
+    document: executed.duplicate
+      ? null
+      : {
+          filename: "atom-result.txt",
+          text: resultText,
+          caption: "Тестовый результат АТОМ. Платной генерации не было.",
+        },
+    shareUrl: contentStartUrl("try_assistant"),
   });
 }
 
@@ -272,10 +309,16 @@ export async function handleSettingsText(files, input) {
     return reply({ text: result.ok ? "Связь удалена, сессии отозваны." : "Связь не найдена." });
   }
   if (text === "пригласить") {
-    const link = await referralLink({ growthFile: files.growthFile, accountId: input.actor.id });
-    return reply({ text: `Добровольная ссылка: ${link.url}\nБот ещё не зарегистрирован у BotFather, имя в ссылке временное.` });
+    return inviteReply(files, input.actor.id);
   }
   return null;
+}
+
+async function inviteReply(files, accountId) {
+  const link = await referralLink({ growthFile: files.growthFile, accountId, botUsername: BOT_USERNAME });
+  return reply({
+    text: `Добровольная ссылка: ${link.url}\nПисать людям первым бот не будет. Канал ATOM Club ещё не создан.`,
+  });
 }
 
 function clarifyQuestion(intent, input) {

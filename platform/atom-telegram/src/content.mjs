@@ -1,3 +1,6 @@
+import { BOT_USERNAME } from "./config.mjs";
+import { contentStartUrl } from "./growth.mjs";
+
 const POSTS = [
   post(1, "2027-01-01", "Академия", "academy", "Новый год без хаоса в задачах", "Один список дел на праздники: что продать, что доснять, что отложить. АТОМ помогает разложить это на шаги, без обещаний выручки."),
   post(2, "2027-01-02", "Промпт дня", "wb_card", "Карточка WB из одного фото", "Рабочий промпт: «Собери карточку для Wildberries: короткое название, 5 выгод по фактам, характеристики, без выдуманных отзывов». Пришлите своё фото товара."),
@@ -122,7 +125,7 @@ function post(day, date, rubric, scenario, title, body) {
     scenario,
     title,
     body,
-    button: { text: "Попробовать", start: `try_${scenario}` },
+    button: { text: "Попробовать", start: `try_${scenario}`, url: contentStartUrl(`try_${scenario}`, BOT_USERNAME) },
     demoMarked: true,
   };
 }
@@ -132,7 +135,7 @@ function video(id, scenario, title, script) {
 }
 
 function lesson(id, scenario, title, body) {
-  return { id, scenario, title, body, button: { text: "Попробовать", start: `try_${scenario}` } };
+  return { id, scenario, title, body, button: { text: "Попробовать", start: `try_${scenario}`, url: contentStartUrl(`try_${scenario}`, BOT_USERNAME) } };
 }
 
 function creative(id, title, text) {

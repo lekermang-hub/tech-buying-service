@@ -1,6 +1,6 @@
 (function () {
   const tg = window.Telegram && window.Telegram.WebApp;
-  const state = { session: null, quote: null, haptic: true, lastResult: "" };
+  const state = { session: null, quote: null, haptic: true, lastResult: "", attachments: [], hasPhoto: false, hasDocument: false };
   const tasks = [
     ["assistant", "Помощник"],
     ["image", "Фото"],
@@ -83,7 +83,14 @@
     window.AtomSphere.setState("think");
     const dialog = await api("/miniapp/dialog", {
       method: "POST",
-      body: JSON.stringify({ text, startParam: extra && extra.startParam, ...(extra || {}) }),
+      body: JSON.stringify({
+        text,
+        startParam: extra && extra.startParam,
+        attachments: state.attachments,
+        hasPhoto: state.hasPhoto,
+        hasDocument: state.hasDocument,
+        ...(extra || {}),
+      }),
     });
     window.AtomSphere.setState(dialog.quote ? "speak" : "idle");
     if (dialog.quote) {
@@ -120,9 +127,50 @@
   };
   document.getElementById("shareBtn").onclick = () => {
     if (!state.lastResult) return;
-    const share = "https://t.me/share/url?url=" + encodeURIComponent("https://atoq.ru") + "&text=" + encodeURIComponent(state.lastResult.slice(0, 200));
+    const share =
+      "https://t.me/share/url?url=" +
+      encodeURIComponent("https://t.me/AIStudio360Ultimate_bot") +
+      "&text=" +
+      encodeURIComponent(state.lastResult.slice(0, 200));
     if (tg && tg.openTelegramLink) tg.openTelegramLink(share);
     else window.open(share, "_blank");
+  };
+  document.getElementById("fileInput").onchange = async () => {
+    const file = document.getElementById("fileInput").files[0];
+    if (!file) return;
+    if (!state.session) {
+      document.getElementById("hint").textContent = "Файл можно приложить после входа через Telegram.";
+      return;
+    }
+    if (file.size === 0 || file.size > 20 * 1024 * 1024) {
+      document.getElementById("hint").textContent = "Файл не принят. Нужен размер до 20 МБ.";
+      return;
+    }
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    bytes.forEach((value) => {
+      binary += String.fromCharCode(value);
+    });
+    const kind = file.type.startsWith("image/")
+      ? "photo"
+      : file.type.startsWith("audio/")
+        ? "audio"
+        : file.type.startsWith("video/")
+          ? "video"
+          : "document";
+    const uploaded = await api("/miniapp/upload", {
+      method: "POST",
+      body: JSON.stringify({ name: file.name, kind, base64: btoa(binary) }),
+    });
+    if (!uploaded.ok) {
+      document.getElementById("hint").textContent = "Файл не принят. Нужен размер до 20 МБ.";
+      return;
+    }
+    state.attachments = [uploaded.file.id];
+    state.hasPhoto = kind === "photo";
+    state.hasDocument = kind === "document";
+    document.getElementById("hint").textContent = "Файл сохранён локально. Теперь можно показать смету.";
   };
   document.getElementById("micBtn").onclick = async () => {
     haptic();

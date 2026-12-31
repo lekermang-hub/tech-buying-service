@@ -63,6 +63,12 @@ export async function findBinding({ bindingsFile, telegramUserId }) {
   return row ? { ok: true, binding: row } : { ok: false, code: "not_linked" };
 }
 
+export async function findBindingByAccount({ bindingsFile, accountId }) {
+  const rows = await readLedger(bindingsFile);
+  const row = rows.find((item) => item.accountId === accountId && !item.revoked);
+  return row ? { ok: true, binding: row } : { ok: false, code: "not_linked" };
+}
+
 export async function unlinkTelegram({ bindingsFile, sessionsFile, telegramUserId, actorAccountId, actorRole }) {
   const rows = await readLedger(bindingsFile);
   const row = rows.find((item) => item.telegramUserId === telegramUserId && !item.revoked);
