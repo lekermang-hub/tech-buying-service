@@ -20,6 +20,12 @@ test("массовый список и CSV дают отдельные черн�
   assert.equal(rows[0].city, "Калуга");
 });
 
+test("оптовая партия и количество читаются из фразы", () => {
+  const item = parseListingLine("Продам iPhone 13 128 хорошее 10 шт 35000 опт");
+  assert.equal(item.qty, 10);
+  assert.equal(item.wholesale, true);
+});
+
 test("команда снижения цен требует подтверждения", () => {
   const cmd = parseNaturalCommand("Снизь цены на все Samsung на 1000 рублей");
   assert.equal(cmd.intent, "reprice");

@@ -296,6 +296,7 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
       qty: draft.qty || 1,
       intent: draft.intent || "sell",
       urgent: Boolean(draft.urgent),
+      wholesale: Boolean(draft.wholesale) || Number(draft.qty || 1) > 1,
       inStock: draft.inStock !== false,
       region: draft.region || "",
       delivery: draft.delivery || user.delivery || "",
@@ -306,7 +307,6 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
       reservedBy: null,
       reservedUntil: null,
       priorityUntil: priorityBuyout ? addMs(null, state.settings.buyoutSeconds * 1000) : null,
-      wholesale: tariffOf(state, user).code !== "FREE",
       createdAt: nowIso(now),
       updatedAt: nowIso(now),
       views: 0,
@@ -420,6 +420,10 @@ export function reserveListing(state, user, listingId, now = Date.now()) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Лот не найден.");
   if (listing.ownerId === user.id) return fail("own", "Нельзя бронировать свой товар.");
+  if (user.accountType !== "seller" && user.role !== "private" && user.role !== "customer") {
+    const tariff = tariffOf(state, user, now);
+    if (tariff.code === "FREE" && !tariff.trial) return fail("pro_expired", "Подписка закончилась. Активные сделки сохранены, новая бронь доступна после продления.");
+  }
   if (listing.status === "priority") return fail("priority", "Лот ещё на приоритетном рассмотрении Скупка24.");
   if (listing.status === "reserved" && listing.reservedBy !== user.id) return fail("taken", "Товар уже забронирован.");
   listing.status = "reserved";
@@ -480,14 +484,17 @@ export function createInvoice(state, user, tariffCode = "PRO", now = Date.now())
   if (user.accountType === "seller") return fail("seller_free", "Обычному продавцу подписка не нужна.");
   const open = Object.values(state.invoices).find((item) => item.userId === user.id && ["pending", "receipt_uploaded", "need_info"].includes(item.status));
   if (open) return { ok: true, invoice: open, bank: state.settings.bank, reused: true, warning: "Открытый счёт уже есть. Повторно платить не нужно." };
-  const discountRub = Math.min(user.bonusRub || 0, state.settings.maxReferralDiscountRub || 500, Math.max(0, tariff.priceRub - 1));
+  const promo = state.settings.promo;
+  const promoLive = promo?.active && promo.priceRub && (!promo.until || Date.parse(promo.until) > now);
+  const basePrice = promoLive ? Number(promo.priceRub) : tariff.priceRub;
+  const discountRub = Math.min(user.bonusRub || 0, state.settings.maxReferralDiscountRub || 500, Math.max(0, basePrice - 1));
   state.seq.invoice += 1;
   const invoice = {
     id: makeId("inv"),
     number: `MP-${state.seq.invoice}`,
     userId: user.id,
     tariff: tariff.code,
-    amountRub: tariff.priceRub - discountRub,
+    amountRub: basePrice - discountRub,
     discountRub,
     purpose: `MARKET PRO ${tariff.code} ${`MP-${state.seq.invoice}`}`,
     status: "pending",
@@ -664,6 +671,10 @@ export function ownerDashboard(state, now = Date.now()) {
     paymentsPending: invoices.filter((i) => i.status === "receipt_uploaded" || i.status === "pending"),
     revenueSubscriptions: paid.reduce((sum, i) => sum + i.amountRub, 0),
     expensesRub: state.expensesRub || 0,
+    expenses: (state.expenses || []).slice(0, 20),
+    marketingLeads: Object.values(state.marketingLeads || {}).slice(0, 50),
+    knowledge: state.knowledge || [],
+    daily: null,
     referralDiscounts: paid.reduce((sum, i) => sum + (i.discountRub || 0), 0),
     renewals: paid.filter((i) => Object.values(state.invoices).some((other) => other.userId === i.userId && other.status === "paid" && other.id !== i.id)).length,
     deals: Object.keys(state.deals).length,
@@ -693,6 +704,7 @@ export function ownerDashboard(state, now = Date.now()) {
 export function updateSettings(state, patch) {
   const next = { ...state.settings, ...patch };
   if (patch.tariffs) next.tariffs = { ...state.settings.tariffs, ...patch.tariffs };
+  if (patch.promo) next.promo = { ...state.settings.promo, ...patch.promo };
   if (patch.bank) next.bank = { ...state.settings.bank, ...patch.bank };
   if (patch.autoBuyEnabled) next.autoBuyEnabled = false;
   state.settings = next;

@@ -19,6 +19,24 @@ function login() {
   };
 }
 
+async function deskHtml() {
+  const desk = await api("/api/staff/desk");
+  if (!desk.ok) return "";
+  return `<div class="card"><h3>Рабочий стол · ${desk.role}</h3>
+    <p>Платежи на проверке: ${(desk.payments || []).length}</p>
+    ${(desk.payments || []).map((p) => `<p>${p.number} · ${p.amountRub} ₽ · ${p.status}</p>`).join("")}
+    ${(desk.complaints || []).map((c) => `<p>Жалоба: ${c.reason}</p>`).join("")}
+    ${(desk.appeals || []).map((a) => `<p>Апелляция: ${a.text}</p>`).join("")}
+    ${(desk.quality || []).map((q) => `<p>Качество: ${q.code}</p>`).join("")}
+    ${desk.role === "moderator" || desk.role === "admin" ? `<label class="field">ID пользователя<input id="modUser" placeholder="usr_..."/></label>
+      <div class="row">
+        <button class="btn ghost" data-mod="warn">Предупредить</button>
+        <button class="btn ghost" data-mod="limit">Ограничить</button>
+        ${desk.role === "admin" ? `<button class="btn" data-mod="confirm_ban">Постоянный бан</button>` : ""}
+      </div>` : "<p class='muted'>Оператор видит платежи и качество, модерацию не выполняет.</p>"}
+  </div>`;
+}
+
 async function render() {
   const session = JSON.parse(localStorage.getItem(key) || "null");
   if (!session?.person || !session.session) return login();
@@ -35,6 +53,7 @@ async function render() {
       <label class="field">Помощник<select id="asWho">${asOpts}</select></label>
       <button class="btn" id="giveTask">Поставить задачу</button></div>` : ""}
     <div class="grid">${(board.tasks || []).map((t) => `<article class="card task ${t.priority} ${t.status === "done" ? "done" : ""}"><b>${t.title}</b><p class="muted">${t.details || "Без описания"}</p><span class="pill">${t.status}</span><div class="row"><button class="btn ghost" data-task="${t.id}" data-st="in_progress">В работу</button><button class="btn ok" data-task="${t.id}" data-st="done">Готово</button></div></article>`).join("") || "<p class='muted'>Задач нет</p>"}</div>
+    ${session.kind === "employee" ? await deskHtml() : ""}
     <p><button class="btn ghost" id="out">Выйти</button></p>`;
 }
 
@@ -43,6 +62,11 @@ box.onclick = async (e) => {
   if (t.id === "out") {
     localStorage.removeItem(key);
     return login();
+  }
+  if (t.dataset.mod) {
+    const result = await api("/api/staff/moderate", { method: "POST", body: JSON.stringify({ userId: document.getElementById("modUser").value, action: t.dataset.mod, reason: "решение сотрудника" }) });
+    alert(result.ok ? "Действие записано в журнал." : result.message);
+    return render();
   }
   if (t.id === "giveTask") {
     const result = await api("/api/staff/task-create", { method: "POST", body: JSON.stringify({ title: document.getElementById("asTask").value, assigneeId: document.getElementById("asWho").value, priority: "normal" }) });

@@ -97,6 +97,13 @@ export function staffLogin(state, code) {
   return { ok: true, kind, person: publicPerson(person, kind), session };
 }
 
+export function staffCan(person, action) {
+  const role = person?.staffRole || "operator";
+  if (role === "admin") return true;
+  if (role === "moderator") return ["moderate", "complaints", "appeals", "tasks"].includes(action);
+  return ["payments_view", "quality", "tasks"].includes(action);
+}
+
 export function staffFromSession(state, token) {
   const bag = team(state);
   const session = bag.sessions[String(token || "")];
@@ -143,5 +150,5 @@ export function teamOverview(state) {
 }
 
 function publicPerson(person, kind) {
-  return { id: person.id, name: person.name, kind, role: person.role || person.skill, employeeId: person.employeeId || person.id };
+  return { id: person.id, name: person.name, kind, role: person.role || person.skill, staffRole: person.staffRole || (kind === "assistant" ? "assistant" : "operator"), employeeId: person.employeeId || person.id };
 }

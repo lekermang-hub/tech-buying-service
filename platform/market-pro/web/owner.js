@@ -89,9 +89,52 @@ async function render() {
     </div>
     <div class="card"><h3>Цена и сроки</h3>
       <p>PRO ${data.settings?.tariffs?.PRO?.priceRub || 500} ₽ · ${data.settings?.proDays || 30} дней · пробный ${data.settings?.trialDays || 7} дней</p>
-      <p class="muted">Автосверка банка выключена до официального согласования API.</p>
+      <label class="field">Цена PRO<input id="proPrice" value="${data.settings?.tariffs?.PRO?.priceRub || 500}"/></label>
+      <label class="field">Дней PRO<input id="proDays" value="${data.settings?.proDays || 30}"/></label>
+      <label class="field">Пробный период<input id="trialDays" value="${data.settings?.trialDays || 7}"/></label>
+      <label class="field">Цена BUSINESS<input id="bizPrice" value="${data.settings?.tariffs?.BUSINESS?.priceRub || 1490}"/></label>
+      <label class="field">Акция, ₽<input id="promoPrice" value="${data.settings?.promo?.priceRub || ""}"/></label>
+      <button class="btn" id="saveSettings">Сохранить тариф</button>
+      <p class="muted">Автосверка банка выключена до официального согласования API. Автосписаний нет.</p>
       <button class="btn ghost" id="bankBtn">Проверить статус сверки</button>
       <p id="bankStatus" class="muted"></p>
+    </div>
+    <div class="card"><h3>Расходы</h3>
+      <label class="field">Сумма<input id="expAmount" placeholder="0"/></label>
+      <label class="field">Заметка<input id="expNote" placeholder="Реклама"/></label>
+      <button class="btn" id="addExp">Записать расход</button>
+      ${(data.expenses || []).map((e) => `<p>${e.amountRub} ₽ · ${e.note}</p>`).join("") || "<p class='muted'>Расходов нет</p>"}
+    </div>
+    <div class="card"><h3>Ежедневный отчёт</h3>
+      <p>Выручка ${data.daily?.revenueSubscriptions || 0} ₽ · расход ${data.daily?.expensesRub || 0} ₽ · платежи на проверке ${data.daily?.pendingPayments || 0} · споры ${data.daily?.disputes || 0}</p>
+    </div>
+    <div class="card"><h3>Привлечение партнёров</h3>
+      <p class="muted">Карточки ведутся локально. Рассылка не уходит без согласия и отдельной команды.</p>
+      <label class="field">Название<input id="leadName" placeholder="Скупка Тула"/></label>
+      <label class="field">Город<input id="leadCity" placeholder="Тула"/></label>
+      <button class="btn" id="addLead">Добавить найденного партнёра</button>
+      ${(data.marketingLeads || []).map((l) => `<p>${l.name} · ${l.city} · ${l.status} · согласие: ${l.consent ? "да" : "нет"}
+        <button class="btn ghost" data-consent="${l.id}">Согласие получено</button>
+        <button class="btn ghost" data-invite="${l.id}">Отметить приглашение</button></p>`).join("") || "<p class='muted'>Список пуст</p>"}
+    </div>
+    <div class="card"><h3>База знаний</h3>
+      <label class="field">Вопрос<input id="kbQ" placeholder="Как оплатить PRO?"/></label>
+      <label class="field">Ответ<input id="kbA" placeholder="Счёт, перевод, проверка владельцем"/></label>
+      <button class="btn" id="saveKb">Сохранить ответ</button>
+      ${(data.knowledge || []).map((k) => `<p><b>${k.q}</b> — ${k.a}</p>`).join("")}
+    </div>
+    <div class="card"><h3>Модерация</h3>
+      <label class="field">ID пользователя<input id="modUser" placeholder="usr_..."/></label>
+      <div class="row">
+        <button class="btn ghost" data-mod="warn">Предупредить</button>
+        <button class="btn ghost" data-mod="limit">Ограничить</button>
+        <button class="btn ghost" data-mod="ban_temp">Временно</button>
+        <button class="btn" data-mod="confirm_ban">Постоянно</button>
+      </div>
+    </div>
+    <div class="card"><h3>Резервная копия</h3>
+      <button class="btn ghost" id="backupBtn">Проверить локальную копию</button>
+      <p id="backupStatus" class="muted"></p>
     </div>
     <div class="card"><h3>Журнал действий</h3>
       ${(data.audit || []).map((a) => `<p>${a.at} · ${a.action}</p>`).join("") || "<p class='muted'>Пусто</p>"}
@@ -106,6 +149,37 @@ box.onclick = async (e) => {
   if (t.dataset.rej) await api("/api/owner/invoice", { method: "POST", body: JSON.stringify({ invoiceId: t.dataset.rej, action: "reject" }) });
   if (t.dataset.done) await api("/api/owner/task", { method: "POST", body: JSON.stringify({ taskId: t.dataset.done, status: "done" }) });
   if (t.id === "addEmp") await api("/api/owner/employee", { method: "POST", body: JSON.stringify({ name: document.getElementById("empName").value, role: document.getElementById("empRole").value, staffRole: document.getElementById("empStaffRole").value }) });
+  if (t.id === "saveSettings") {
+    await api("/api/owner/settings", { method: "POST", body: JSON.stringify({
+      proDays: Number(document.getElementById("proDays").value),
+      trialDays: Number(document.getElementById("trialDays").value),
+      tariffs: {
+        PRO: { code: "PRO", title: "PRO", priceRub: Number(document.getElementById("proPrice").value), listings: 200, bulk: true, ai: true, showcase: true },
+        BUSINESS: { code: "BUSINESS", title: "BUSINESS", priceRub: Number(document.getElementById("bizPrice").value), listings: 2000, bulk: true, ai: true, showcase: true },
+      },
+      promo: { active: Boolean(document.getElementById("promoPrice").value), priceRub: Number(document.getElementById("promoPrice").value || 0), title: "Акция" },
+    }) });
+  }
+  if (t.id === "addExp") await api("/api/owner/expense", { method: "POST", body: JSON.stringify({ amountRub: document.getElementById("expAmount").value, note: document.getElementById("expNote").value }) });
+  if (t.id === "addLead") await api("/api/owner/lead", { method: "POST", body: JSON.stringify({ name: document.getElementById("leadName").value, city: document.getElementById("leadCity").value }) });
+  if (t.dataset.consent) await api("/api/owner/lead", { method: "POST", body: JSON.stringify({ leadId: t.dataset.consent, consent: true, status: "agreed" }) });
+  if (t.dataset.invite) {
+    const invited = await api("/api/owner/lead", { method: "POST", body: JSON.stringify({ leadId: t.dataset.invite, status: "invited" }) });
+    if (!invited.ok) alert(invited.message);
+  }
+  if (t.id === "saveKb") {
+    const current = (await api("/api/owner/dashboard")).knowledge || [];
+    await api("/api/owner/knowledge", { method: "POST", body: JSON.stringify({ items: [...current, { q: document.getElementById("kbQ").value, a: document.getElementById("kbA").value }] }) });
+  }
+  if (t.dataset.mod) {
+    const result = await api("/api/owner/moderate", { method: "POST", body: JSON.stringify({ userId: document.getElementById("modUser").value, action: t.dataset.mod, reason: "решение владельца" }) });
+    if (!result.ok) alert(result.message);
+  }
+  if (t.id === "backupBtn") {
+    const backup = await api("/api/owner/backup");
+    document.getElementById("backupStatus").textContent = backup.ok ? `${backup.note} Размер: ${backup.bytes} байт.` : backup.message;
+    return;
+  }
   if (t.id === "bankBtn") {
     const bank = await api("/api/owner/bank");
     document.getElementById("bankStatus").textContent = bank.reason || "";
@@ -116,7 +190,7 @@ box.onclick = async (e) => {
     const [assigneeType, assigneeId] = document.getElementById("taskWho").value.split(":");
     await api("/api/owner/task", { method: "POST", body: JSON.stringify({ title: document.getElementById("taskTitle").value, assigneeId, assigneeType, priority: document.getElementById("taskPri").value }) });
   }
-  if (t.dataset.buy || t.dataset.skip || t.dataset.pay || t.dataset.rej || t.dataset.done || t.id === "addEmp" || t.id === "addAs" || t.id === "addTask") render();
+  if (t.dataset.buy || t.dataset.skip || t.dataset.pay || t.dataset.rej || t.dataset.done || t.dataset.consent || t.dataset.invite || t.dataset.mod || t.id === "addEmp" || t.id === "addAs" || t.id === "addTask" || t.id === "saveSettings" || t.id === "addExp" || t.id === "addLead" || t.id === "saveKb") render();
 };
 
 render();

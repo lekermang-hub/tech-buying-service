@@ -21,6 +21,8 @@ export const DEFAULT_SETTINGS = {
   autoBuyEnabled: false,
   autoBuyLimitRub: 0,
   listingStaleDays: 7,
+  promo: { active: false, priceRub: 500, until: null, title: "" },
+  aiCostLimitRub: 0,
   freeListingLimit: 8,
   tariffs: {
     FREE: { code: "FREE", title: "FREE", priceRub: 0, listings: 8, bulk: false, ai: false, showcase: true },
@@ -81,6 +83,12 @@ export function emptyState() {
     quality: [],
     rate: {},
     expensesRub: 0,
+    expenses: [],
+    favorites: {},
+    priceWatches: {},
+    auctions: {},
+    exchanges: {},
+    marketingLeads: {},
     seq: { invoice: 1000, deal: 1000, listing: 1000 },
   };
 }
@@ -115,6 +123,12 @@ export async function loadState(dataDir) {
       referralClicks: parsed.referralClicks || [],
       quality: parsed.quality || [],
       rate: parsed.rate || {},
+      expenses: parsed.expenses || [],
+      favorites: parsed.favorites || {},
+      priceWatches: parsed.priceWatches || {},
+      auctions: parsed.auctions || {},
+      exchanges: parsed.exchanges || {},
+      marketingLeads: parsed.marketingLeads || {},
     };
   } catch (error) {
     if (error && error.code === "ENOENT") {

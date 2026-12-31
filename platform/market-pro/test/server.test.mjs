@@ -62,3 +62,35 @@ test("сервер регистрирует продавца, публикует
     server.close();
   }
 });
+
+test("сервер отдаёт избранное, аукцион, расход и закрывает модерацию оператору", async () => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "market-pro-trade-"));
+  const server = createMarketServer({ dataDir, ownerToken: "owner-test", publicBaseUrl: "" });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const json = (pathName, options = {}) => fetch(`${base}${pathName}`, { headers: { "content-type": "application/json", ...(options.headers || {}) }, ...options }).then((r) => r.json());
+  try {
+    const seller = await json("/api/register", { method: "POST", body: JSON.stringify({ accountType: "seller", name: "Иван", city: "Калуга" }) });
+    const buyer = await json("/api/register", { method: "POST", body: JSON.stringify({ name: "Скупка", role: "buyer_shop", city: "Калуга" }) });
+    const draft = await json("/api/draft", { method: "POST", headers: { authorization: `Bearer ${seller.sessionId}` }, body: JSON.stringify({ text: "Продам iPhone 13 128 хорошее 35000", condition: "хорошее" }) });
+    const published = await json("/api/publish", { method: "POST", headers: { authorization: `Bearer ${seller.sessionId}` }, body: JSON.stringify({ draftIds: draft.drafts.map((d) => d.id), priorityBuyout: false }) });
+    const listingId = published.listings[0].id;
+    const fav = await json("/api/favorite", { method: "POST", headers: { authorization: `Bearer ${buyer.sessionId}` }, body: JSON.stringify({ listingId }) });
+    assert.equal(fav.ok, true);
+    const auction = await json("/api/auction", { method: "POST", headers: { authorization: `Bearer ${seller.sessionId}` }, body: JSON.stringify({ listingId, hours: 2 }) });
+    assert.equal(auction.ok, true);
+    const expense = await json("/api/owner/expense", { method: "POST", headers: { authorization: "Bearer owner-test" }, body: JSON.stringify({ amountRub: 900, note: "проверка" }) });
+    assert.equal(expense.ok, true);
+    const dash = await json("/api/owner/dashboard", { headers: { authorization: "Bearer owner-test" } });
+    assert.equal(dash.expensesRub, 900);
+    const employee = await json("/api/owner/employee", { method: "POST", headers: { authorization: "Bearer owner-test" }, body: JSON.stringify({ name: "Оператор", staffRole: "operator" }) });
+    const login = await json("/api/staff/login", { method: "POST", body: JSON.stringify({ code: employee.employee.accessCode }) });
+    const denied = await json("/api/staff/moderate", { method: "POST", headers: { authorization: `Bearer ${login.session}` }, body: JSON.stringify({ userId: seller.user.id, action: "warn", reason: "тест" }) });
+    assert.equal(denied.ok, false);
+    const health = await json("/health");
+    assert.equal(health.published, false);
+  } finally {
+    server.close();
+  }
+});

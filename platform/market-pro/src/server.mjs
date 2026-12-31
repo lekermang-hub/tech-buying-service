@@ -70,9 +70,35 @@ import {
   trackReferralClick,
   visibleListing,
 } from "./exchange.mjs";
+import {
+  addExpense,
+  addMarketingLead,
+  answerExchange,
+  backupState,
+  bidAuction,
+  closeAuction,
+  createAuction,
+  dailyReport,
+  listAuctions,
+  listExchanges,
+  listFavorites,
+  offerExchange,
+  promoteListing,
+  reactCommunity,
+  saveKnowledge,
+  similarListings,
+  suggestDescription,
+  tickPriceDrops,
+  toggleFavorite,
+  tradePartners,
+  updateMarketingLead,
+  urgentBuyouts,
+  watchPriceDrop,
+  wholesaleListings,
+} from "./trade.mjs";
 import { loadState, saveState } from "./store.mjs";
 import { parseXlsx } from "./xlsx.mjs";
-import { createAssistant, createEmployee, createTask, staffBoard, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
+import { createAssistant, createEmployee, createTask, staffBoard, staffCan, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -83,9 +109,11 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
       const state = await loadState(dataDir);
       expirePriority(state);
       tickReminders(state);
+      tickPriceDrops(state);
       const result = await fn(state);
       expirePriority(state);
       tickReminders(state);
+      tickPriceDrops(state);
       for (const listing of Object.values(state.listings)) {
         if (listing.status === "exchange" && !listing.wantMatched) {
           matchWantsForListing(state, listing);
@@ -361,6 +389,77 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         const result = await withState((state) => fileAppeal(state, sessionUser(state, bearer(req)), body.text));
         return send(res, result.ok ? 200 : 400, result);
       }
+      if (req.method === "POST" && url.pathname === "/api/favorite") {
+        const body = await readBody(req);
+        const result = await withState((state) => toggleFavorite(state, sessionUser(state, bearer(req)), body.listingId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/favorites") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? listFavorites(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/watch-price") {
+        const body = await readBody(req);
+        const result = await withState((state) => watchPriceDrop(state, sessionUser(state, bearer(req)), body.listingId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/describe") {
+        const result = await withState((state) => suggestDescription(state.listings[url.searchParams.get("listingId")]));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/similar") {
+        const result = await withState((state) => similarListings(state, url.searchParams.get("listingId"), sessionUser(state, bearer(req))));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/auctions") {
+        const result = await withState((state) => listAuctions(state));
+        return send(res, 200, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/auction") {
+        const body = await readBody(req);
+        const result = await withState((state) => (body.auctionId ? (body.close ? closeAuction(state, sessionUser(state, bearer(req)), body.auctionId) : bidAuction(state, sessionUser(state, bearer(req)), body.auctionId, body.price)) : createAuction(state, sessionUser(state, bearer(req)), body)));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/exchanges") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? listExchanges(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/exchange-offer") {
+        const body = await readBody(req);
+        const result = await withState((state) => (body.exchangeId ? answerExchange(state, sessionUser(state, bearer(req)), body.exchangeId, body.accept) : offerExchange(state, sessionUser(state, bearer(req)), body)));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/partners") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? tradePartners(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/promote") {
+        const body = await readBody(req);
+        const result = await withState((state) => promoteListing(state, sessionUser(state, bearer(req)), body.listingId, body.kind));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/wholesale") {
+        const result = await withState((state) => wholesaleListings(state, sessionUser(state, bearer(req))));
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/urgent") {
+        const result = await withState((state) => urgentBuyouts(state, sessionUser(state, bearer(req))));
+        return send(res, 200, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/react") {
+        const body = await readBody(req);
+        const result = await withState((state) => reactCommunity(state, sessionUser(state, bearer(req)), body.messageId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
       if (req.method === "GET" && url.pathname === "/api/mine") {
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
@@ -396,6 +495,35 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         });
         return send(res, result.ok ? 200 : result.code === "staff_auth" ? 401 : 400, result);
       }
+      if (req.method === "GET" && url.pathname === "/api/staff/desk") {
+        const result = await withState((state) => {
+          const auth = staffFromSession(state, bearer(req));
+          if (!auth.ok) return auth;
+          const role = auth.person.staffRole || "operator";
+          return {
+            ok: true,
+            role,
+            payments: staffCan(auth.person, "payments_view") || role === "admin" ? Object.values(state.invoices).filter((item) => item.status === "receipt_uploaded" || item.status === "pending") : [],
+            complaints: staffCan(auth.person, "complaints") || role === "admin" ? (state.complaints || []).slice(0, 30) : [],
+            appeals: staffCan(auth.person, "appeals") || role === "admin" ? (state.appeals || []).slice(0, 30) : [],
+            quality: staffCan(auth.person, "quality") || role === "admin" ? (state.quality || []).slice(0, 30) : [],
+          };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/staff/moderate") {
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const auth = staffFromSession(state, bearer(req));
+          if (!auth.ok) return auth;
+          if (!staffCan(auth.person, "moderate")) return { ok: false, code: "forbidden", message: "Недостаточно прав." };
+          if (body.action === "confirm_ban" && (auth.person.staffRole || "operator") !== "admin") {
+            return { ok: false, code: "forbidden", message: "Постоянную блокировку подтверждает администратор или владелец." };
+          }
+          return moderateUser(state, body.userId, body.action, body.reason);
+        });
+        return send(res, result.ok ? 200 : result.code === "staff_auth" ? 401 : 400, result);
+      }
       if (req.method === "POST" && url.pathname === "/api/staff/task-create") {
         const body = await readBody(req);
         const result = await withState((state) => {
@@ -413,7 +541,7 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
       if (url.pathname.startsWith("/api/owner/")) {
         if (!ownerToken || bearer(req) !== ownerToken) return send(res, 401, { ok: false, code: "owner_auth" });
         if (req.method === "GET" && url.pathname === "/api/owner/dashboard") {
-          const result = await withState((state) => ({ ok: true, ...ownerDashboard(state) }));
+          const result = await withState((state) => ({ ok: true, ...ownerDashboard(state), daily: dailyReport(state) }));
           return send(res, 200, result);
         }
         if (req.method === "POST" && url.pathname === "/api/owner/buyout") {
@@ -461,6 +589,25 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
           const body = await readBody(req);
           const result = await withState((state) => moderateUser(state, body.userId, body.action, body.reason));
           return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/expense") {
+          const body = await readBody(req);
+          const result = await withState((state) => addExpense(state, body.amountRub, body.note));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/knowledge") {
+          const body = await readBody(req);
+          const result = await withState((state) => saveKnowledge(state, body.items));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/lead") {
+          const body = await readBody(req);
+          const result = await withState((state) => (body.leadId ? updateMarketingLead(state, body.leadId, body) : addMarketingLead(state, body)));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "GET" && url.pathname === "/api/owner/backup") {
+          const result = await withState((state) => backupState(state));
+          return send(res, 200, result);
         }
       }
       return send(res, 404, { ok: false, code: "not_found" });

@@ -102,6 +102,8 @@ export function parseListingLine(raw, defaults = {}) {
     defects: "",
     kit: "",
     urgent: /срочн/i.test(text),
+    qty: Number((text.match(/(\d{1,4})\s*(шт|штук)/i) || [])[1] || 1),
+    wholesale: /опт|парти/i.test(text) || Number((text.match(/(\d{1,4})\s*(шт|штук)/i) || [])[1] || 1) > 1,
     intent: /куплю|ищу/i.test(text) ? "buy" : "sell",
     invented: false,
     missing: [...new Set(missing.filter((field) => (field === "model" ? !model.known : field === "price" ? !price : false)))],
@@ -164,7 +166,8 @@ export function parseCsv(text) {
       price,
       city: get("город", "city") || parsed.city,
       condition: get("состояние", "condition") || "",
-      qty: Number(get("кол-во", "qty", "количество")) || 1,
+      qty: Number(get("кол-во", "qty", "количество")) || parsed.qty || 1,
+      wholesale: Boolean(parsed.wholesale) || Number(get("кол-во", "qty", "количество") || parsed.qty || 1) > 1,
       missing: [!(get("название", "title", "модель", "model") || parsed.model) ? "model" : null, !price ? "price" : null].filter(Boolean),
     };
   });
