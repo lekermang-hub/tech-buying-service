@@ -1,16 +1,63 @@
 const cache = new Map();
 
+const CATEGORY_FALLBACK = {
+  "iphone-11-14": "/assets/cat-apple-vivid.jpg",
+  "iphone-15": "/assets/cat-apple-vivid.jpg",
+  "iphone-16": "/assets/cat-apple-vivid.jpg",
+  "iphone-17": "/assets/cat-apple-vivid.jpg",
+  "iphone-18": "/assets/cat-apple-vivid.jpg",
+  "iphone-duo": "/assets/cat-apple-vivid.jpg",
+  ipad: "/assets/cat-ipad-vivid.jpg",
+  "android-tablets": "/assets/cat-tablets.jpg",
+  macbook: "/assets/cat-mac-vivid.jpg",
+  "mac-mini": "/assets/cat-macmini-vivid.jpg",
+  imac: "/assets/cat-mac-vivid.jpg",
+  "mac-studio": "/assets/cat-mac-vivid.jpg",
+  "apple-watch": "/assets/cat-watch-vivid.jpg",
+  smartwatches: "/assets/cat-watch-vivid.jpg",
+  garmin: "/assets/cat-watch-vivid.jpg",
+  airpods: "/assets/cat-airpods-vivid.jpg",
+  headphones: "/assets/cat-headphones-vivid.jpg",
+  "apple-pencil": "/assets/cat-pencil-vivid.jpg",
+  airtag: "/assets/cat-airtag-vivid.jpg",
+  "apple-accessories": "/assets/cat-accessories-vivid.jpg",
+  "samsung-s": "/assets/cat-android-vivid.jpg",
+  "samsung-z": "/assets/cat-fold-vivid.jpg",
+  "samsung-a": "/assets/cat-android-vivid.jpg",
+  "samsung-m": "/assets/cat-android-vivid.jpg",
+  xiaomi: "/assets/cat-android-vivid.jpg",
+  redmi: "/assets/cat-android-vivid.jpg",
+  poco: "/assets/cat-android-vivid.jpg",
+  honor: "/assets/cat-android-vivid.jpg",
+  huawei: "/assets/cat-android-vivid.jpg",
+  pixel: "/assets/cat-android-vivid.jpg",
+  nothing: "/assets/cat-android-vivid.jpg",
+  oneplus: "/assets/cat-android-vivid.jpg",
+  realme: "/assets/cat-android-vivid.jpg",
+  zte: "/assets/cat-android-vivid.jpg",
+  nubia: "/assets/cat-android-vivid.jpg",
+  redmagic: "/assets/cat-android-vivid.jpg",
+  dyson: "/assets/cat-dyson-vivid.jpg",
+  playstation: "/assets/cat-consoles-vivid.jpg",
+  xbox: "/assets/cat-consoles-vivid.jpg",
+  nintendo: "/assets/cat-consoles-vivid.jpg",
+  "steam-deck": "/assets/cat-consoles-vivid.jpg",
+  jbl: "/assets/cat-speaker-vivid.jpg",
+  marshall: "/assets/cat-speaker-vivid.jpg",
+  "yandex-stations": "/assets/cat-speaker-vivid.jpg",
+  "action-cameras": "/assets/cat-camera-vivid.jpg",
+  dji: "/assets/cat-camera-vivid.jpg",
+  lego: "/assets/cat-lego-vivid.jpg",
+  other: "/assets/cat-other-vivid.jpg",
+};
+
 function fallbackFor(item) {
-  const cat = String(item?.category || "");
-  if (cat.startsWith("iphone") || cat.startsWith("apple") || ["ipad", "macbook", "imac", "mac-mini", "mac-studio", "airpods", "airtag"].includes(cat)) {
-    return "/assets/cat-apple-vivid.jpg";
-  }
-  if (["samsung-s", "samsung-z", "samsung-a", "samsung-m", "xiaomi", "redmi", "poco", "honor", "huawei", "pixel", "nothing", "oneplus", "realme"].includes(cat)) {
-    return "/assets/cat-android-vivid.jpg";
-  }
-  if (["playstation", "xbox", "nintendo", "steam-deck"].includes(cat)) return "/assets/cat-consoles-vivid.jpg";
-  if (["macbook", "imac"].includes(cat)) return "/assets/cat-pc-vivid.jpg";
-  return "/assets/cat-electronics-vivid.jpg";
+  return CATEGORY_FALLBACK[String(item?.category || "")] || "/assets/cat-other-vivid.jpg";
+}
+
+export function categoryCoverPath(category, productId = "") {
+  if (productId) return `/retail-photo/${productId}`;
+  return fallbackFor({ category });
 }
 
 export function publicPhotoPath(item) {

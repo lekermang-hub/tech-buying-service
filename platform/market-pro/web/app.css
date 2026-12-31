@@ -39,6 +39,10 @@ html[data-theme="dark"] .room {
   color: var(--text);
   border-color: var(--line);
 }
+html[data-theme="dark"] .cat {
+  background: var(--card);
+  color: var(--text);
+}
 * { box-sizing: border-box; }
 html, body {
   margin: 0;
@@ -235,6 +239,7 @@ html[data-theme="dark"] .notice {
 .cat {
   border: 0;
   background: #fff7f2;
+  color: #1b1430;
   border-radius: 16px;
   padding: 0 0 10px;
   text-align: left;
@@ -321,7 +326,7 @@ a.menu-card { text-decoration: none; color: inherit; }
 .retail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .retail-card { display: grid; gap: 4px; text-align: left; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); padding: 8px; }
 .retail-card img { width: 100%; height: 110px; object-fit: cover; border-radius: 12px; }
-.retail-card span, .retail-card i { color: var(--muted); font-size: 12px; }
+.retail-card span, .retail-card i, .retail-card em { color: var(--muted); font-size: 12px; font-style: normal; }
 .retail-variants { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
 @media (min-width: 860px) {

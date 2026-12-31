@@ -2,6 +2,7 @@ import { makeId, nowIso } from "./ids.mjs";
 import { applyPrice, defaultPriceSettings, repriceCatalog } from "./price-engine.mjs";
 import { productKey } from "./retail-parse.mjs";
 import { sendMaxMessage } from "./maxapi.mjs";
+import { categoryCoverPath, fallbackFor } from "./photo-match.mjs";
 
 export const RETAIL_CATEGORIES = [
   { id: "iphone-11-14", title: "iPhone 11/12/13/14", group: "Apple" },
@@ -210,8 +211,8 @@ export function publicRetailProduct(retail, item, now = Date.now()) {
     stock: item.kalugaQty > 0 ? "kaluga" : item.stock,
     stockLabel: STOCK_LABEL[item.kalugaQty > 0 ? "kaluga" : item.stock] || item.stock,
     city: "Калуга",
-    photos: item.photos?.length ? item.photos : item.photoSource ? [`/retail-photo/${item.id}`] : [],
-    photoNote: item.photoNote || "нейтральная заглушка",
+    photos: item.photos?.length ? item.photos : item.photoSource ? [`/retail-photo/${item.id}`] : [fallbackFor(item)],
+    photoNote: item.photoSource || item.photos?.length ? (item.photoNote || "фото из разрешённого каталога модели") : "нейтральная заглушка категории",
     updatedAt: item.updatedAt,
     stale: outdated,
     fulfillment: "Самовывоз или получение в Калуге после подтверждения наличия.",
@@ -236,10 +237,15 @@ export function listRetailCatalog(state, query = {}) {
   if (query.minPrice) items = items.filter((item) => item.retailPrice && item.retailPrice >= Number(query.minPrice));
   if (query.maxPrice) items = items.filter((item) => item.retailPrice && item.retailPrice <= Number(query.maxPrice));
   items.sort((a, b) => (STOCK_ORDER[a.stock] || 9) - (STOCK_ORDER[b.stock] || 9) || String(a.title).localeCompare(b.title, "ru"));
-  const categories = RETAIL_CATEGORIES.map((cat) => ({
-    ...cat,
-    count: Object.values(retail.products).filter((item) => item.category === cat.id && item.stock !== "unavailable" && item.stock !== "sold").length,
-  })).filter((cat) => cat.count > 0);
+  const categories = RETAIL_CATEGORIES.map((cat) => {
+    const inCat = Object.values(retail.products).filter((item) => item.category === cat.id && item.stock !== "unavailable" && item.stock !== "sold");
+    const pictured = inCat.find((item) => item.photoSource || item.photos?.length);
+    return {
+      ...cat,
+      count: inCat.length,
+      cover: categoryCoverPath(cat.id, pictured?.id || ""),
+    };
+  }).filter((cat) => cat.count > 0);
   return {
     ok: true,
     city: "Калуга",
