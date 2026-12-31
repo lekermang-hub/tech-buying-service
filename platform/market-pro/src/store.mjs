@@ -70,6 +70,7 @@ export function emptyState() {
     referrals: {},
     wants: {},
     notifications: [],
+    maxOutbox: [],
     complaints: [],
     knowledge: defaultKnowledge(),
     moderation: [],
@@ -152,6 +153,7 @@ function hydrateState(parsed) {
     settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
     knowledge: parsed.knowledge?.length ? parsed.knowledge : defaultKnowledge(),
     notifications: parsed.notifications || [],
+    maxOutbox: parsed.maxOutbox || [],
     complaints: parsed.complaints || [],
     staff: {
       employees: parsed.staff?.employees || {},

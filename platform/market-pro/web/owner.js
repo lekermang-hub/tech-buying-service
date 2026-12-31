@@ -27,6 +27,7 @@ async function render() {
   const growth = await api("/api/owner/development");
   const sync = await api("/api/owner/sync");
   const retail = await api("/api/owner/retail");
+  const maxNotes = await api("/api/owner/max-notices");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
@@ -92,6 +93,13 @@ async function render() {
       ${(data.interesting || data.priority || []).map((lot) => `<p>${lot.title} · ${lot.price} ₽
         <button class="btn" data-buy="${lot.id}">Покупаю</button>
         <button class="btn ghost" data-skip="${lot.id}">На биржу</button></p>`).join("") || "<p class='muted'>Нет интересных лотов</p>"}
+    </div>
+    <div class="card"><h3>Личные уведомления в MAX</h3>
+      <p>Владельцу: розничный заказ, чек, счёт, сделка, спор, жалоба, смена статуса заказа.</p>
+      <p>Участникам: бронь, предложение, чат, открытие телефона, оплата PRO, окончание подписки, статус розничного заказа, новый товар на полке, снижение цены.</p>
+      <p>В очереди: <b>${maxNotes.queued || 0}</b> · доставлено: <b>${maxNotes.sent || 0}</b> · ошибок: <b>${maxNotes.error || 0}</b></p>
+      ${(maxNotes.last || []).map((item) => `<p>${esc(item.createdAt)} · ${esc(item.type || "событие")} · ${esc(item.status)}<br><span class="muted">${esc(item.text)}${item.error ? ` · ${esc(item.error)}` : ""}</span></p>`).join("") || "<p class='muted'>Отправок ещё не было.</p>"}
+      <button class="btn" id="maxTest">Проверить доставку мне в MAX</button>
     </div>
     <div class="card"><h3>SUPER_OWNER</h3>
       <p>${data.settings?.superOwnerMaxUserId ? "Владелец закреплён. Повторно закреплять не нужно." : "Ещё не закреплён. Нужен вход владельца через MAX."}</p>
@@ -268,6 +276,11 @@ box.onclick = async (e) => {
   if (t.dataset.retailstatus) {
     const result = await api("/api/owner/retail/order", { method: "POST", body: JSON.stringify({ orderId: t.dataset.retailstatus, status: t.dataset.status }) });
     if (!result.ok) alert(result.message);
+    return render();
+  }
+  if (t.id === "maxTest") {
+    const result = await api("/api/owner/max-test", { method: "POST", body: "{}" });
+    alert(result.ok ? "Проверка поставлена в очередь. Смотрите MAX и журнал ниже." : result.message || "Не удалось поставить проверку.");
     return render();
   }
   if (t.id === "syncNow") {

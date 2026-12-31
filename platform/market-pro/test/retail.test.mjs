@@ -71,6 +71,11 @@ test("публичный каталог скрывает закупку и не 
   assert.equal(iphone.photos[0], "/assets/cat-apple-vivid.jpg");
   assert.equal(dyson.photos[0], "/assets/cat-dyson-vivid.jpg");
   assert.equal(iphone.photoNote.includes("заглушка"), true);
+  const filtered = listRetailCatalog(state, { brand: "Dyson", stock: "preorder" });
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.items[0].brand, "Dyson");
+  assert.ok(filtered.facets.brands.includes("Apple") || filtered.facets.brands.includes("Dyson"));
+  assert.equal(JSON.stringify(filtered).includes("supplierPrice"), false);
 });
 
 test("заказ сохраняет имя, телефон, Калугу и замораживает цену", () => {

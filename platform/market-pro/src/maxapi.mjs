@@ -29,3 +29,9 @@ export async function sendMaxMessage(token, chatId, text, buttons) {
   if (buttons) payload.attachments = [{ type: "inline_keyboard", payload: { buttons } }];
   return maxCall(token, "messages", { params: { chat_id: chatId }, payload });
 }
+
+export async function sendMaxToUser(token, userId, text, buttons) {
+  const payload = { text, format: "markdown" };
+  if (buttons) payload.attachments = [{ type: "inline_keyboard", payload: { buttons } }];
+  return maxCall(token, "messages", { params: { user_id: userId }, payload });
+}

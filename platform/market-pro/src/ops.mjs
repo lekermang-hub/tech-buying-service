@@ -2,6 +2,9 @@ import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
 import { publicListing, searchListings, tariffOf } from "./market.mjs";
 import { PHOTO_LIMIT, normalizePhotos } from "./security.mjs";
+import { notify, notifyOwner } from "./notify.mjs";
+
+export { notify };
 
 function fail(code, message) {
   return { ok: false, code, message };
@@ -79,13 +82,6 @@ export function evaluateListing(state, listing) {
     invented: false,
     source: market ? "похожие лоты биржи" : "недостаточно подтверждённых продаж",
   };
-}
-
-export function notify(state, userId, type, text, extra = {}) {
-  const item = { id: makeId("ntf"), userId, type, text, extra, read: false, createdAt: nowIso() };
-  state.notifications.unshift(item);
-  state.notifications = state.notifications.slice(0, 1000);
-  return item;
 }
 
 export function matchWantsForListing(state, listing) {
@@ -211,6 +207,7 @@ export function fileComplaint(state, user, { listingId, reason }) {
     }
   }
   audit(state, user.id, "complaint", { listingId, reason });
+  notifyOwner(state, "complaint", `Жалоба на объявление. Причина: ${String(reason || "не указана").slice(0, 180)}`);
   return { ok: true, complaint };
 }
 

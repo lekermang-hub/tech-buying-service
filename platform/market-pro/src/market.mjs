@@ -3,6 +3,7 @@ import { makeCode, makeId, nowIso, sha256 } from "./ids.mjs";
 import { parseCsv, parseListingLine, parseNaturalCommand } from "./parser.mjs";
 import { normalizePhotos } from "./security.mjs";
 import { publicSafeListing } from "./access.mjs";
+import { notify, notifyOwner } from "./notify.mjs";
 
 export const ROLES = [
   { id: "buyer_shop", title: "Скупщик" },
@@ -194,6 +195,7 @@ export function registerUser(state, input, now = Date.now()) {
   if (input.maxUserId) {
     const existing = Object.values(state.users).find((u) => u.maxUserId === Number(input.maxUserId));
     if (existing) {
+      existing.maxChatId = existing.maxChatId || Number(input.maxUserId);
       const sessionId = issueSession(state, existing, now);
       applySuperOwner(state, existing);
       audit(state, existing.id, "relogin", { max: true });
@@ -208,7 +210,7 @@ export function registerUser(state, input, now = Date.now()) {
     contacts: String(input.contacts || "").trim(),
     shopTitle: String(input.shopTitle || name).trim(),
     maxUserId: input.maxUserId ? Number(input.maxUserId) : null,
-    maxChatId: input.maxChatId ? Number(input.maxChatId) : null,
+    maxChatId: input.maxChatId ? Number(input.maxChatId) : input.maxUserId ? Number(input.maxUserId) : null,
     tariff: "FREE",
     tariffUntil: null,
     accountType,
@@ -271,6 +273,8 @@ export function issueSession(state, user, now = Date.now()) {
 export function loginMaxUser(state, maxUserId, now = Date.now()) {
   const existing = Object.values(state.users).find((user) => user.maxUserId === Number(maxUserId));
   if (!existing) return null;
+  existing.maxUserId = Number(maxUserId);
+  existing.maxChatId = existing.maxChatId || Number(maxUserId);
   const sessionId = issueSession(state, existing, now);
   applySuperOwner(state, existing);
   audit(state, existing.id, "relogin", { max: true });
@@ -571,6 +575,7 @@ export function searchListings(state, query = {}, viewer = null) {
     .filter((listing) => listing.status === "exchange" || listing.status === "reserved")
     .filter((listing) => (query.city ? listing.city === query.city : true))
     .filter((listing) => (query.category ? listing.category === query.category : true))
+    .filter((listing) => (query.minPrice ? listing.price >= Number(query.minPrice) : true))
     .filter((listing) => (query.maxPrice ? listing.price <= Number(query.maxPrice) : true))
     .filter((listing) => (q ? `${listing.title} ${listing.model} ${listing.city}`.toLowerCase().includes(q) : true))
     .filter((listing) => (listing.wholesale && tariff.code === "FREE" && !tariff.trial ? listing.status === "exchange" : true))
@@ -602,6 +607,9 @@ export function reserveListing(state, user, listingId, now = Date.now()) {
   listing.reservedUntil = addMs(null, 30 * 60000);
   listing.updatedAt = nowIso(now);
   const deal = openDeal(state, user, listing, now);
+  notify(state, listing.ownerId, "deal", `Товар ${listing.title} забронирован. Сделка ${deal.number}.`, { listingId, dealId: deal.id });
+  notify(state, user.id, "deal", `Вы забронировали ${listing.title}. Сделка ${deal.number}.`, { listingId, dealId: deal.id });
+  notifyOwner(state, "deal", `Новая бронь ${deal.number}: ${listing.title}.`);
   audit(state, user.id, "reserve", { listingId, dealId: deal.id });
   return { ok: true, listing, deal };
 }
@@ -663,6 +671,10 @@ export function advanceDeal(state, user, dealId, action, now = Date.now(), extra
   }
   if (action === "dispute") deal.status = "dispute";
   deal.history.push({ at: nowIso(now), actorId: user.id, action });
+  const peerId = user.id === deal.buyerId ? deal.sellerId : deal.buyerId;
+  const title = listing?.title || deal.number;
+  notify(state, peerId, "deal", `Сделка ${deal.number}: ${title}. Статус: ${deal.status}.`, { dealId, listingId: deal.listingId });
+  notifyOwner(state, deal.status === "dispute" ? "dispute" : "deal", `Сделка ${deal.number}: ${title}. Статус ${deal.status}.`);
   audit(state, user.id, "deal", { dealId, action, status: deal.status });
   return { ok: true, deal, note: "Расчёт на первом этапе проходит напрямую между сторонами. Площадка деньги не хранит." };
 }
@@ -695,6 +707,8 @@ export function createInvoice(state, user, tariffCode = "PRO", now = Date.now())
   state.invoices[invoice.id] = invoice;
   state.ownerQueue.unshift({ type: "payment", invoiceId: invoice.id, createdAt: nowIso(now) });
   audit(state, user.id, "invoice", { invoiceId: invoice.id, amount: invoice.amountRub });
+  notify(state, user.id, "invoice", `Счёт ${invoice.number} на ${invoice.amountRub} ₽. Подписка включится только после подтверждения оплаты владельцем.`);
+  notifyOwner(state, "invoice", `Новый счёт ${invoice.number}: ${user.shopTitle || user.name}, ${invoice.amountRub} ₽, тариф ${invoice.tariff}.`);
   return {
     ok: true,
     invoice,
@@ -717,6 +731,8 @@ export function attachReceipt(state, user, invoiceId, receiptText, now = Date.no
   invoice.status = "receipt_uploaded";
   invoice.receiptAt = nowIso(now);
   audit(state, user.id, "receipt", { invoiceId });
+  notify(state, user.id, "receipt", `Чек по счёту ${invoice.number} получен. Подписка ещё не включена, ждём подтверждение поступления денег.`);
+  notifyOwner(state, "receipt", `Чек по счёту ${invoice.number} от ${user.shopTitle || user.name}. Сумма ${invoice.amountRub} ₽. Подписку не включать, пока деньги не подтверждены.`);
   return { ok: true, invoice, activated: false };
 }
 
@@ -725,11 +741,13 @@ export function reviewInvoice(state, invoiceId, action, now = Date.now()) {
   if (!invoice) return fail("not_found", "Счёт не найден.");
   if (action === "reject") {
     invoice.status = "rejected";
+    notify(state, invoice.userId, "invoice", `Счёт ${invoice.number} отклонён. Подписка не включена.`);
     audit(state, "owner", "invoice_reject", { invoiceId });
     return { ok: true, invoice };
   }
   if (action === "clarify") {
     invoice.status = "need_info";
+    notify(state, invoice.userId, "invoice", `По счёту ${invoice.number} нужны уточнения. Подписка пока не включена.`);
     return { ok: true, invoice };
   }
   if (action !== "confirm") return fail("unknown_action", "Неизвестное действие.");
@@ -743,6 +761,7 @@ export function reviewInvoice(state, invoiceId, action, now = Date.now()) {
   if (invoice.discountRub) user.bonusRub = Math.max(0, (user.bonusRub || 0) - invoice.discountRub);
   grantReferralIfDue(state, user, now);
   state.ownerQueue = state.ownerQueue.filter((item) => item.invoiceId !== invoice.id);
+  notify(state, user.id, "invoice", `Оплата ${invoice.number} подтверждена. Тариф ${invoice.tariff} действует до ${user.tariffUntil}.`);
   audit(state, "owner", "invoice_confirm", { invoiceId, userId: user.id });
   return { ok: true, invoice, user };
 }
@@ -996,15 +1015,7 @@ function notifyShopFollowers(state, listing) {
   state.notifications = state.notifications || [];
   for (const follow of Object.values(state.shopFollows || {})) {
     if (follow.shopId === listing.shopId && follow.userId !== listing.ownerId) {
-      state.notifications.unshift({
-        id: makeId("ntf"),
-        userId: follow.userId,
-        type: "shop_new",
-        text: `На полке новый товар: ${listing.title}`,
-        extra: { listingId: listing.id, shopId: listing.shopId },
-        read: false,
-        createdAt: nowIso(),
-      });
+      notify(state, follow.userId, "shop_new", `На полке новый товар: ${listing.title}`, { listingId: listing.id, shopId: listing.shopId });
     }
   }
   state.notifications = state.notifications.slice(0, 1000);

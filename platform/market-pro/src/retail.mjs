@@ -1,7 +1,7 @@
 import { makeId, nowIso } from "./ids.mjs";
 import { applyPrice, defaultPriceSettings, repriceCatalog } from "./price-engine.mjs";
 import { productKey } from "./retail-parse.mjs";
-import { sendMaxMessage } from "./maxapi.mjs";
+import { notify, notifyOwner } from "./notify.mjs";
 import { categoryCoverPath, fallbackFor } from "./photo-match.mjs";
 
 export const RETAIL_CATEGORIES = [
@@ -225,6 +225,16 @@ export function listRetailCatalog(state, query = {}) {
     .map((item) => publicRetailProduct(retail, item))
     .filter(Boolean);
   if (query.category) items = items.filter((item) => item.category === query.category);
+  const scoped = items;
+  const prices = scoped.map((item) => item.retailPrice).filter((value) => Number(value) > 0);
+  const facets = {
+    brands: [...new Set(scoped.map((item) => item.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru")),
+    storages: [...new Set(scoped.map((item) => item.storage).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru")),
+    colors: [...new Set(scoped.map((item) => item.color).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru")),
+    sims: [...new Set(scoped.map((item) => item.sim).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ru")),
+    minPrice: prices.length ? Math.min(...prices) : 0,
+    maxPrice: prices.length ? Math.max(...prices) : 0,
+  };
   if (query.brand) items = items.filter((item) => item.brand === query.brand);
   if (query.stock) items = items.filter((item) => item.stock === query.stock);
   if (query.color) items = items.filter((item) => item.color === query.color);
@@ -232,7 +242,7 @@ export function listRetailCatalog(state, query = {}) {
   if (query.sim) items = items.filter((item) => item.sim === query.sim);
   if (query.q) {
     const q = String(query.q).toLowerCase();
-    items = items.filter((item) => `${item.title} ${item.brand} ${item.model}`.toLowerCase().includes(q));
+    items = items.filter((item) => `${item.title} ${item.brand} ${item.model} ${item.color} ${item.storage}`.toLowerCase().includes(q));
   }
   if (query.minPrice) items = items.filter((item) => item.retailPrice && item.retailPrice >= Number(query.minPrice));
   if (query.maxPrice) items = items.filter((item) => item.retailPrice && item.retailPrice <= Number(query.maxPrice));
@@ -252,7 +262,8 @@ export function listRetailCatalog(state, query = {}) {
     stale: items.some((item) => item.stale),
     latestAt: retail.suppliers.danel.lastUpdate,
     categories,
-    brands: [...new Set(items.map((item) => item.brand).filter(Boolean))],
+    brands: facets.brands,
+    facets,
     total: items.length,
     items: items.slice(0, Math.min(500, Number(query.limit || 200))),
   };
@@ -273,7 +284,7 @@ export function retailHome(state) {
   };
 }
 
-export function createRetailOrder(state, input = {}, now = Date.now()) {
+export function createRetailOrder(state, input = {}, now = Date.now(), buyer = null) {
   const retail = ensureRetailState(state);
   const product = retail.products[input.productId];
   if (!product) return fail("not_found", "Товар не найден.");
@@ -310,10 +321,12 @@ export function createRetailOrder(state, input = {}, now = Date.now()) {
     source: product.source,
     priceUpdatedAt: product.updatedAt,
     stalePrice: Boolean(pub.stale || pub.askPrice),
+    buyerUserId: buyer?.id || "",
     history: [{ at: nowIso(now), status: "new" }],
     createdAt: nowIso(now),
   };
   retail.orders[order.id] = order;
+  if (buyer?.id) notify(state, buyer.id, "retail_order", `Заказ ${order.number} принят: ${order.title}. Цена ${order.retailPriceAtOrder || "уточняется"} ₽.`);
   return { ok: true, order: publicOrder(order), savedCustomer: retail.customers[phoneKey] };
 }
 
@@ -355,6 +368,9 @@ export function updateRetailOrder(state, orderId, status, now = Date.now()) {
   }
   order.status = status;
   order.history.push({ at: nowIso(now), status });
+  if (order.buyerUserId) {
+    notify(state, order.buyerUserId, "retail_status", `Заказ ${order.number}: ${order.title}. Статус: ${status}. Цена заказа не меняется без вашего согласия.`);
+  }
   if (status === "issued" && product?.kalugaQty > 0) {
     product.kalugaQty -= order.qty;
     if (product.kalugaQty <= 0) product.stock = product.stock === "kaluga" ? "sold" : product.stock;
@@ -393,11 +409,9 @@ export function retailOwnerDashboard(state, now = Date.now()) {
   };
 }
 
-export async function notifyOwnerRetailOrder(state, order, token) {
+export function notifyOwnerRetailOrder(state, order) {
   const ownerId = Number(state.settings.superOwnerMaxUserId || 0);
-  const owner = Object.values(state.users).find((user) => Number(user.maxUserId) === ownerId);
-  const chatId = owner?.maxChatId || ownerId;
-  if (!token || !chatId) return { ok: false, error: "owner_chat_missing" };
+  if (!ownerId) return { ok: false, error: "owner_chat_missing" };
   const product = state.retail?.products?.[order.productId];
   const text = [
     `Новый розничный заказ ${order.number}`,
@@ -411,7 +425,8 @@ export async function notifyOwnerRetailOrder(state, order, token) {
     `Наличие: ${product?.stock || ""}`,
     `Время: ${order.createdAt}`,
   ].join("\n");
-  return sendMaxMessage(token, chatId, text);
+  const queued = notifyOwner(state, "retail_order", text);
+  return { ok: Boolean(queued), queued: Boolean(queued) };
 }
 
 export { repriceCatalog };
