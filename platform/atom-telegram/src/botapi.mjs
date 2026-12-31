@@ -24,3 +24,19 @@ export async function sendDialogReply(chatId, dialog, extras = {}) {
     ...extras,
   });
 }
+
+export async function answerCallback(callbackId, text = "") {
+  if (!callbackId) return { ok: true, skipped: true };
+  return telegramCall("answerCallbackQuery", { callback_query_id: callbackId, text: String(text).slice(0, 180) });
+}
+
+export async function downloadTelegramFile(fileId, { fetchImpl = fetch } = {}) {
+  const token = botToken();
+  if (!token) return { ok: false, code: "bot_token_missing" };
+  const meta = await telegramCall("getFile", { file_id: fileId }, { fetchImpl });
+  if (!meta.ok || !meta.result?.file_path) return { ok: false, code: "file_unavailable" };
+  const response = await fetchImpl(`https://api.telegram.org/file/bot${token}/${meta.result.file_path}`);
+  if (!response.ok) return { ok: false, code: "file_download_failed" };
+  const bytes = Buffer.from(await response.arrayBuffer());
+  return { ok: true, bytes, path: meta.result.file_path, size: bytes.length };
+}

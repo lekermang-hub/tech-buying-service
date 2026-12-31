@@ -34,6 +34,7 @@ const COMMANDS = {
   баланс: "balance",
   поддержка: "support",
   настройки: "settings",
+  "atom studio": "studio",
 };
 
 export function parseCommand(text) {

@@ -3,7 +3,8 @@ import { handleDialog, loadState } from "./dialog.mjs";
 import { ensureTelegramActor } from "./identity.mjs";
 import { rejectPaymentUpdate } from "./stars.mjs";
 import { rememberUpdate } from "./webhook.mjs";
-import { sendDialogReply } from "./botapi.mjs";
+import { answerCallback, downloadTelegramFile, sendDialogReply } from "./botapi.mjs";
+import { saveUpload } from "./files.mjs";
 
 export async function processTelegramUpdate(files, update, { live = false } = {}) {
   const payment = rejectPaymentUpdate(update);
@@ -18,6 +19,7 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
 
   const actor = await ensureTelegramActor(files, { telegramUserId: from.id, verified: true });
   if (!actor.ok) return actor;
+  const attachments = live ? await collectAttachments(files, actor.actor.id, update.message) : fallbackAttachments(update.message);
   const state = await loadState(files, actor.actor.id);
   const dialog = await handleDialog(files, {
     actor: actor.actor,
@@ -33,11 +35,45 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
     hasVoice: Boolean(update.message?.voice),
     hasDocument: Boolean(update.message?.document),
     hasVideo: Boolean(update.message?.video),
-    attachments: update.message?.photo || update.message?.document ? ["telegram-file"] : [],
+    attachments,
     startParam: String(update.message?.text || "").startsWith("/start ") ? String(update.message.text).slice(7) : "",
     awaitingLink: state.awaitingLink === true,
     idempotencyKey: `tg:${update.update_id}`,
   });
+  if (live && update.callback_query?.id) await answerCallback(update.callback_query.id);
   if (live && botToken() && dialog.ok) await sendDialogReply(message.chat.id, dialog);
   return { ok: true, dialog, offline: !botToken() };
+}
+
+function fallbackAttachments(message) {
+  if (message?.photo || message?.document || message?.voice || message?.video) return ["telegram-file"];
+  return [];
+}
+
+async function collectAttachments(files, accountId, message) {
+  if (!message) return [];
+  const items = [];
+  if (Array.isArray(message.photo) && message.photo.length) {
+    items.push({ kind: "photo", fileId: message.photo.at(-1).file_id, name: "photo.jpg" });
+  }
+  if (message.document?.file_id) {
+    items.push({ kind: "document", fileId: message.document.file_id, name: message.document.file_name || "document.bin" });
+  }
+  if (message.voice?.file_id) items.push({ kind: "voice", fileId: message.voice.file_id, name: "voice.ogg" });
+  if (message.video?.file_id) items.push({ kind: "video", fileId: message.video.file_id, name: "video.mp4" });
+  const saved = [];
+  for (const item of items) {
+    const downloaded = await downloadTelegramFile(item.fileId);
+    if (!downloaded.ok) continue;
+    const stored = await saveUpload({
+      uploadsDir: files.uploadsDir,
+      uploadsFile: files.uploadsFile,
+      accountId,
+      kind: item.kind,
+      name: item.name,
+      bytes: downloaded.bytes,
+    });
+    if (stored.ok) saved.push(stored.file.id);
+  }
+  return saved.length ? saved : fallbackAttachments(message);
 }

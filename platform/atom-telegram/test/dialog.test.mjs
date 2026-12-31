@@ -143,6 +143,14 @@ test("воронка без событий даёт нули, а не выдум
   assert.equal(funnel.targets.visitors, 100);
 });
 
+test("кнопка ATOM Studio честно говорит, что Mini App ждёт HTTPS", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1004, verified: true });
+  const reply = await handleDialog(files, { actor: actor.actor, telegramUserId: 1004, text: "ATOM Studio" });
+  assert.match(reply.text, /HTTPS/);
+  assert.equal(reply.text.includes("atoq.ru"), true);
+});
+
 test("контент-пакет содержит 30 постов, 20 роликов и 10 уроков", () => {
   assert.equal(CONTENT_PACK.posts.length, 30);
   assert.equal(CONTENT_PACK.videos.length, 20);

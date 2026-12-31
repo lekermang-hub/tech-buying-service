@@ -16,6 +16,7 @@ const KEYBOARD = [
   ["Мои проекты", "История"],
   ["Тренды", "Баланс"],
   ["Поддержка", "Настройки"],
+  ["ATOM Studio"],
 ];
 
 export function mainKeyboard() {
@@ -164,6 +165,18 @@ async function handleCommand(files, input, command) {
   if (command.command === "settings") {
     return reply({
       text: "Настройки:\n• уведомления о готовности — «подписка вкл» / «подписка выкл»\n• связать аккаунт сайта — «связать»\n• удалить связь — «отвязать»\n• тактильный отклик задаётся в Mini App",
+    });
+  }
+  if (command.command === "studio") {
+    const miniAppUrl = process.env.ATOM_TELEGRAM_MINIAPP_URL || "";
+    if (miniAppUrl.startsWith("https://")) {
+      return reply({
+        text: "Откройте ATOM Studio кнопкой ниже. Кабинет использует тот же аккаунт, проекты и баланс.",
+        inline: [[{ text: "Открыть ATOM Studio", web_app: { url: miniAppUrl } }]],
+      });
+    }
+    return reply({
+      text: "ATOM Studio уже собран локально, но Telegram открывает Mini App только по HTTPS. Сейчас такого адреса нет: atoq.ru на парковке. Пока работайте в этом чате.",
     });
   }
   if (command.command === "terms") {

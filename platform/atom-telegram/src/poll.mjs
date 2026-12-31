@@ -20,6 +20,19 @@ if (!me.ok) {
   process.exit(1);
 }
 
+await telegramCall("setMyDescription", {
+  description: "Личный ИИ АТОМ: карточки WB/Ozon, фото, видео, голос, сайты и код. Сейчас тестовый режим, оплата выключена.",
+});
+await telegramCall("setMyShortDescription", {
+  short_description: "АТОМ AI в Telegram. Тестовый режим.",
+});
+const miniAppUrl = process.env.ATOM_TELEGRAM_MINIAPP_URL || "";
+if (miniAppUrl.startsWith("https://")) {
+  await telegramCall("setChatMenuButton", {
+    menu_button: { type: "web_app", text: "ATOM Studio", web_app: { url: miniAppUrl } },
+  });
+}
+
 await telegramCall("setMyCommands", {
   commands: [
     { command: "start", description: "Начать" },
