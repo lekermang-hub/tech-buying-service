@@ -6,7 +6,6 @@ async function api(path, options = {}) {
   const session = JSON.parse(localStorage.getItem(key) || "null");
   const headers = { "content-type": "application/json", ...(options.headers || {}) };
   if (session?.session) {
-    headers.authorization = `Bearer ${session.session}`;
     headers["x-market-token"] = session.session;
   }
   const res = await fetch(path, { ...options, headers });

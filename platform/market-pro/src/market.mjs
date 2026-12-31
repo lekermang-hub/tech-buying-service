@@ -1,6 +1,8 @@
 import { audit } from "./store.mjs";
 import { makeCode, makeId, nowIso, sha256 } from "./ids.mjs";
 import { parseCsv, parseListingLine, parseNaturalCommand } from "./parser.mjs";
+import { normalizePhotos } from "./security.mjs";
+import { publicSafeListing } from "./access.mjs";
 
 export const ROLES = [
   { id: "buyer_shop", title: "Скупщик" },
@@ -103,6 +105,59 @@ export function publicInvites(publicBaseUrl, botLink = "https://max.ru/id4028109
     start: `${bot}?start=${payload}`,
     web: base ? `${base}/#/join/${id}` : "",
   }));
+}
+
+export function promoKit(publicBaseUrl, botLink = "https://max.ru/id402810962699_bot") {
+  const base = String(publicBaseUrl || "").replace(/\/$/, "");
+  const bot = botLink || "https://max.ru/id402810962699_bot";
+  const invites = publicInvites(base, bot);
+  const sellers = `${bot}?startapp=sellers`;
+  const buyers = `${bot}?startapp=buyers`;
+  const market = `${bot}?startapp=market`;
+  const promo = base ? `${base}/promo` : "";
+  return {
+    ok: true,
+    city: "Калуга",
+    promo,
+    rules: [
+      "Сначала продавцы: объявление бесплатное, без лотов реклама пустая.",
+      "Потом скупщики и перекупы: им нужна полка и живые заявки.",
+      "Пишем только в свои каналы и тем, кто сам попросил ссылку.",
+      "Рассылок, холодных приглашений и платной рекламы нет.",
+    ],
+    posts: [
+      {
+        id: "sellers",
+        title: "Для продавцов",
+        text: `Продайте телефон или технику бесплатно.\n\nНа Скупка24 MARKET PRO выкладываете карточку: город, состояние, фото и цена. Скупщики предлагают свою цену. Телефон скрыт, пока вы сами его не откроете. Площадка деньги за товар не берёт.\n\nОткрыть: ${sellers}`,
+      },
+      {
+        id: "buyers",
+        title: "Для скупщиков и перекупов",
+        text: `Своя полка для скупки и перепродажи.\n\nСкупщик и перекуп видят заявки продавцов, держат витрину и пишут в чат по товару. Первые 7 дней PRO один раз, затем 500 ₽ за 30 дней. Автосписаний нет. Чек сам подписку не включает.\n\nОткрыть: ${buyers}`,
+      },
+      {
+        id: "market",
+        title: "Общий пост",
+        text: `Скупка24 MARKET PRO — биржа техники и полки перекупов.\n\nПродавцу размещение бесплатно. Перекупу — своя витрина. Стороны договариваются сами.\n\nОткрыть приложение: ${market}\nКоротко о площадке: ${promo || market}`,
+      },
+      {
+        id: "local",
+        title: "Калуга, первый круг",
+        text: `Калуга: можно бесплатно выложить телефон или технику и получить предложения от скупщиков.\n\nБез комиссии за товар. Контакт открываете сами.\n\n${sellers}`,
+      },
+    ],
+    week: [
+      { day: "День 1", action: "Пост для продавцов в своём канале Скупка24." },
+      { day: "День 2", action: "Короткий местный пост: Калуга, бесплатная карточка." },
+      { day: "День 3", action: "Пост для скупщиков и перекупов, когда появятся первые лоты." },
+      { day: "День 4", action: "QR продавцам и покупателям на точке, без обзвона." },
+      { day: "День 5", action: "Повтор для продавцов: как скрыт телефон и как проходит сделка." },
+      { day: "День 6", action: "Пригласить знакомых перекупов лично, только если они сами согласны." },
+      { day: "День 7", action: "Сверить переходы по ссылкам sellers / buyers / market и повторить сильный пост." },
+    ],
+    invites,
+  };
 }
 
 function ensureShop(state, user) {
@@ -237,6 +292,24 @@ export function dropSession(state, sessionId) {
   return { ok: true };
 }
 
+export function noteVerifiedMax(state, { maxUserId, name, startParam } = {}) {
+  const id = Number(maxUserId);
+  if (!id) return null;
+  state.maxLogins = [
+    { maxUserId: id, name: name || "", startParam: startParam || "", at: nowIso() },
+    ...(state.maxLogins || []).filter((item) => Number(item.maxUserId) !== id),
+  ].slice(0, 20);
+  return state.maxLogins[0];
+}
+
+export function bindVerifiedSuperOwner(state, maxUserId) {
+  const id = Number(maxUserId);
+  const known = (state.maxLogins || []).some((item) => Number(item.maxUserId) === id)
+    || Object.values(state.users).some((user) => Number(user.maxUserId) === id);
+  if (!known) return fail("max_unverified", "Этот MAX ID ещё не подтверждён входом в Mini App.");
+  return bindSuperOwner(state, id);
+}
+
 export function rememberMaxTicket(state, payload, now = Date.now()) {
   state.pendingMax = state.pendingMax || {};
   const ticket = makeId("max");
@@ -267,6 +340,9 @@ function moderateText(state, text) {
 export function createDraftFromText(state, user, text, extras = {}) {
   if (!user) return fail("auth", "Нужна регистрация.");
   if (user.status === "banned" || user.status === "banned_temp") return fail("banned", "Аккаунт заблокирован.");
+  const checkedPhotos = normalizePhotos(extras.photos);
+  if (!checkedPhotos.ok) return checkedPhotos;
+  extras = { ...extras, photos: checkedPhotos.photos };
   if (!String(text || "").trim() && extras.photos?.length) {
     const draft = {
       id: makeId("drf"),
@@ -415,6 +491,8 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
         createdAt: nowIso(now),
         until: listing.priorityUntil,
       });
+    } else {
+      notifyShopFollowers(state, listing);
     }
   }
   expirePriority(state, now);
@@ -429,6 +507,7 @@ export function expirePriority(state, now = Date.now()) {
       listing.status = "exchange";
       listing.priorityUntil = null;
       listing.updatedAt = nowIso(now);
+      notifyShopFollowers(state, listing);
       moved.push(listing.id);
     }
     if (listing.status === "reserved" && listing.reservedUntil && Date.parse(listing.reservedUntil) <= now) {
@@ -498,15 +577,8 @@ export function searchListings(state, query = {}, viewer = null) {
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-export function publicListing(state, listing) {
-  const owner = state.users[listing.ownerId];
-  const shop = state.shops[listing.shopId];
-  return {
-    ...listing,
-    sellerName: shop?.title || owner?.name || "Продавец",
-    sellerRating: shop?.rating || 0,
-    photos: listing.photos || [],
-  };
+export function publicListing(state, listing, viewer = null) {
+  return publicSafeListing(state, listing, viewer);
 }
 
 export function reserveListing(state, user, listingId, now = Date.now()) {
@@ -514,7 +586,12 @@ export function reserveListing(state, user, listingId, now = Date.now()) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Лот не найден.");
   if (listing.ownerId === user.id) return fail("own", "Нельзя бронировать свой товар.");
-  if (user.accountType !== "seller" && user.role !== "private" && user.role !== "customer") {
+  const listingOwner = state.users[listing.ownerId];
+  const professionalListing = listingOwner && listingOwner.accountType !== "seller" && listingOwner.role !== "private" && listingOwner.role !== "customer";
+  if (professionalListing) {
+    if (user.accountType === "seller" || user.role === "private" || user.role === "customer") {
+      return fail("pro_required", "Профессиональный заказ открывается на PRO.");
+    }
     const tariff = tariffOf(state, user, now);
     if (tariff.code === "FREE" && !tariff.trial) return fail("pro_expired", "Подписка закончилась. Активные сделки сохранены, новая бронь доступна после продления.");
   }
@@ -548,12 +625,15 @@ function openDeal(state, buyer, listing, now) {
   return deal;
 }
 
-export function advanceDeal(state, user, dealId, action, now = Date.now()) {
+export function advanceDeal(state, user, dealId, action, now = Date.now(), extra = {}) {
   const deal = state.deals[dealId];
   if (!deal) return fail("not_found", "Сделка не найдена.");
   if (user.id !== deal.buyerId && user.id !== deal.sellerId) return fail("forbidden", "Нет доступа к сделке.");
   const listing = state.listings[deal.listingId];
-  if (action === "agree") deal.status = "agreed";
+  if (action === "agree") {
+    deal.status = "agreed";
+    deal.transferCode = deal.transferCode || String(100000 + Math.floor(Math.random() * 900000));
+  }
   if (action === "paid_direct") deal.status = "paid_direct";
   if (action === "shipped") deal.status = "shipped";
   if (action === "complete") {
@@ -561,9 +641,24 @@ export function advanceDeal(state, user, dealId, action, now = Date.now()) {
     if (user.id === deal.sellerId) deal.sellerDone = true;
     if (deal.buyerDone && deal.sellerDone) {
       deal.status = "completed";
-      if (listing) listing.status = "sold";
+      if (listing) {
+        listing.status = "sold";
+        listing.inStock = false;
+      }
     } else {
       deal.status = "waiting_peer";
+    }
+  }
+  if (action === "confirm_code") {
+    if (!deal.transferCode || String(extra.code || "") !== String(deal.transferCode)) {
+      return fail("code", "Код передачи не совпал.");
+    }
+    deal.buyerDone = true;
+    deal.sellerDone = true;
+    deal.status = "completed";
+    if (listing) {
+      listing.status = "sold";
+      listing.inStock = false;
     }
   }
   if (action === "dispute") deal.status = "dispute";
@@ -690,22 +785,39 @@ function finalizeReferral(state, rec, now) {
   rec.status = "rewarded";
   rec.rewardedAt = nowIso(now);
   const paidInvites = Object.values(state.referrals).filter((item) => item.referrerId === referrer.id && item.rewardGranted).length;
-  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId, bonusRub: state.settings.referralBonusRub });
+  referrer.referralDayRewards = referrer.referralDayRewards || { one: false, five: false };
+  const addDays = (days) => {
+    const base = referrer.tariffUntil && Date.parse(referrer.tariffUntil) > now ? Date.parse(referrer.tariffUntil) : now;
+    referrer.tariff = referrer.tariff === "BUSINESS" ? "BUSINESS" : "PRO";
+    referrer.tariffUntil = new Date(base + days * 86400000).toISOString();
+  };
+  if (paidInvites >= 1 && !referrer.referralDayRewards.one) {
+    addDays(Number(state.settings.referralDaysOne || 7));
+    referrer.referralDayRewards.one = true;
+  }
+  if (paidInvites >= 5 && !referrer.referralDayRewards.five) {
+    addDays(Number(state.settings.referralDaysFive || 30));
+    referrer.referralDayRewards.five = true;
+  }
+  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId, bonusRub: state.settings.referralBonusRub, paidInvites });
 }
 
 export function invitePack(state, user, publicBaseUrl) {
   const bot = state.settings.botLink;
   const start = `${bot}?start=ref_${user.referralCode}`;
   const web = publicBaseUrl ? `${publicBaseUrl.replace(/\/$/, "")}/#/join?ref=${user.referralCode}` : "";
-  const text = [
-    "Приглашаем вашу компанию присоединиться к СКУПКА24 MARKET PRO — единой торговой площадке для скупщиков, перекупщиков, комиссионных магазинов и поставщиков техники по всей России.",
-    "",
-    "Стоимость профессионального доступа — 500 рублей в месяц.",
-    `Подключиться: ${start}`,
-    "",
-    "СКУПКА24 MARKET PRO",
-    "Больше поставщиков. Больше покупателей. Больше возможностей.",
-  ].join("\n");
+  const seller = user.accountType === "seller";
+  const text = seller
+    ? [
+        "Продайте технику бесплатно на Скупка24 MARKET PRO.",
+        "Выкладываете карточку, скупщики предлагают цену. Телефон скрыт, пока вы сами его не откроете.",
+        `Открыть: ${bot}?startapp=sellers`,
+      ].join("\n")
+    : [
+        "Откройте свою полку на Скупка24 MARKET PRO.",
+        "Заявки с биржи, чат с продавцом. 7 дней PRO один раз, затем 500 ₽ за 30 дней. Автосписаний нет.",
+        `Подключиться: ${start}`,
+      ].join("\n");
   return { start, web, text, code: user.referralCode };
 }
 
@@ -726,6 +838,19 @@ export function markSold(state, user, listingId) {
   const listing = state.listings[listingId];
   if (!listing || listing.ownerId !== user.id) return fail("not_found", "Лот не найден.");
   listing.status = "sold";
+  listing.inStock = false;
+  listing.qty = 0;
+  listing.updatedAt = nowIso();
+  listing.soldAt = nowIso();
+  return { ok: true, listing, note: "Товар снят с витрины. История продажи сохранена." };
+}
+
+export function restoreListing(state, user, listingId) {
+  const listing = state.listings[listingId];
+  if (!listing || listing.ownerId !== user.id) return fail("not_found", "Лот не найден.");
+  listing.status = "exchange";
+  listing.inStock = true;
+  listing.qty = Math.max(1, listing.qty || 1);
   listing.updatedAt = nowIso();
   return { ok: true, listing };
 }
@@ -759,6 +884,14 @@ export function ownerDashboard(state, now = Date.now()) {
     trialPro: users.filter((u) => tariffNow(u).trial).length,
     expiredPro: users.filter((u) => u.tariffUntil && Date.parse(u.tariffUntil) <= now).length,
     listings: listings.length,
+    offers: listings.reduce((sum, item) => sum + (item.offers || []).length, 0),
+    confirmedDeals: Object.values(state.deals).filter((item) => item.status === "completed").length,
+    newUsers: users.filter((item) => Date.parse(item.createdAt || 0) > now - 86400000).length,
+    newShops: Object.values(state.shops).filter((item) => Date.parse(item.createdAt || 0) > now - 86400000).length,
+    revenueToday: paid.filter((item) => Date.parse(item.paidAt || item.confirmedAt || 0) > now - 86400000).reduce((sum, item) => sum + item.amountRub, 0),
+    revenueMonth: paid.filter((item) => Date.parse(item.paidAt || item.confirmedAt || 0) > now - 30 * 86400000).reduce((sum, item) => sum + item.amountRub, 0),
+    netProfit: paid.reduce((sum, item) => sum + item.amountRub, 0) - (state.expensesRub || 0),
+    conversion: users.length ? Math.round((paid.length / users.length) * 100) : 0,
     exchange: listings.filter((l) => l.status === "exchange").length,
     priority: listings.filter((l) => l.status === "priority").map((l) => publicListing(state, l)),
     interesting: listings.filter((l) => l.status === "priority" && interestingForOwner(state, l)).map((l) => publicListing(state, l)),
@@ -788,6 +921,7 @@ export function ownerDashboard(state, now = Date.now()) {
       tasks: Object.values(state.staff?.tasks || {}),
     },
     settings: state.settings,
+    maxLogins: (state.maxLogins || []).slice(0, 20),
     autopilot: {
       enabled: true,
       ownerGets: ["interesting_buyout", "payments", "critical_errors", "disputes", "daily_report"],
@@ -826,10 +960,81 @@ export function shopPublic(state, slug, viewer = null) {
   if (!shop) return fail("not_found", "Витрина не найдена.");
   const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
   const own = viewer && viewer.id === shop.ownerId;
+  const owner = state.users[shop.ownerId];
+  const following = Boolean(viewer && state.shopFollows?.[`${viewer.id}:${shop.id}`]);
+  const completed = Object.values(state.deals || {}).filter((deal) => deal.sellerId === shop.ownerId && deal.status === "completed").length;
+  const official = Boolean(shop.official || owner?.official);
+  const paid = viewer && (viewer.id === shop.ownerId || ((viewer.tariff === "PRO" || viewer.tariff === "BUSINESS") && (!viewer.tariffUntil || Date.parse(viewer.tariffUntil) > Date.now())) || (viewer.trialUntil && Date.parse(viewer.trialUntil) > Date.now()));
+  const reveal = Boolean(!viewer ? official : official || paid || own || viewer.accountType === "seller");
   return {
     ok: true,
-    shop: { ...shop, contacts: own ? shop.contacts : "" },
-    listings: listings.map((l) => publicListing(state, l)),
-    viewer: viewer ? viewer.id : null,
+    shop: {
+      slug: reveal ? shop.slug : "",
+      title: reveal ? shop.title : "Профессиональная витрина",
+      official,
+      description: shop.description || "",
+      city: shop.city || "",
+      delivery: shop.delivery || "",
+      paymentTerms: shop.paymentTerms || "",
+      warranty: shop.warranty || "",
+      rating: shop.rating || 0,
+      reviews: (shop.reviews || []).length,
+      confirmedDeals: completed,
+      contacts: own ? shop.contacts || "" : "",
+      role: owner?.role || "",
+      categories: owner?.categories || [],
+      following,
+      own: Boolean(own),
+      stockWarning: "",
+    },
+    listings: listings.map((l) => publicSafeListing(state, l, viewer)),
   };
+}
+
+function notifyShopFollowers(state, listing) {
+  if (!listing?.shopId) return;
+  state.notifications = state.notifications || [];
+  for (const follow of Object.values(state.shopFollows || {})) {
+    if (follow.shopId === listing.shopId && follow.userId !== listing.ownerId) {
+      state.notifications.unshift({
+        id: makeId("ntf"),
+        userId: follow.userId,
+        type: "shop_new",
+        text: `На полке новый товар: ${listing.title}`,
+        extra: { listingId: listing.id, shopId: listing.shopId },
+        read: false,
+        createdAt: nowIso(),
+      });
+    }
+  }
+  state.notifications = state.notifications.slice(0, 1000);
+}
+
+export function listPublicShops(state, { city = "", category = "", viewer = null } = {}) {
+  const cityQ = String(city || "").trim().toLowerCase();
+  const catQ = String(category || "").trim().toLowerCase();
+  const items = Object.values(state.shops)
+    .map((shop) => {
+      const owner = state.users[shop.ownerId];
+      if (!owner || owner.accountType === "seller" || shop.public === false) return null;
+      if (cityQ && !String(shop.city || "").toLowerCase().includes(cityQ) && !(owner.cities || []).some((item) => String(item).toLowerCase().includes(cityQ))) return null;
+      if (catQ && !(owner.categories || []).includes(catQ)) return null;
+      const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
+      const official = Boolean(shop.official || owner.official);
+      const paid = viewer && (viewer.id === shop.ownerId || ((viewer.tariff === "PRO" || viewer.tariff === "BUSINESS") && (!viewer.tariffUntil || Date.parse(viewer.tariffUntil) > Date.now())) || (viewer.trialUntil && Date.parse(viewer.trialUntil) > Date.now()));
+      const reveal = Boolean(!viewer || official || paid || viewer?.accountType === "seller");
+      return {
+        slug: reveal ? shop.slug : "",
+        title: reveal ? shop.title : "Профессиональная витрина",
+        city: shop.city || owner.city || "",
+        role: reveal ? owner.role : "",
+        categories: owner.categories || [],
+        listingCount: listings.length,
+        official,
+        preview: listings.slice(0, 3).map((l) => publicSafeListing(state, l, viewer)),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.listingCount - a.listingCount || a.title.localeCompare(b.title, "ru"));
+  return { ok: true, shops: items };
 }

@@ -62,7 +62,7 @@ test("чек не активирует подписку, подтвержден�
 test("повторная бронь чужим пользователем отклоняется", () => {
   const state = emptyState();
   const a = seller(state, "Продавец");
-  const b = registerUser(state, { name: "Покупатель", role: "customer", city: "Калуга" });
+  const b = registerUser(state, { name: "Покупатель", role: "reseller", city: "Калуга" });
   const c = registerUser(state, { name: "Второй", role: "reseller", city: "Тула" });
   const draft = createDraftFromText(state, a.user, "Продам iPhone 13 128 35000");
   const published = confirmDrafts(state, a.user, [draft.drafts[0].id], { priorityBuyout: false });

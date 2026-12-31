@@ -16,6 +16,8 @@ export const DEFAULT_SETTINGS = {
   refundDays: 3,
   referralBonusRub: 100,
   referralPaidForFreeMonth: 5,
+  referralDaysOne: 7,
+  referralDaysFive: 30,
   minMarginRub: 3000,
   buyoutBudgetRub: 150000,
   autoBuyEnabled: false,
@@ -92,6 +94,10 @@ export function emptyState() {
     marketingLeads: {},
     pendingMax: {},
     webhookSeen: {},
+    shopFollows: {},
+    integrations: {},
+    syncLog: [],
+    sync: {},
     seq: { invoice: 1000, deal: 1000, listing: 1000 },
   };
 }
@@ -167,6 +173,10 @@ function hydrateState(parsed) {
     marketingLeads: parsed.marketingLeads || {},
     pendingMax: parsed.pendingMax || {},
     webhookSeen: parsed.webhookSeen || {},
+    shopFollows: parsed.shopFollows || {},
+    integrations: parsed.integrations || {},
+    syncLog: parsed.syncLog || [],
+    sync: parsed.sync || {},
   };
 }
 

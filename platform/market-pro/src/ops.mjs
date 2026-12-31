@@ -1,20 +1,25 @@
 import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
 import { publicListing, searchListings, tariffOf } from "./market.mjs";
+import { PHOTO_LIMIT, normalizePhotos } from "./security.mjs";
 
 function fail(code, message) {
   return { ok: false, code, message };
 }
 
 export const COMMUNITIES = [
-  { id: "russia", title: "Общение предпринимателей России", kind: "talk" },
-  { id: "news", title: "Новости", kind: "info" },
-  { id: "rules", title: "Правила площадки", kind: "info" },
+  { id: "russia", title: "Общая торговля России", kind: "talk", welcome: "Здесь обсуждают закупку и продажу техники по России. Карточки товаров отправляйте с биржи, без спама и сторонней рекламы." },
+  { id: "news", title: "Новости", kind: "info", welcome: "Официальные новости площадки. Этот раздел только для сообщений MARKET PRO." },
+  { id: "rules", title: "Правила площадки", kind: "info", welcome: "Частный продавец публикует бесплатно. Профессиональные контакты открываются на PRO. Чек сам подписку не включает." },
   { id: "hot", title: "Горячие предложения", kind: "trade" },
   { id: "apple", title: "Apple", kind: "trade" },
+  { id: "samsung", title: "Samsung", kind: "trade" },
   { id: "android", title: "Android", kind: "trade" },
   { id: "pc", title: "Компьютеры", kind: "trade" },
   { id: "laptops", title: "Ноутбуки", kind: "trade" },
+  { id: "gpu", title: "Видеокарты", kind: "trade" },
+  { id: "tablets", title: "Планшеты", kind: "trade" },
+  { id: "accessories", title: "Аксессуары", kind: "trade" },
   { id: "consoles", title: "Игровые приставки", kind: "trade" },
   { id: "electronics", title: "Электроника", kind: "trade" },
   { id: "appliances", title: "Бытовая техника", kind: "trade" },
@@ -28,6 +33,10 @@ export const COMMUNITIES = [
   { id: "urgent", title: "Срочный выкуп", kind: "trade" },
   { id: "exchange", title: "Обмен", kind: "trade" },
   { id: "want", title: "Ищу товар", kind: "trade" },
+  { id: "suppliers", title: "Поставщики", kind: "trade" },
+  { id: "logistics", title: "Логистика", kind: "talk" },
+  { id: "partners", title: "Проверка контрагентов", kind: "talk" },
+  { id: "business", title: "Бизнес и развитие", kind: "talk" },
   { id: "regional", title: "Региональные сообщества", kind: "talk" },
   { id: "pro", title: "Закрытый PRO-клуб", kind: "pro" },
 ];
@@ -157,7 +166,7 @@ export function offerPrice(state, user, listingId, price) {
   if (listing.ownerId === user.id) return fail("own", "Нельзя предлагать цену на свой товар.");
   if (user.accountType === "seller") return fail("pro_required", "Предложения оставляют скупщики и перекупщики.");
   const tariff = tariffOf(state, user);
-  if (tariff.code === "FREE" && !tariff.trial) return fail("pro_expired", "Подписка закончилась. Витрина и сделки сохранены, новые предложения доступны после продления.");
+  if (tariff.code === "FREE" && !tariff.trial) return fail("pro_required", "Профессиональные предложения открываются на PRO. Просмотр карточки остаётся бесплатным.");
   const amount = Number(price);
   if (!amount) return fail("price", "Укажите цену.");
   listing.offers = listing.offers || [];
@@ -246,18 +255,19 @@ export function communityFeed(state, communityId, viewer) {
   else if (community.id === "want") listings = listings.filter((l) => l.intent === "buy");
   else if (community.id === "urgent") listings = listings.filter((l) => l.urgent);
   else if (community.id === "wholesale") listings = listings.filter((l) => l.wholesale || Number(l.qty) > 1);
-  else if (!["pro", "exchange", "regional"].includes(community.id)) listings = listings.filter((l) => l.category === community.id);
+  else if (!["pro", "exchange", "regional", "samsung", "gpu", "tablets", "accessories", "suppliers", "logistics", "partners", "business"].includes(community.id)) listings = listings.filter((l) => l.category === community.id);
   return { ok: true, community, listings: listings.map((l) => publicListing(state, l)), note: "Разделы работают внутри приложения: в MAX API нет создания групп и форумных веток." };
 }
 
 export function attachPhoto(state, user, draftId, dataUrl) {
   const draft = state.drafts[draftId];
   if (!draft || draft.ownerId !== user.id) return fail("not_found", "Черновик не найден.");
-  const raw = String(dataUrl || "");
-  if (!raw.startsWith("data:image/")) return fail("photo", "Нужна реальная фотография товара.");
-  if (raw.length > 550000) return fail("too_large", "Фото слишком большое для быстрой загрузки.");
-  draft.photos = [...(draft.photos || []), raw].slice(0, 6);
-  return { ok: true, draft };
+  const checked = normalizePhotos([dataUrl]);
+  if (!checked.ok) return checked;
+  const current = draft.photos || [];
+  if (current.length >= PHOTO_LIMIT) return fail("photo_limit", "Можно загрузить от 1 до 5 фото.");
+  draft.photos = [...current, checked.photos[0]];
+  return { ok: true, draft, photos: draft.photos.length };
 }
 
 export function listNotifications(state, user) {

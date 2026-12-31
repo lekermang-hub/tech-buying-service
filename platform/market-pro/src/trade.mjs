@@ -143,7 +143,14 @@ export function listAuctions(state) {
     if (auction.status === "open" && Date.parse(auction.endsAt) <= Date.now()) auction.status = "ended";
   }
   const items = Object.values(state.auctions || {}).map((auction) => ({
-    ...auction,
+    id: auction.id,
+    listingId: auction.listingId,
+    startPrice: auction.startPrice,
+    currentPrice: auction.currentPrice,
+    bidCount: (auction.bids || []).length,
+    status: auction.status,
+    endsAt: auction.endsAt,
+    createdAt: auction.createdAt,
     listing: state.listings[auction.listingId] ? publicListing(state, state.listings[auction.listingId]) : null,
   }));
   return { ok: true, items };
