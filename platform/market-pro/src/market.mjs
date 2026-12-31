@@ -105,6 +105,59 @@ export function publicInvites(publicBaseUrl, botLink = "https://max.ru/id4028109
   }));
 }
 
+export function promoKit(publicBaseUrl, botLink = "https://max.ru/id402810962699_bot") {
+  const base = String(publicBaseUrl || "").replace(/\/$/, "");
+  const bot = botLink || "https://max.ru/id402810962699_bot";
+  const invites = publicInvites(base, bot);
+  const sellers = `${bot}?startapp=sellers`;
+  const buyers = `${bot}?startapp=buyers`;
+  const market = `${bot}?startapp=market`;
+  const promo = base ? `${base}/promo` : "";
+  return {
+    ok: true,
+    city: "Калуга",
+    promo,
+    rules: [
+      "Сначала продавцы: объявление бесплатное, без лотов реклама пустая.",
+      "Потом скупщики и перекупы: им нужна полка и живые заявки.",
+      "Пишем только в свои каналы и тем, кто сам попросил ссылку.",
+      "Рассылок, холодных приглашений и платной рекламы нет.",
+    ],
+    posts: [
+      {
+        id: "sellers",
+        title: "Для продавцов",
+        text: `Продайте телефон или технику бесплатно.\n\nНа Скупка24 MARKET PRO выкладываете карточку: город, состояние, фото и цена. Скупщики предлагают свою цену. Телефон скрыт, пока вы сами его не откроете. Площадка деньги за товар не берёт.\n\nОткрыть: ${sellers}`,
+      },
+      {
+        id: "buyers",
+        title: "Для скупщиков и перекупов",
+        text: `Своя полка для скупки и перепродажи.\n\nСкупщик и перекуп видят заявки продавцов, держат витрину и пишут в чат по товару. Первые 7 дней PRO один раз, затем 500 ₽ за 30 дней. Автосписаний нет. Чек сам подписку не включает.\n\nОткрыть: ${buyers}`,
+      },
+      {
+        id: "market",
+        title: "Общий пост",
+        text: `Скупка24 MARKET PRO — биржа техники и полки перекупов.\n\nПродавцу размещение бесплатно. Перекупу — своя витрина. Стороны договариваются сами.\n\nОткрыть приложение: ${market}\nКоротко о площадке: ${promo || market}`,
+      },
+      {
+        id: "local",
+        title: "Калуга, первый круг",
+        text: `Калуга: можно бесплатно выложить телефон или технику и получить предложения от скупщиков.\n\nБез комиссии за товар. Контакт открываете сами.\n\n${sellers}`,
+      },
+    ],
+    week: [
+      { day: "День 1", action: "Пост для продавцов в своём канале Скупка24." },
+      { day: "День 2", action: "Короткий местный пост: Калуга, бесплатная карточка." },
+      { day: "День 3", action: "Пост для скупщиков и перекупов, когда появятся первые лоты." },
+      { day: "День 4", action: "QR продавцам и покупателям на точке, без обзвона." },
+      { day: "День 5", action: "Повтор для продавцов: как скрыт телефон и как проходит сделка." },
+      { day: "День 6", action: "Пригласить знакомых перекупов лично, только если они сами согласны." },
+      { day: "День 7", action: "Сверить переходы по ссылкам sellers / buyers / market и повторить сильный пост." },
+    ],
+    invites,
+  };
+}
+
 function ensureShop(state, user) {
   if (user.shopId && state.shops[user.shopId]) return state.shops[user.shopId];
   const shop = {
@@ -235,6 +288,24 @@ export function sessionUser(state, sessionId, now = Date.now()) {
 export function dropSession(state, sessionId) {
   if (sessionId) delete state.sessions[sessionId];
   return { ok: true };
+}
+
+export function noteVerifiedMax(state, { maxUserId, name, startParam } = {}) {
+  const id = Number(maxUserId);
+  if (!id) return null;
+  state.maxLogins = [
+    { maxUserId: id, name: name || "", startParam: startParam || "", at: nowIso() },
+    ...(state.maxLogins || []).filter((item) => Number(item.maxUserId) !== id),
+  ].slice(0, 20);
+  return state.maxLogins[0];
+}
+
+export function bindVerifiedSuperOwner(state, maxUserId) {
+  const id = Number(maxUserId);
+  const known = (state.maxLogins || []).some((item) => Number(item.maxUserId) === id)
+    || Object.values(state.users).some((user) => Number(user.maxUserId) === id);
+  if (!known) return fail("max_unverified", "Этот MAX ID ещё не подтверждён входом в Mini App.");
+  return bindSuperOwner(state, id);
 }
 
 export function rememberMaxTicket(state, payload, now = Date.now()) {
@@ -697,15 +768,18 @@ export function invitePack(state, user, publicBaseUrl) {
   const bot = state.settings.botLink;
   const start = `${bot}?start=ref_${user.referralCode}`;
   const web = publicBaseUrl ? `${publicBaseUrl.replace(/\/$/, "")}/#/join?ref=${user.referralCode}` : "";
-  const text = [
-    "Приглашаем вашу компанию присоединиться к СКУПКА24 MARKET PRO — единой торговой площадке для скупщиков, перекупщиков, комиссионных магазинов и поставщиков техники по всей России.",
-    "",
-    "Стоимость профессионального доступа — 500 рублей в месяц.",
-    `Подключиться: ${start}`,
-    "",
-    "СКУПКА24 MARKET PRO",
-    "Больше поставщиков. Больше покупателей. Больше возможностей.",
-  ].join("\n");
+  const seller = user.accountType === "seller";
+  const text = seller
+    ? [
+        "Продайте технику бесплатно на Скупка24 MARKET PRO.",
+        "Выкладываете карточку, скупщики предлагают цену. Телефон скрыт, пока вы сами его не откроете.",
+        `Открыть: ${bot}?startapp=sellers`,
+      ].join("\n")
+    : [
+        "Откройте свою полку на Скупка24 MARKET PRO.",
+        "Заявки с биржи, чат с продавцом. 7 дней PRO один раз, затем 500 ₽ за 30 дней. Автосписаний нет.",
+        `Подключиться: ${start}`,
+      ].join("\n");
   return { start, web, text, code: user.referralCode };
 }
 
@@ -788,6 +862,7 @@ export function ownerDashboard(state, now = Date.now()) {
       tasks: Object.values(state.staff?.tasks || {}),
     },
     settings: state.settings,
+    maxLogins: (state.maxLogins || []).slice(0, 20),
     autopilot: {
       enabled: true,
       ownerGets: ["interesting_buyout", "payments", "critical_errors", "disputes", "daily_report"],
@@ -826,10 +901,36 @@ export function shopPublic(state, slug, viewer = null) {
   if (!shop) return fail("not_found", "Витрина не найдена.");
   const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
   const own = viewer && viewer.id === shop.ownerId;
+  const owner = state.users[shop.ownerId];
   return {
     ok: true,
-    shop: { ...shop, contacts: own ? shop.contacts : "" },
+    shop: { ...shop, contacts: own ? shop.contacts : "", role: owner?.role || "", categories: owner?.categories || [] },
     listings: listings.map((l) => publicListing(state, l)),
     viewer: viewer ? viewer.id : null,
   };
+}
+
+export function listPublicShops(state, { city = "", category = "" } = {}) {
+  const cityQ = String(city || "").trim().toLowerCase();
+  const catQ = String(category || "").trim().toLowerCase();
+  const items = Object.values(state.shops)
+    .map((shop) => {
+      const owner = state.users[shop.ownerId];
+      if (!owner || owner.accountType === "seller" || shop.public === false) return null;
+      if (cityQ && !String(shop.city || "").toLowerCase().includes(cityQ) && !(owner.cities || []).some((item) => String(item).toLowerCase().includes(cityQ))) return null;
+      if (catQ && !(owner.categories || []).includes(catQ)) return null;
+      const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
+      return {
+        slug: shop.slug,
+        title: shop.title,
+        city: shop.city || owner.city || "",
+        role: owner.role,
+        categories: owner.categories || [],
+        listingCount: listings.length,
+        preview: listings.slice(0, 3).map((l) => publicListing(state, l)),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.listingCount - a.listingCount || a.title.localeCompare(b.title, "ru"));
+  return { ok: true, shops: items };
 }

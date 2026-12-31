@@ -19,7 +19,10 @@ import {
   expirePriority,
   invitePack,
   bindSuperOwner,
+  bindVerifiedSuperOwner,
+  noteVerifiedMax,
   publicInvites,
+  promoKit,
   dropSession,
   loginMaxUser,
   markSold,
@@ -36,6 +39,7 @@ import {
   searchListings,
   sessionUser,
   shopPublic,
+  listPublicShops,
   tariffOf,
   updateSettings,
 } from "./market.mjs";
@@ -154,8 +158,8 @@ export function createMarketServer({
       if (req.method === "OPTIONS") return send(res, 204, { ok: true });
       if (limitGet(`get:${ip}`) && req.method === "GET") return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
       if (req.method === "POST" && limitPost(`post:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
-      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname === "/staff" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
-        const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname === "/staff" ? "/staff.html" : url.pathname;
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname === "/staff" || url.pathname === "/promo" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
+        const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname === "/staff" ? "/staff.html" : url.pathname === "/promo" ? "/promo.html" : url.pathname;
         return serveWeb(res, rel);
       }
       if (req.method === "GET" && url.pathname === "/health") {
@@ -189,14 +193,19 @@ export function createMarketServer({
         const checked = validateMaxInitData(body.initData, botToken);
         if (!checked.ok) return send(res, 401, checked);
         const result = await withState((state) => {
+          noteVerifiedMax(state, {
+            maxUserId: checked.user.id,
+            name: checked.user.first_name || "",
+            startParam: checked.startParam || "",
+          });
           const existing = loginMaxUser(state, checked.user.id);
-          if (existing) return existing;
+          if (existing) return { ...existing, startParam: checked.startParam || "" };
           const ticket = rememberMaxTicket(state, {
             maxUserId: Number(checked.user.id),
             name: checked.user.first_name || "Партнёр MAX",
             referralCode: checked.startParam?.startsWith("ref_") ? checked.startParam.slice(4) : "",
           });
-          return { ok: true, needsProfile: true, ticket, name: checked.user.first_name || "" };
+          return { ok: true, needsProfile: true, ticket, name: checked.user.first_name || "", startParam: checked.startParam || "" };
         });
         return send(res, result.ok ? 200 : 400, result.user ? { ...result, user: publicUser(result.user) } : result);
       }
@@ -248,6 +257,23 @@ export function createMarketServer({
           const listings = searchExchange(state, Object.fromEntries(url.searchParams), user);
           return { ok: true, listings };
         });
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/home") {
+        const result = await withState((state) => {
+          const listings = searchExchange(state, {}, null);
+          const shops = listPublicShops(state);
+          return {
+            ok: true,
+            listings: listings.length,
+            shops: (shops.shops || []).length,
+            communities: COMMUNITIES.length,
+          };
+        });
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/shops") {
+        const result = await withState((state) => listPublicShops(state, { city: url.searchParams.get("city") || "", category: url.searchParams.get("category") || "" }));
         return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname.startsWith("/api/shop/")) {
@@ -346,6 +372,18 @@ export function createMarketServer({
       }
       if (req.method === "GET" && url.pathname === "/api/public-invites") {
         return send(res, 200, { ok: true, invites: publicInvites(publicBaseUrl) });
+      }
+      if (req.method === "GET" && url.pathname === "/api/promo-kit") {
+        const kit = promoKit(publicBaseUrl);
+        const qr = {};
+        for (const item of kit.invites) {
+          try {
+            qr[item.id] = qrSvg(item.startapp);
+          } catch {
+            qr[item.id] = "";
+          }
+        }
+        return send(res, 200, { ...kit, qr });
       }
       if (req.method === "GET" && url.pathname.startsWith("/api/community/")) {
         const id = url.pathname.slice("/api/community/".length);
@@ -673,6 +711,10 @@ export function createMarketServer({
         }
         if (req.method === "POST" && url.pathname === "/api/owner/bind-super") {
           const body = await readBody(req);
+          if (body.maxUserId && !body.initData) {
+            const result = await withState((state) => bindVerifiedSuperOwner(state, body.maxUserId));
+            return send(res, result.ok ? 200 : 400, result);
+          }
           const checked = validateMaxInitData(body.initData, botToken);
           if (!checked.ok) return send(res, 401, checked);
           const result = await withState((state) => bindSuperOwner(state, checked.user.id));
@@ -680,6 +722,9 @@ export function createMarketServer({
         }
         if (req.method === "GET" && url.pathname === "/api/owner/invites") {
           return send(res, 200, { ok: true, invites: publicInvites(publicBaseUrl) });
+        }
+        if (req.method === "GET" && url.pathname === "/api/owner/promo-kit") {
+          return send(res, 200, promoKit(publicBaseUrl));
         }
       }
       return send(res, 404, { ok: false, code: "not_found" });

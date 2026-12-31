@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { emptyState } from "../src/store.mjs";
-import { bindSuperOwner, createInvoice, isSuperOwner, menuFor, publicInvites, registerUser } from "../src/market.mjs";
+import { bindSuperOwner, bindVerifiedSuperOwner, createInvoice, isSuperOwner, listPublicShops, menuFor, noteVerifiedMax, promoKit, publicInvites, registerUser } from "../src/market.mjs";
 import { COMMUNITIES } from "../src/ops.mjs";
 import { postCommunityMessage } from "../src/exchange.mjs";
 
@@ -13,11 +13,44 @@ test("PRO счёт равен 500 ₽ и 30 дням после подтверж
   assert.equal(state.settings.proDays, 30);
 });
 
+test("полки показывают только витрины перекупов и скупщиков", () => {
+  const state = emptyState();
+  registerUser(state, { name: "Иван", accountType: "seller", role: "private", city: "Калуга" });
+  const pro = registerUser(state, { name: "Скупка Центр", role: "reseller", city: "Калуга", categories: ["apple"] });
+  const shelves = listPublicShops(state);
+  assert.equal(shelves.shops.length, 1);
+  assert.equal(shelves.shops[0].title, "Скупка Центр");
+  assert.equal(shelves.shops[0].slug, pro.shop.slug);
+  assert.equal(listPublicShops(state, { category: "android" }).shops.length, 0);
+});
+
 test("постоянные приглашения содержат startapp и веб-вход", () => {
   const invites = publicInvites("https://market.example");
   assert.equal(invites.length >= 6, true);
   assert.equal(invites[0].startapp.includes("startapp=buyers"), true);
   assert.equal(invites.find((item) => item.id === "sellers").web, "https://market.example/#/join/sellers");
+});
+
+test("пустая площадка не показывает чужие полки", () => {
+  const state = emptyState();
+  assert.equal(listPublicShops(state).shops.length, 0);
+  assert.equal(COMMUNITIES.length, 23);
+});
+
+test("бесплатный промо-набор ведёт продавцов и перекупов без рассылки", () => {
+  const kit = promoKit("https://market.example");
+  assert.equal(kit.promo, "https://market.example/promo");
+  assert.equal(kit.posts.some((item) => item.id === "sellers" && item.text.includes("startapp=sellers")), true);
+  assert.equal(kit.posts.some((item) => item.id === "buyers" && item.text.includes("startapp=buyers")), true);
+  assert.equal(kit.rules.some((item) => /рассыл/i.test(item)), true);
+});
+
+test("SUPER_OWNER закрепляется только за подтверждённым входом MAX", () => {
+  const state = emptyState();
+  assert.equal(bindVerifiedSuperOwner(state, 303).ok, false);
+  noteVerifiedMax(state, { maxUserId: 303, name: "Владелец", startParam: "market" });
+  assert.equal(bindVerifiedSuperOwner(state, 303).ok, true);
+  assert.equal(bindVerifiedSuperOwner(state, 404).ok, false);
 });
 
 test("SUPER_OWNER закрепляется один раз и получает отдельное меню", () => {

@@ -6,13 +6,13 @@ async function api(path, options = {}) {
   const token = localStorage.getItem(tokenKey) || "";
   const res = await fetch(path, {
     ...options,
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-market-token": token, ...(options.headers || {}) },
+    headers: { "content-type": "application/json", "x-market-token": token, ...(options.headers || {}) },
   });
   return res.json();
 }
 
 function login() {
-  box.innerHTML = `<div class="card"><h3>Вход владельца</h3><p class="muted">Токен создаётся локально и не публикуется.</p><label class="field">Токен<input id="tok"/></label><button class="btn" id="in">Открыть AUTOPILOT</button></div>`;
+  box.innerHTML = `<div class="card"><h3>Вход владельца</h3><p class="muted">Введите токен кабинета.</p><label class="field">Токен<input id="tok"/></label><button class="btn" id="in">Открыть кабинет</button></div>`;
   document.getElementById("in").onclick = () => {
     localStorage.setItem(tokenKey, document.getElementById("tok").value.trim());
     render();
@@ -23,12 +23,13 @@ async function render() {
   const data = await api("/api/owner/dashboard");
   if (!data.ok) return login();
   const invites = await api("/api/owner/invites");
+  const promo = await api("/api/owner/promo-kit");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
   const empPick = team.employees.map((e) => `<option value="${e.id}">${e.name}</option>`).join("");
   box.innerHTML = `
-    <section class="hero"><img src="/assets/pro-club.jpg" alt=""/><div class="hero-copy"><h1>AUTOPILOT</h1><p>Закупки, платежи, команда и задачи помощников.</p></div></section>
+    <section class="hero"><div class="hero-copy"><h1>Кабинет владельца</h1><p>Платежи подтверждайте только после поступления денег. Чек сам подписку не включает.</p></div></section>
     <div class="grid">
       <div class="card tone-0"><b>Продавцы</b><div class="stat">${data.freeSellers || 0}</div></div>
       <div class="card tone-1"><b>Активные PRO</b><div class="stat">${data.activePro || 0}</div></div>
@@ -45,12 +46,19 @@ async function render() {
         <button class="btn ghost" data-skip="${lot.id}">На биржу</button></p>`).join("") || "<p class='muted'>Нет интересных лотов</p>"}
     </div>
     <div class="card"><h3>SUPER_OWNER</h3>
-      <p>${data.settings?.superOwnerMaxUserId ? "Закреплён подтверждённый MAX ID." : "Ещё не закреплён. Нужен вход владельца через MAX."}</p>
+      <p>${data.settings?.superOwnerMaxUserId ? "Владелец закреплён. Повторно закреплять не нужно." : "Ещё не закреплён. Нужен вход владельца через MAX."}</p>
+      ${data.settings?.superOwnerMaxUserId ? "" : `${(data.maxLogins || []).map((item) => `<p>${item.name || "MAX"} · ${item.maxUserId} <button class="btn" data-bind="${item.maxUserId}">Закрепить</button></p>`).join("") || "<p class='muted'>Подтверждённых входов MAX пока нет.</p>"}
       <label class="field">initData Mini App<textarea id="ownerInit" rows="3" placeholder="Вставьте initData после входа в MAX"></textarea></label>
-      <button class="btn" id="bindSuper">Закрепить SUPER_OWNER</button>
+      <button class="btn" id="bindSuper">Закрепить SUPER_OWNER</button>`}
     </div>
     <div class="card"><h3>Постоянные приглашения</h3>
-      ${(invites.invites || []).map((item) => `<p><b>${item.title}</b><br>${item.startapp}<br>${item.web || ""}</p>`).join("")}
+      ${(invites.invites || []).map((item) => `<p><b>${item.title}</b><br>${item.startapp}<br>${item.web || ""}<br><button class="btn ghost" data-copy="${esc(item.startapp)}">Скопировать</button></p>`).join("")}
+    </div>
+    <div class="card"><h3>Бесплатное продвижение</h3>
+      <p class="muted">Сначала продавцы, потом перекупы. Рассылок нет. Пост в канал публикуйте сами, пока бот не администратор канала.</p>
+      <p><a href="/promo">Открыть посадочную страницу</a></p>
+      ${(promo.posts || []).map((item) => `<p><b>${esc(item.title)}</b><br>${esc(item.text).replaceAll("\n", "<br>")}<br><button class="btn ghost" data-copy="${esc(item.text)}">Скопировать пост</button></p>`).join("")}
+      ${(promo.week || []).map((item) => `<p><b>${esc(item.day)}</b> · ${esc(item.action)}</p>`).join("")}
     </div>
     <div class="card"><h3>Платежи</h3>
       ${(data.paymentsPending || []).map((inv) => `<p>${inv.number} · ${inv.amountRub} ₽ · ${inv.status}
@@ -185,6 +193,11 @@ box.onclick = async (e) => {
     const result = await api("/api/owner/moderate", { method: "POST", body: JSON.stringify({ userId: document.getElementById("modUser").value, action: t.dataset.mod, reason: "решение владельца" }) });
     if (!result.ok) alert(result.message);
   }
+  if (t.dataset.bind) {
+    const bound = await api("/api/owner/bind-super", { method: "POST", body: JSON.stringify({ maxUserId: Number(t.dataset.bind) }) });
+    alert(bound.ok ? "SUPER_OWNER закреплён." : bound.message || bound.code || "Не удалось закрепить.");
+    return render();
+  }
   if (t.id === "bindSuper") {
     const bound = await api("/api/owner/bind-super", { method: "POST", body: JSON.stringify({ initData: document.getElementById("ownerInit").value }) });
     alert(bound.ok ? "SUPER_OWNER закреплён." : bound.message || bound.code || "Не удалось закрепить.");
@@ -204,6 +217,10 @@ box.onclick = async (e) => {
   if (t.id === "addTask") {
     const [assigneeType, assigneeId] = document.getElementById("taskWho").value.split(":");
     await api("/api/owner/task", { method: "POST", body: JSON.stringify({ title: document.getElementById("taskTitle").value, assigneeId, assigneeType, priority: document.getElementById("taskPri").value }) });
+  }
+  if (t.dataset.copy) {
+    try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Скопировано"; } catch { alert(t.dataset.copy); }
+    return;
   }
   if (t.dataset.buy || t.dataset.skip || t.dataset.pay || t.dataset.rej || t.dataset.done || t.dataset.consent || t.dataset.invite || t.dataset.mod || t.id === "addEmp" || t.id === "addAs" || t.id === "addTask" || t.id === "saveSettings" || t.id === "addExp" || t.id === "addLead" || t.id === "saveKb") render();
 };

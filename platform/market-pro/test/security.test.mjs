@@ -64,9 +64,10 @@ test("сервер закрывает webhook без секрета, отвер�
     assert.equal(spoof.ok, false);
     const webhook = await json("/max/webhook", { method: "POST", body: JSON.stringify({ update_type: "bot_started" }) });
     assert.equal(webhook.ok, false);
-    const initData = signInitData({ auth_date: String(Math.floor(Date.now() / 1000)), user: JSON.stringify({ id: 42, first_name: "Макс" }) }, token);
+    const initData = signInitData({ auth_date: String(Math.floor(Date.now() / 1000)), start_param: "sellers", user: JSON.stringify({ id: 42, first_name: "Макс" }) }, token);
     const auth = await json("/api/max-auth", { method: "POST", body: JSON.stringify({ initData }) });
     assert.equal(auth.needsProfile, true);
+    assert.equal(auth.startParam, "sellers");
     const registered = await json("/api/register", { method: "POST", body: JSON.stringify({ accountType: "seller", name: "Макс", city: "Калуга", maxTicket: auth.ticket }) });
     assert.equal(registered.ok, true);
     const relogin = await json("/api/max-auth", { method: "POST", body: JSON.stringify({ initData }) });

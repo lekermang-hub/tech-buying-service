@@ -1,7 +1,7 @@
 {
   "name": "@skupka24/market-pro",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.3.0",
   "type": "module",
   "description": "СКУПКА24 MARKET PRO: торговая площадка первой очереди. Не входит в сборку витрины skypka24.com.",
   "scripts": {
