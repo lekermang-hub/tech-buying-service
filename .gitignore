@@ -29,6 +29,8 @@ tmp/
 
 # Локальные журналы новой платформы ATLAS
 platform/atlas/data/runtime/
+platform/atom-core/data/runtime/
+platform/atom-core/data/models/
 platform/atom-telegram/data/runtime/
 platform/atom-telegram/data/secrets.local.json
 platform/market-pro/data/runtime/

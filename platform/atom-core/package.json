@@ -1,0 +1,13 @@
+{
+  "name": "@atom/core-2027",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Экспериментальный стенд единого интеллекта АТОМ. Не входит в боевые сборки atoq.ru, Скупка24 и MAX.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/listen.mjs",
+    "measure": "node scripts/measure.mjs",
+    "experiment": "node scripts/run-experiment.mjs"
+  }
+}
