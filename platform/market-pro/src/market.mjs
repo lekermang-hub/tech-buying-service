@@ -47,6 +47,9 @@ export function menuFor(state, user) {
     { id: "pro", title: "PRO-клуб", show: true, locked: tariff.code === "FREE" && !tariff.trial, lockReason: "Закрытая биржа открывается после PRO или пробного периода." },
     { id: "pay", title: "Оплата подписки", show: Boolean(user) },
     { id: "want", title: "Ищу товар", show: true },
+    { id: "chats", title: "Торговые чаты", show: true },
+    { id: "eval", title: "ИИ-оценщик", show: Boolean(user), locked: !tariff.ai && !tariff.trial, lockReason: "ИИ-оценка доступна на PRO и в пробном периоде." },
+    { id: "analytics", title: "Аналитика", show: Boolean(user) },
     { id: "support", title: "Поддержка", show: true },
     { id: "settings", title: "Настройки", show: Boolean(user) },
   ];
@@ -189,10 +192,10 @@ export function createDraftFromText(state, user, text, extras = {}) {
   return { ok: true, drafts, needsConfirm: true };
 }
 
-export function createDraftsFromTable(state, user, text, source = "csv") {
+export function createDraftsFromTable(state, user, text, source = "csv", rowsOverride = null) {
   const tariff = tariffOf(state, user);
   if (!tariff.bulk) return fail("pro_required", "Массовая загрузка доступна на PRO и в пробном периоде.");
-  const rows = parseCsv(text);
+  const rows = rowsOverride || parseCsv(text);
   if (!rows.length) return fail("empty", "Не удалось прочитать позиции.");
   const drafts = rows.slice(0, 500).map((item) => {
     const draft = {
@@ -601,6 +604,7 @@ export function ownerDashboard(state, now = Date.now()) {
     disputes: Object.values(state.deals).filter((d) => d.status === "dispute"),
     referrals: Object.values(state.referrals),
     moderation: state.moderation.slice(0, 50),
+    complaints: (state.complaints || []).slice(0, 50),
     settings: state.settings,
     autopilot: {
       enabled: true,

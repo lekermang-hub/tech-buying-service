@@ -36,6 +36,16 @@ export const DEFAULT_SETTINGS = {
   ownerMaxUserIds: [],
 };
 
+export function defaultKnowledge() {
+  return [
+    { id: "kb_reg", q: "Как зарегистрироваться?", a: "Укажите имя, город и роль. Система создаст профиль и витрину, пробный PRO включается автоматически." },
+    { id: "kb_lot", q: "Как быстро выложить товар?", a: "Отправьте одно сообщение: модель, память, АКБ и цену. Проверьте черновик и подтвердите публикацию." },
+    { id: "kb_pay", q: "Как оплатить PRO?", a: "Выставьте счёт на 500 ₽, переведите по реквизитам с назначением платежа и загрузите подтверждение. Подписка включится только после проверки владельцем." },
+    { id: "kb_buyout", q: "Что такое приоритетный выкуп?", a: "После согласия продавца лот 5 минут виден Скупка24. Если владелец не ответил, товар сам выходит на общую биржу." },
+    { id: "kb_deal", q: "Кто принимает оплату за товар?", a: "На первом этапе покупатель и продавец рассчитываются напрямую. Площадка не хранит деньги участников." },
+  ];
+}
+
 export function emptyState() {
   return {
     version: 1,
@@ -50,6 +60,9 @@ export function emptyState() {
     deals: {},
     referrals: {},
     wants: {},
+    notifications: [],
+    complaints: [],
+    knowledge: defaultKnowledge(),
     moderation: [],
     audit: [],
     sessions: {},
@@ -69,7 +82,14 @@ export async function loadState(dataDir) {
   try {
     const raw = await fs.readFile(file, "utf8");
     const parsed = JSON.parse(raw);
-    return { ...emptyState(), ...parsed, settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) } };
+    return {
+      ...emptyState(),
+      ...parsed,
+      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+      knowledge: parsed.knowledge?.length ? parsed.knowledge : defaultKnowledge(),
+      notifications: parsed.notifications || [],
+      complaints: parsed.complaints || [],
+    };
   } catch (error) {
     if (error && error.code === "ENOENT") {
       const state = emptyState();

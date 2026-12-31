@@ -39,6 +39,10 @@ async function render() {
         <button class="btn" data-pay="${inv.id}">Подтвердить</button>
         <button class="btn ghost" data-rej="${inv.id}">Отклонить</button></p>`).join("") || "<p class='muted'>Очередь пуста</p>"}
     </div>
+    <div class="card"><h3>Споры и жалобы</h3>
+      ${(data.disputes || []).map((d) => `<p>${d.number} · ${d.status}</p>`).join("") || "<p class='muted'>Споров нет</p>"}
+      ${(data.complaints || []).map((c) => `<p>${c.reason} · ${c.status}</p>`).join("")}
+    </div>
     <div class="card"><h3>Настройки</h3>
       <p>PRO: ${data.settings.tariffs.PRO.priceRub} ₽ · приоритет ${data.settings.buyoutSeconds} сек · trial ${data.settings.trialDays} дн.</p>
       <p class="muted">Автопокупка за деньги владельца выключена.</p>

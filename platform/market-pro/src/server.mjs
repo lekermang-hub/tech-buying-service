@@ -32,8 +32,25 @@ import {
   tariffOf,
   updateSettings,
 } from "./market.mjs";
+import {
+  COMMUNITIES,
+  addReview,
+  answerKnowledge,
+  attachPhoto,
+  bulkStatus,
+  communityFeed,
+  evaluateListing,
+  fileComplaint,
+  listNotifications,
+  matchWantsForListing,
+  offerPrice,
+  refreshListing,
+  updateProfile,
+  userAnalytics,
+} from "./ops.mjs";
 import { qrSvg } from "./qr.mjs";
 import { loadState, saveState } from "./store.mjs";
+import { parseXlsx } from "./xlsx.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -44,6 +61,13 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
       const state = await loadState(dataDir);
       expirePriority(state);
       const result = await fn(state);
+      expirePriority(state);
+      for (const listing of Object.values(state.listings)) {
+        if (listing.status === "exchange" && !listing.wantMatched) {
+          matchWantsForListing(state, listing);
+          listing.wantMatched = true;
+        }
+      }
       await saveState(dataDir, state);
       return result;
     });
@@ -59,7 +83,7 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         return serveWeb(res, rel);
       }
       if (req.method === "GET" && url.pathname === "/health") {
-        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 1 });
+        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2 });
       }
       if (req.method === "GET" && url.pathname === "/api/meta") {
         return send(res, 200, { ok: true, roles: ROLES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: false });
@@ -103,6 +127,10 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         const body = await readBody(req);
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
+          if (body.xlsxBase64) {
+            const rows = parseXlsx(Buffer.from(body.xlsxBase64, "base64"));
+            return createDraftsFromTable(state, user, "", "xlsx", rows);
+          }
           return createDraftsFromTable(state, user, body.text, body.source || "csv");
         });
         return send(res, result.ok ? 200 : 400, result);
@@ -168,6 +196,72 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         const body = await readBody(req);
         const result = await withState((state) => markSold(state, sessionUser(state, bearer(req)), body.listingId));
         return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/profile") {
+        const body = await readBody(req);
+        const result = await withState((state) => updateProfile(state, sessionUser(state, bearer(req)), body));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/offer") {
+        const body = await readBody(req);
+        const result = await withState((state) => offerPrice(state, sessionUser(state, bearer(req)), body.listingId, body.price));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/review") {
+        const body = await readBody(req);
+        const result = await withState((state) => addReview(state, sessionUser(state, bearer(req)), body.dealId, body.rating, body.text));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/complaint") {
+        const body = await readBody(req);
+        const result = await withState((state) => fileComplaint(state, sessionUser(state, bearer(req)), body));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/photo") {
+        const body = await readBody(req);
+        const result = await withState((state) => attachPhoto(state, sessionUser(state, bearer(req)), body.draftId, body.dataUrl));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/bulk-status") {
+        const body = await readBody(req);
+        const result = await withState((state) => bulkStatus(state, sessionUser(state, bearer(req)), body.listingIds, body.status));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/refresh") {
+        const body = await readBody(req);
+        const result = await withState((state) => refreshListing(state, sessionUser(state, bearer(req)), body.listingId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/eval") {
+        const result = await withState((state) => evaluateListing(state, state.listings[url.searchParams.get("listingId")]));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/analytics") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? userAnalytics(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/communities") {
+        return send(res, 200, { ok: true, communities: COMMUNITIES });
+      }
+      if (req.method === "GET" && url.pathname.startsWith("/api/community/")) {
+        const id = url.pathname.slice("/api/community/".length);
+        const result = await withState((state) => communityFeed(state, id, sessionUser(state, bearer(req))));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/notifications") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? listNotifications(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/support") {
+        const body = await readBody(req);
+        const result = await withState((state) => answerKnowledge(state, body.text));
+        return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/mine") {
         const result = await withState((state) => {

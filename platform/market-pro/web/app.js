@@ -24,7 +24,7 @@ function nav() {
     ["add", "Товар"],
     ["buy", "Биржа"],
     ["shop", "Витрина"],
-    ["more", "Ещё"],
+    ["chats", "Чаты"],
   ];
   document.getElementById("nav").innerHTML = items
     .map(([id, title]) => `<button class="${state.view === id ? "active" : ""}" data-view="${id}">${title}</button>`)
@@ -118,6 +118,9 @@ function buyView() {
         <div class="muted">${lot.city || "город не указан"} · ${lot.sellerName} · рейтинг ${lot.sellerRating}</div>
         <div class="row">
           <button class="btn" data-reserve="${lot.id}">Бронь</button>
+          <button class="btn ghost" data-offer="${lot.id}">Своя цена</button>
+          <button class="btn ghost" data-eval="${lot.id}">Оценка</button>
+          <button class="btn ghost" data-complain="${lot.id}">Жалоба</button>
         </div>
       </article>`,
     )
@@ -140,9 +143,19 @@ async function shopView() {
     <div class="grid">${lots || "<p class='muted'>Опубликуйте первый товар.</p>"}</div>`;
 }
 
+async function chatsView() {
+  const meta = await api("/api/communities");
+  const buttons = (meta.communities || []).map((c) => `<button class="btn ghost" data-community="${c.id}">${c.title}</button>`).join("");
+  const feed = state.community ? await api(`/api/community/${state.community}`) : { listings: [], note: "Выберите раздел. Веток в MAX API нет, категории открываются здесь." };
+  const lots = (feed.listings || []).map((lot) => `<div class="card"><b>${lot.title}</b><div class="price">${lot.price} ₽</div></div>`).join("");
+  return `<div class="card"><h3>Торговые разделы</h3><p class="muted">${feed.note || feed.message || ""}</p><div class="row">${buttons}</div></div><div class="grid">${lots}</div>`;
+}
+
 async function moreView() {
   if (!state.me) return homeView();
   const mine = await api("/api/mine");
+  const analytics = await api("/api/analytics");
+  const notes = await api("/api/notifications");
   return `
     <div class="card">
       <h3>Оплата PRO — 500 ₽</h3>
@@ -151,12 +164,37 @@ async function moreView() {
       <div id="invoiceBox"></div>
     </div>
     <div class="card">
+      <h3>Аналитика</h3>
+      <p>Активные: ${analytics.active || 0} · продано: ${analytics.sold || 0} · сделки: ${analytics.deals || 0} · бонусы: ${analytics.bonusRub || 0} ₽</p>
+    </div>
+    <div class="card">
+      <h3>Настройки витрины</h3>
+      <label class="field">Город<input id="setCity" value="${state.me.user.city || ""}"/></label>
+      <label class="field">Контакты<input id="setContacts" value="${state.me.shop?.contacts || ""}"/></label>
+      <button class="btn" id="saveProfile">Сохранить</button>
+    </div>
+    <div class="card">
+      <h3>Поддержка</h3>
+      <label class="field"><input id="supportText" placeholder="Как оплатить PRO?"/></label>
+      <button class="btn ghost" id="supportBtn">Спросить</button>
+      <p id="supportAnswer" class="muted"></p>
+    </div>
+    <div class="card">
+      <h3>Уведомления</h3>
+      ${(notes.items || []).map((n) => `<p>${n.text}</p>`).join("") || "<p class='muted'>Пока тихо</p>"}
+    </div>
+    <div class="card">
       <h3>Мои товары</h3>
-      ${(mine.listings || []).map((l) => `<p>${l.title} · ${l.price} ₽ · ${l.status} <button class="btn ghost" data-sold="${l.id}">Продан</button></p>`).join("") || "<p class='muted'>Пусто</p>"}
+      ${(mine.listings || []).map((l) => `<p>${l.title} · ${l.price} ₽ · ${l.status} <button class="btn ghost" data-sold="${l.id}">Продан</button> <button class="btn ghost" data-refresh="${l.id}">Актуально</button></p>`).join("") || "<p class='muted'>Пусто</p>"}
     </div>
     <div class="card">
       <h3>Мои сделки</h3>
-      ${(mine.deals || []).map((d) => `<p>${d.number} · ${d.status} <button class="btn ghost" data-deal="${d.id}">Завершить</button></p>`).join("") || "<p class='muted'>Пока нет</p>"}
+      ${(mine.deals || []).map((d) => `<p>${d.number} · ${d.status}
+        <button class="btn ghost" data-deal="${d.id}" data-act="agree">Согласовать</button>
+        <button class="btn ghost" data-deal="${d.id}" data-act="paid_direct">Оплата напрямую</button>
+        <button class="btn ghost" data-deal="${d.id}" data-act="shipped">Отправлено</button>
+        <button class="btn ghost" data-deal="${d.id}" data-act="complete">Завершить</button>
+        <button class="btn ghost" data-deal="${d.id}" data-act="dispute">Спор</button></p>`).join("") || "<p class='muted'>Пока нет</p>"}
     </div>`;
 }
 
@@ -172,6 +210,7 @@ async function render() {
   }
   if (state.view === "shop") $(await shopView());
   if (state.view === "more") $(await moreView());
+  if (state.view === "chats") $(await chatsView());
 }
 
 document.getElementById("themeBtn").onclick = () => {
@@ -207,7 +246,7 @@ document.getElementById("app").onclick = async (e) => {
     return render();
   }
   if (t.dataset.menu) {
-    const map = { add: "add", bulk: "add", buy: "buy", hot: "buy", showcase: "shop", goods: "more", deals: "more", invite: "shop", pay: "more", want: "add", support: "more", settings: "more", pro: "buy" };
+    const map = { add: "add", bulk: "add", buy: "buy", hot: "buy", showcase: "shop", goods: "more", deals: "more", invite: "shop", pay: "more", want: "add", support: "more", settings: "more", pro: "chats", chats: "chats", eval: "buy", analytics: "more" };
     const item = (state.me.menu || []).find((m) => m.id === t.dataset.menu);
     if (item?.locked) notice(item.lockReason);
     state.view = map[t.dataset.menu] || "home";
@@ -270,9 +309,42 @@ document.getElementById("app").onclick = async (e) => {
     return render();
   }
   if (t.dataset.deal) {
-    const result = await api("/api/deal", { method: "POST", body: JSON.stringify({ dealId: t.dataset.deal, action: "complete" }) });
+    const result = await api("/api/deal", { method: "POST", body: JSON.stringify({ dealId: t.dataset.deal, action: t.dataset.act || "complete" }) });
     alert(result.ok ? `Статус: ${result.deal.status}` : result.message);
     return render();
+  }
+  if (t.dataset.offer) {
+    const price = prompt("Ваша цена, ₽");
+    if (!price) return;
+    const result = await api("/api/offer", { method: "POST", body: JSON.stringify({ listingId: t.dataset.offer, price }) });
+    alert(result.ok ? "Предложение отправлено продавцу." : result.message);
+  }
+  if (t.dataset.eval) {
+    const result = await api(`/api/eval?listingId=${encodeURIComponent(t.dataset.eval)}`);
+    alert(result.ok ? `Рынок: ${result.marketPrice || "мало данных"} · ${result.liquidity}. ${result.notes.join(" ")}` : result.message);
+  }
+  if (t.dataset.complain) {
+    const reason = prompt("Причина жалобы");
+    if (!reason) return;
+    const result = await api("/api/complaint", { method: "POST", body: JSON.stringify({ listingId: t.dataset.complain, reason }) });
+    alert(result.ok ? "Жалоба принята." : result.message);
+  }
+  if (t.dataset.refresh) {
+    await api("/api/refresh", { method: "POST", body: JSON.stringify({ listingId: t.dataset.refresh }) });
+    return render();
+  }
+  if (t.dataset.community) {
+    state.community = t.dataset.community;
+    return render();
+  }
+  if (t.id === "saveProfile") {
+    await api("/api/profile", { method: "POST", body: JSON.stringify({ city: document.getElementById("setCity").value, contacts: document.getElementById("setContacts").value }) });
+    notice("Настройки сохранены.");
+    return render();
+  }
+  if (t.id === "supportBtn") {
+    const result = await api("/api/support", { method: "POST", body: JSON.stringify({ text: document.getElementById("supportText").value }) });
+    document.getElementById("supportAnswer").textContent = result.answer || "";
   }
 };
 
