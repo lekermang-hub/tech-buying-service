@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <title>АТОМ CORE 2027 — полный отчёт</title>
+  <style>
+    @page { size: A4; margin: 16mm 14mm 18mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #142033;
+      font: 11.5pt/1.45 "Segoe UI", Arial, sans-serif;
+    }
+    h1 { font-size: 22pt; margin: 0 0 8px; color: #0b1b36; }
+    h2 { font-size: 15pt; margin: 22px 0 8px; color: #16325c; page-break-after: avoid; }
+    h3 { font-size: 12.5pt; margin: 16px 0 6px; color: #1d3f73; page-break-after: avoid; }
+    p, li { orphans: 3; widows: 3; }
+    .cover {
+      background: #050810;
+      color: #f5f7fc;
+      padding: 28px 26px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+    .cover .kicker { color: #b9d7ff; letter-spacing: .08em; text-transform: uppercase; font-size: 10pt; }
+    .cover h1 { color: #f5f7fc; }
+    .cover p { color: #b9d7ff; }
+    .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 14px; }
+    .meta div { background: #101b32; padding: 8px 10px; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 10.5pt; }
+    th, td { border: 1px solid #c9d6ea; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #eaf1fb; }
+    code, .path { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+    .ok { color: #0b6b3a; font-weight: 600; }
+    .wait { color: #8a5a00; font-weight: 600; }
+    .note { background: #f4f7fb; border-left: 4px solid #367eff; padding: 8px 12px; margin: 10px 0; }
+    img { max-width: 100%; height: auto; border-radius: 10px; }
+    .gallery { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .caption { color: #4a5b73; font-size: 9.5pt; margin: 4px 0 12px; }
+    ul { padding-left: 18px; }
+    .small { font-size: 10pt; color: #3d4d63; }
+    .keep { page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <section class="cover">
+    <div class="kicker">АТОМ AI · atoq.ru · стенд 2027</div>
+    <h1>Полный отчёт ATOM CORE 2027</h1>
+    <p>Что сделано, какой код собран и что получилось лучше. 31 декабря 2026, 20:30 MSK.</p>
+    <div class="meta">
+      <div>Стенд: http://127.0.0.1:8801</div>
+      <div>Голос производства: Deep_Voice_Man</div>
+      <div>Платный лимит стенда: 0 ₽</div>
+      <div>Публикация: выключена</div>
+    </div>
+  </section>
+
+  <h2>1. Короткий итог</h2>
+  <p>Собран отдельный экспериментальный стенд единого помощника АТОМ. Проект не начинался заново: сохранены живая сфера, характер АТОМа, голос <code>Deep_Voice_Man</code>, каталог Polza и журнал балансов ATLAS. Боевые сайты atoq.ru, Скупка24, MAX и касса магазина не менялись.</p>
+  <p>Итоговый эксперимент выполнен локально: карточка товара, рекламный ролик и сайт собраны, проект сохранён на ПК. Телефон к компьютеру не был подключён, поэтому открытие на телефоне честно остановлено. Платные модели не вызывались.</p>
+  <div class="note">Стенд — рабочий прототип на отдельном контуре. Это ещё не замена живому АТОМу на atoq.ru.</div>
+
+  <h2>2. Что уже было до этой работы</h2>
+  <table>
+    <tr><th>Контур</th><th>Состояние на старте</th></tr>
+    <tr><td>atoq.ru</td><td>Живой продукт: чат, фото, видео, музыка, голос, поиск по сайтам, сценарии карточки товара. Каталог 378 моделей.</td></tr>
+    <tr><td>Голос</td><td>MiniMax <code>Deep_Voice_Man</code>. Клиент TTS передаёт только <code>{ text }</code>. Поток STT/ask/TTS на живом контуре не включён.</td></tr>
+    <tr><td>Сфера и память</td><td>Код в <code>src/atom</code>: живая сфера, Memory 3.0, barge-in на GitHub-ветках. Живой Poehali-контур отличается от GitHub.</td></tr>
+    <tr><td>ATLAS</td><td><code>platform/atlas</code>: каталог Polza, кабинет, журнал балансов, устройства со статусом без удалённого управления.</td></tr>
+    <tr><td>Telegram</td><td><code>platform/atom-telegram</code>, порт 8790, тестовый режим.</td></tr>
+    <tr><td>ПК-версия</td><td>Tauri-оболочка в репозитории — кабинет Скупка24, не отдельный АТОМ.</td></tr>
+  </table>
+  <p>Документы ATLAS ещё писали, что atoq.ru на парковке. Проверка 31.12.2026 показала: сайт открывается.</p>
+
+  <h2>3. Что сделано</h2>
+  <h3>3.1. Изучение текущего АТОМа</h3>
+  <ul>
+    <li>Прочитаны текущее состояние, голосовой движок, живая сфера, интеграция Poehali, архитектура ATLAS.</li>
+    <li>Проверены каталог Polza, биллинг, устройства, Telegram-стенд и живой atoq.ru.</li>
+    <li>Зафиксировано: второй микрофон, второй голос и вторая касса не создаются.</li>
+  </ul>
+
+  <h3>3.2. Исследование открытых проектов</h3>
+  <table>
+    <tr><th>Направление</th><th>Проекты</th><th>Решение</th></tr>
+    <tr><td>Голос</td><td>LiveKit Agents, Pipecat, whisper.cpp</td><td>Идеи потока, VAD и перебивания взяты. Чужой код не копировался. Модели LiveKit turn detector вне LiveKit не используются.</td></tr>
+    <tr><td>Интеллект</td><td>LiteLLM, Dify, LibreChat, Open WebUI, LobeHub</td><td>Каталог АТОМа уже Polza. Dify, Open WebUI и LobeHub имеют лицензионные ограничения для коммерческого встраивания.</td></tr>
+    <tr><td>Студия</td><td>ComfyUI, React Flow, Fabric.js, bolt.diy</td><td>ComfyUI — GPL-3.0, код в АТОМ не копируется. React Flow и Fabric.js подходят позже для графа и холста.</td></tr>
+    <tr><td>Устройства</td><td>UFO, Pywinauto, Mobilerun, scrcpy, Appium</td><td>Только явные действия после согласия владельца. Скрытый доступ закрыт.</td></tr>
+    <tr><td>Наблюдение</td><td>Grafana Tempo</td><td>AGPL-3.0. Стенд пишет свои трассы, Tempo в продукт не вшит.</td></tr>
+  </table>
+  <p>Дополнительно найдены Silero VAD (MIT) и Kokoro-82M (Apache-2.0). Kokoro не заменяет Deep_Voice_Man.</p>
+
+  <h3>3.3. Отдельный стенд</h3>
+  <p>Новый контур: <code>platform/atom-core</code>. Сервер слушает только <code>127.0.0.1:8801</code>. Документы: <code>docs/atom-core</code>.</p>
+
+  <h2>4. Какой код собран</h2>
+  <table>
+    <tr><th>Файл</th><th>Строк</th><th>Назначение</th></tr>
+    <tr><td><code>src/config.mjs</code></td><td>12</td><td>Имя стенда, порт, голос Deep_Voice_Man, лимит 0 ₽</td></tr>
+    <tr><td><code>src/listen.mjs</code></td><td>10</td><td>Запуск локального сервера</td></tr>
+    <tr><td><code>src/server.mjs</code></td><td>119</td><td>HTTP: стенд, звуки, ходы, подтверждение, результаты</td></tr>
+    <tr><td><code>src/runtime.mjs</code></td><td>72</td><td>Связка хода, студии, квитанций и трасс</td></tr>
+    <tr><td><code>src/voice/wav.mjs</code></td><td>71</td><td>Чтение WAV и поиск первого слышимого звука</td></tr>
+    <tr><td><code>src/voice/sounds.mjs</code></td><td>54</td><td>Оригинальные звуки состояний АТОМа</td></tr>
+    <tr><td><code>src/voice/vad.mjs</code></td><td>23</td><td>Конец фразы по тишине</td></tr>
+    <tr><td><code>src/voice/latency.mjs</code></td><td>64</td><td>Замеры этапов, без учёта звука ожидания</td></tr>
+    <tr><td><code>src/voice/local-tts.mjs</code></td><td>59</td><td>Локальный замер синтеза Windows, не Deep_Voice_Man</td></tr>
+    <tr><td><code>src/voice/pipeline.mjs</code></td><td>84</td><td>Диалог, память, стоп, перебивание</td></tr>
+    <tr><td><code>src/brain/memory.mjs</code></td><td>31</td><td>Первый вопрос сохраняется</td></tr>
+    <tr><td><code>src/brain/router.mjs</code></td><td>51</td><td>Выбор намерения, агентов и модели каталога</td></tr>
+    <tr><td><code>src/brain/cost.mjs</code></td><td>61</td><td>Смета и квитанции на журнале ATLAS</td></tr>
+    <tr><td><code>src/studio/plan.mjs</code></td><td>53</td><td>План студии и смета до запуска</td></tr>
+    <tr><td><code>src/studio/pipeline.mjs</code></td><td>72</td><td>Подтверждение, создание, сохранение</td></tr>
+    <tr><td><code>src/studio/render.mjs</code></td><td>131</td><td>Карточка, ролик, сайт</td></tr>
+    <tr><td><code>src/devices/bridge.mjs</code></td><td>138</td><td>Защищённый Device Bridge</td></tr>
+    <tr><td><code>src/knowledge/bangs.mjs</code></td><td>40</td><td>Поиск по сайтам в духе Kagi Bangs</td></tr>
+    <tr><td><code>src/knowledge/traces.mjs</code></td><td>35</td><td>История задач и ошибок</td></tr>
+    <tr><td><code>web/index.html, app.css, app.js, sphere.js</code></td><td>242</td><td>Демонстрационный стенд со сферой</td></tr>
+    <tr><td><code>scripts/measure.mjs</code></td><td>121</td><td>Реальные замеры задержки</td></tr>
+    <tr><td><code>scripts/run-experiment.mjs</code></td><td>72</td><td>Итоговый эксперимент</td></tr>
+    <tr><td><code>scripts/render_card.py, render_promo.py</code></td><td>108</td><td>Сборка карточки и рекламного кадра</td></tr>
+    <tr><td><code>test/core.test.mjs</code></td><td>104</td><td>10 проверок стенда</td></tr>
+  </table>
+  <p>Стенд использует существующие модули ATLAS: каталог, выбор модели, журнал, биллинг, pairing устройств. Новой кассы нет.</p>
+  <p>Изменён только <code>.gitignore</code>: runtime и модель whisper не попадают в git.</p>
+
+  <h2>5. Что получилось лучше</h2>
+  <table>
+    <tr><th>Было</th><th>Стало на стенде</th></tr>
+    <tr><td>Живой ask/STT/TTS ждут полный ответ. Замеры Poehali 7–10 с ранее не перепроверялись.</td><td>Появился измеримый контур: этапы VAD, понимание, первый содержательный звук. Текстовый ход дал 422 мс до содержательного WAV.</td></tr>
+    <tr><td>Память живого клиента режет историю через slice.</td><td>Стенд хранит первый вопрос и отвечает: «Что я спрашивал в начале?»</td></tr>
+    <tr><td>Перебивание на живом STT могло накладывать запросы.</td><td>Есть стоп и barge-in на одном контроллере хода.</td></tr>
+    <tr><td>Студия, устройства и смета жили в разных местах.</td><td>Одна цепочка: понять → план → смета → подтверждение → файлы → сохранение.</td></tr>
+    <tr><td>Устройства ATLAS принимали только status/notify и ничего не исполняли.</td><td>Можно сохранить результаты на этот ПК после согласия. Телефон открывается только если подключён.</td></tr>
+    <tr><td>Не было единого журнала стенда: задержка, расход, разрешение.</td><td>Пишутся трассы, квитанции и измерения.</td></tr>
+    <tr><td>Поиск bangs жил на atoq.ru отдельно от ядра.</td><td>Стенд понимает «Найди на GitHub…» и ярлык <code>!gh</code>.</td></tr>
+  </table>
+  <p>Лучше стало в проверяемости и связке сценария. Живой голос Deep_Voice_Man и публикация atoq.ru остались как были — это сделано специально.</p>
+
+  <h2>6. Замеры</h2>
+  <p>Цель 1,5 секунды считается от конца речи до первого содержательного звука ответа. Звук ожидания в цифру не входит. Платные API не вызывались.</p>
+  <table>
+    <tr><th>Путь</th><th>Результат</th><th>Цель 1,5 с</th></tr>
+    <tr><td>Понимание текста</td><td>1 мс</td><td class="ok">да</td></tr>
+    <tr><td>Сборка звука listen</td><td>4 мс</td><td class="ok">да</td></tr>
+    <tr><td>Текст → локальный содержательный WAV</td><td>422 мс</td><td class="ok">да</td></tr>
+    <tr><td>whisper.cpp tiny, русская фраза около 4 с</td><td>1894 мс</td><td class="wait">нет</td></tr>
+    <tr><td>Полная локальная петля STT + ответ + TTS</td><td>2311 мс</td><td class="wait">нет</td></tr>
+    <tr><td>Боевой Deep_Voice_Man / MiniMax</td><td>не измерялся</td><td class="wait">нет данных</td></tr>
+  </table>
+  <div class="note">Локальный синтез для замера — Windows Irina. Это измерительный голос стенда. Боевой голос АТОМа не подменялся. Распознавание tiny на фразе «АТОМ готов помочь с карточкой товара» получилось слабым: «А там готов по мощь карты чкайдовара» плюс служебный хвост субтитров.</div>
+
+  <h2>7. Итоговый эксперимент</h2>
+  <p>Команда: «АТОМ, создай карточку товара „Янтарный флакон“, рекламное видео и сайт, сохрани результаты на моём ПК и открой их на телефоне».</p>
+  <table>
+    <tr><th>Шаг</th><th>Факт</th></tr>
+    <tr><td>Понимание</td><td>Намерение студии, товар «Янтарный флакон»</td></tr>
+    <tr><td>План</td><td>Карточка, видео, сайт, сохранение, проверка телефона</td></tr>
+    <tr><td>Смета</td><td>Оценка каталога 0,11 ₽, списание 0 ₽</td></tr>
+    <tr><td>Подтверждение</td><td>Без слова СОГЛАСЕН выполнение отклоняется</td></tr>
+    <tr><td>Карточка</td><td>PNG 1080×1350, 50 484 байт</td></tr>
+    <tr><td>Видео</td><td>MP4 H.264 1280×720, 6 секунд, 150 кадров</td></tr>
+    <tr><td>Сайт</td><td>HTML с карточкой и роликом, публикация на atoq.ru не выполнялась</td></tr>
+    <tr><td>ПК</td><td>Сохранено в C:\Users\Rog\ATOM-Core\</td></tr>
+    <tr><td>Телефон</td><td>Не подключён. Android: adb нет. iPhone не обнаружен.</td></tr>
+    <tr><td>Сборка</td><td>845 мс локально</td></tr>
+  </table>
+
+  <div class="keep">
+    <h3>Демонстрация стенда</h3>
+    <img src="stand.png" alt="Стенд ATOM CORE 2027" />
+    <p class="caption">Живая сфера, задача, громкость эффектов и подтверждение суммы.</p>
+  </div>
+  <div class="gallery keep">
+    <div>
+      <img src="card.png" alt="Карточка товара" />
+      <p class="caption">Карточка «Янтарный флакон», собранная стендом.</p>
+    </div>
+    <div>
+      <img src="promo-frame.png" alt="Кадр ролика" />
+      <p class="caption">Кадр рекламного ролика после исправления наложения подписей.</p>
+    </div>
+  </div>
+  <div class="keep">
+    <img src="site.png" alt="Сайт проекта" />
+    <p class="caption">Сайт проекта открыт со стенда: карточка и ролик на месте, видео готово к воспроизведению.</p>
+  </div>
+  <div class="keep">
+    <img src="stand-results.png" alt="Результаты на стенде" />
+    <p class="caption">После подтверждения стенд показал сохранение на ПК, статус телефона, карточку и ролик.</p>
+  </div>
+
+  <h2>8. Проверки</h2>
+  <ul>
+    <li>Автотесты стенда: 10 из 10.</li>
+    <li>HTTP health отвечает, голос Deep_Voice_Man, публикация выключена.</li>
+    <li>Подтверждение без согласия отклоняется.</li>
+    <li>В браузере пройдены: задача текстом, план, смета, подтверждение, карточка, ролик, сайт, стоп, отключение эффектов.</li>
+    <li>Квитанции стенда: spentRub = 0, shopPayment = false, productionLedger = false.</li>
+    <li>Баланс стендового счёта: 0 ₽.</li>
+  </ul>
+
+  <h2>9. Что не менялось</h2>
+  <ul>
+    <li><code>src/atom/**</code> и живой микрофонный класс Poehali</li>
+    <li>голос Deep_Voice_Man и маршруты <code>/api/atom/*</code></li>
+    <li>DNS и публикация atoq.ru</li>
+    <li>Скупка24, CRM, MAX, MARKET PRO</li>
+    <li>боевые балансы и касса</li>
+  </ul>
+
+  <h2>10. Честные границы</h2>
+  <ul>
+    <li>Боевой Deep_Voice_Man на стенде не синтезировался: нет ключа и платный лимит равен нулю.</li>
+    <li>Карточка, ролик и сайт собраны локально. Это не генерация Kling или Flux.</li>
+    <li>Полная голосовая петля с whisper tiny пока медленнее 1,5 с, распознавание tiny слабое.</li>
+    <li>LiveKit, Pipecat, ComfyUI, UFO и Mobilerun изучены, в боевой продукт не встраивались.</li>
+    <li>Телефон откроет результаты только после подключения устройства и разрешения владельца.</li>
+    <li>Живой микрофонный диалог в браузере на этом стенде кнопкой есть, отдельный замер живого микрофона в отчёт не входил.</li>
+  </ul>
+
+  <h2>11. Как открыть</h2>
+  <p>Стенд: <code>http://127.0.0.1:8801</code></p>
+  <p>Код: <code>platform/atom-core</code></p>
+  <p>Документы: <code>docs/atom-core/README.md</code>, <code>RESEARCH.md</code>, <code>MEASUREMENTS.md</code>, <code>PATCH.md</code></p>
+  <p class="small">Откат: удалить platform/atom-core и docs/atom-core. Остальной проект от стенда не зависит.</p>
+  <p class="small">Один интеллект. Безграничные возможности.</p>
+</body>
+</html>

@@ -2,8 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = new URL("../public/atom-ai/", import.meta.url);
+const rootDir = fileURLToPath(root);
 const manifest = JSON.parse(readFileSync(new URL("assets-manifest.json", root), "utf8"));
 
 const DIRECTIONS = [
@@ -35,7 +37,7 @@ test("манифест ассетов совпадает с файлами на 
   assert.equal(manifest.created, 113);
   assert.equal(manifest.target, 113);
   assert.equal(manifest.missing.length, 0);
-  const disk = walk(root.pathname);
+  const disk = walk(rootDir);
   assert.equal(disk.length, manifest.files.length);
   const listed = new Set(manifest.files.map((f) => f.path));
   for (const file of manifest.files) {
@@ -51,7 +53,7 @@ test("манифест ассетов совпадает с файлами на 
     assert.ok(file.bytes > 1000, file.path);
   }
   for (const path of disk) {
-    const rel = "/atom-ai/" + path.split("/atom-ai/")[1];
+    const rel = "/atom-ai/" + path.split(/[/\\]atom-ai[/\\]/)[1].replaceAll("\\", "/");
     assert.equal(listed.has(rel), true, rel);
   }
   const folders = ["brand", "hero", "life", "business", "image", "video", "music", "dev", "agents", "research", "office", "academy", "vision", "memory", "showcase", "mobile", "marketing"];
