@@ -44,6 +44,11 @@ export async function saveProject({ projectsFile, accountId, project }) {
   return { ok: true, project: row };
 }
 
+export async function listJobs({ jobsFile, accountId, limit = 20 }) {
+  const rows = await readLedger(jobsFile);
+  return { ok: true, items: rows.filter((row) => row.accountId === accountId && row.result).slice(-limit).reverse() };
+}
+
 export async function listProjects({ projectsFile, accountId }) {
   const rows = await readLedger(projectsFile);
   return { ok: true, items: rows.filter((row) => row.accountId === accountId).reverse() };

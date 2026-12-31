@@ -7,6 +7,7 @@ import { publicConfig } from "./config.mjs";
 import { starsStatus } from "./stars.mjs";
 import { CONTENT_PACK } from "./content.mjs";
 import { listTickets } from "./support.mjs";
+import { dailyCapRub, spentToday } from "./spend.mjs";
 
 export async function staffOverview(files, actor) {
   const access = isolateRole(actor, ["owner", "staff"]);
@@ -32,6 +33,8 @@ export async function staffOverview(files, actor) {
     drafts: drafts.slice(-30).reverse(),
     support: support.items,
     galleryPending: growth.filter((row) => row.kind === "gallery" && row.status === "pending_moderation"),
+    spendTodayRub: await spentToday({ spendFile: files.spendFile }),
+    dailyCapRub: dailyCapRub(),
     contentPackReady: true,
     contentCounts: {
       posts: CONTENT_PACK.posts.length,

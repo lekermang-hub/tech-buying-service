@@ -18,6 +18,7 @@ test("каталог Polza содержит все снятые модели и 
   assert.equal(pickCatalogModel({ purpose: "develop", personalData: false }).id, "anthropic/claude-opus-5.6");
   const personal = pickCatalogModel({ purpose: "develop", personalData: true });
   assert.equal(personal.fz152, true);
+  assert.equal(personal.id, "yandex/yandexgpt-5-lite");
   assert.ok(listModels({ type: "tts" }).length >= 1);
   assert.ok(listModels({ type: "stt" }).length >= 1);
 });

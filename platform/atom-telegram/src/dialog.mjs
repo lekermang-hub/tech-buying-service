@@ -1,11 +1,11 @@
 import { accountBalance } from "../../atlas/src/billing.mjs";
 import { readLedger } from "../../atlas/src/ledger.mjs";
-import { BOT_USERNAME, SITE_STATUS, TEST_MODE, VOICE_ID } from "./config.mjs";
+import { BOT_USERNAME, SITE_STATUS, TEST_MODE, VOICE_ID, miniAppStudioUrl } from "./config.mjs";
 import { catalogTools } from "./catalog-tools.mjs";
 import { classifyIntent, parseCommand } from "./intent.mjs";
 import { buildQuote } from "./quote.mjs";
 import { executeQuotedJob } from "./executor.mjs";
-import { listHistory, listProjects, saveProject, saveTurn } from "./history.mjs";
+import { listHistory, listJobs, listProjects, saveProject, saveTurn } from "./history.mjs";
 import { enqueueNotice, setSubscription } from "./notify.mjs";
 import { consumeLinkCode, unlinkTelegram } from "./linking.mjs";
 import { attributeStart, contentStartUrl, referralLink, weeklyChallenge } from "./growth.mjs";
@@ -44,8 +44,11 @@ export async function handleDialog(files, input) {
   }
   if (earlyState.awaitingSupport && text) {
     const ticket = await saveTicket({ supportFile: files.supportFile, accountId: actor.id, text, kind: earlyState.supportKind || "support" });
-    await saveState(files, actor.id, {});
     if (!ticket.ok) return reply({ text: "Опишите проблему чуть подробнее, одним сообщением." });
+    const restored = { ...earlyState };
+    delete restored.awaitingSupport;
+    delete restored.supportKind;
+    await saveState(files, actor.id, restored);
     return reply({ text: `Обращение ${ticket.ticket.id} принято. Ответа от живого сотрудника пока нет: контур тестовый. Списания не было.` });
   }
 
@@ -78,7 +81,7 @@ export async function handleDialog(files, input) {
 
   if (intent.needsClarify && !state.pendingIntent) {
     const question = clarifyQuestion(intent, input);
-    await saveState(files, actor.id, { ...state, pendingIntent: intent, pendingText: text, clarified: false });
+    await saveState(files, actor.id, { ...state, pendingIntent: intent, pendingText: text, attachments: input.attachments || [], clarified: false });
     await saveTurn({ historyFile: files.historyFile, accountId: actor.id, turn: { text, toolId: intent.tool } });
     return reply({ text: question, state: "clarify" });
   }
@@ -94,6 +97,7 @@ export async function handleDialog(files, input) {
     pendingIntent: intent,
     pendingText: [state.pendingText, text].filter(Boolean).join("\n"),
     quote,
+    attachments: input.attachments || state.attachments || [],
     clarified: true,
   });
   await saveTurn({ historyFile: files.historyFile, accountId: actor.id, turn: { text, toolId: intent.tool, kind: "quote" } });
@@ -150,8 +154,13 @@ async function handleCommand(files, input, command) {
   }
   if (command.command === "history") {
     const history = await listHistory({ historyFile: files.historyFile, accountId: actor.id });
-    if (!history.items.length) return reply({ text: "История пуста." });
-    return reply({ text: history.items.slice(0, 8).map((item) => `• ${item.text || item.kind}`).join("\n") });
+    const jobs = await listJobs({ jobsFile: files.jobsFile, accountId: actor.id });
+    if (!history.items.length && !jobs.items.length) return reply({ text: "История пуста." });
+    const lines = [
+      ...jobs.items.slice(0, 5).map((item) => `• ${item.result?.title || item.toolId} (${item.testMode ? "тест" : "модель"})`),
+      ...history.items.slice(0, 5).map((item) => `• ${item.text || item.kind}`),
+    ];
+    return reply({ text: lines.join("\n") });
   }
   if (command.command === "trends") {
     const challenge = weeklyChallenge();
@@ -166,13 +175,15 @@ async function handleCommand(files, input, command) {
     });
   }
   if (command.command === "support") {
-    await saveState(files, actor.id, { awaitingSupport: true, supportKind: "support" });
+    const state = await loadState(files, actor.id);
+    await saveState(files, actor.id, { ...state, awaitingSupport: true, supportKind: "support" });
     return reply({
       text: "Поддержка АТОМ: опишите проблему одним сообщением. Telegram Support не помогает с покупками внутри бота. Оплата сейчас выключена. По вопросам оплаты позже будет /paysupport.",
     });
   }
   if (command.command === "paysupport") {
-    await saveState(files, actor.id, { awaitingSupport: true, supportKind: "paysupport" });
+    const state = await loadState(files, actor.id);
+    await saveState(files, actor.id, { ...state, awaitingSupport: true, supportKind: "paysupport" });
     return reply({
       text: "Оплата Stars сейчас выключена, списаний нет. Если позже появится платёж, напишите сюда номер операции. Telegram Support покупки внутри бота не разбирает.",
     });
@@ -206,7 +217,7 @@ async function handleCommand(files, input, command) {
     });
   }
   if (command.command === "studio") {
-    const miniAppUrl = process.env.ATOM_TELEGRAM_MINIAPP_URL || "";
+    const miniAppUrl = miniAppStudioUrl();
     if (miniAppUrl.startsWith("https://")) {
       return reply({
         text: "Откройте ATOM Studio кнопкой ниже. Кабинет использует тот же аккаунт, проекты и баланс.",
@@ -228,11 +239,12 @@ async function confirmQuote(files, input) {
   if (!state.quote) return reply({ text: "Нет активной сметы. Сначала опишите задачу." });
   const executed = await executeQuotedJob({
     jobsFile: files.jobsFile,
+    spendFile: files.spendFile,
     accountId: input.actor.id,
     quote: state.quote,
     consent: true,
     text: state.pendingText,
-    attachments: input.attachments || [],
+    attachments: input.attachments?.length ? input.attachments : state.attachments || [],
     idempotencyKey: input.idempotencyKey || `${input.actor.id}:${state.quote.quoteId}`,
   });
   if (!executed.ok) return executed;
@@ -290,7 +302,13 @@ async function confirmLink(files, input, code) {
     code,
     telegramUserId: input.telegramUserId,
   });
-  if (!linked.ok) return reply({ text: "Код не принят. Запросите новый одноразовый код в кабинете и пришлите его сюда." });
+  if (!linked.ok) {
+    const state = await loadState(files, input.actor.id);
+    delete state.awaitingLink;
+    await saveState(files, input.actor.id, state);
+    return reply({ text: "Код не принят. Запросите новый одноразовый код в кабинете и пришлите его сюда. Можно снова написать «связать»." });
+  }
+  await saveState(files, input.actor.id, {});
   return reply({ text: "Аккаунт связан. Сайт и Telegram теперь используют одну учётную запись, проекты и баланс." });
 }
 
@@ -305,7 +323,8 @@ export async function handleSettingsText(files, input) {
     return reply({ text: "Уведомления о готовности включены." });
   }
   if (text === "связать") {
-    await saveState(files, input.actor.id, { awaitingLink: true });
+    const state = await loadState(files, input.actor.id);
+    await saveState(files, input.actor.id, { ...state, awaitingLink: true });
     return reply({ text: "Пришлите одноразовый 6-значный код из кабинета. Числовой Telegram ID сам по себе доступ не даёт." });
   }
   if (text === "отвязать") {
@@ -350,6 +369,7 @@ function formatQuote(quote) {
     `Инструмент: ${quote.toolTitle}`,
     `Модель каталога: ${quote.model.name} (${quote.model.id})`,
     `Цена сейчас: ${quote.priceRub} ₽`,
+    quote.estimatedCostRub == null ? "Оценка поставщика: нет цены в каталоге" : `Оценка поставщика: ${quote.estimatedCostRub} ₽`,
     quote.priceNote,
     `Срок: ${quote.eta}`,
     "Подтвердите, чтобы получить тестовый результат, или откажитесь.",

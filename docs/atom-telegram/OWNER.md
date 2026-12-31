@@ -9,7 +9,7 @@
 ```bash
 node --test platform/atom-telegram/test/*.test.mjs
 node --test platform/atlas/test/*.test.mjs
-node platform/atom-telegram/src/listen.mjs
+node platform/atom-telegram/src/supervise.mjs
 ```
 
 Откройте:
@@ -18,7 +18,7 @@ node platform/atom-telegram/src/listen.mjs
 - Staff: http://127.0.0.1:8790/staff/
 - Health: http://127.0.0.1:8790/health
 
-Сервер слушает только эту машину. В браузере Mini App честно пишет, что аккаунт подтверждается только внутри Telegram.
+Сервер слушает эту машину. Для постоянной работы запускайте `node platform/atom-telegram/src/supervise.mjs`: он поднимает Mini App, polling, туннель HTTPS и резервные копии. В браузере Mini App честно пишет, что аккаунт подтверждается только внутри Telegram. Кнопка меню ATOM Studio появляется только когда есть рабочий HTTPS-адрес.
 
 ## Регистрация бота в BotFather
 

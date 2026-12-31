@@ -10,8 +10,9 @@ import { catalogTools } from "./catalog-tools.mjs";
 import { CONTENT_PACK } from "./content.mjs";
 import { ensureTelegramActor, isolateRole } from "./identity.mjs";
 import { validateInitData } from "./initdata.mjs";
-import { issueLinkCode } from "./linking.mjs";
-import { listHistory, listProjects } from "./history.mjs";
+import { findBindingByAccount, issueLinkCode } from "./linking.mjs";
+import { markJobNotices } from "./notify.mjs";
+import { listHistory, listJobs, listProjects } from "./history.mjs";
 import { telegramFiles } from "./runtime.mjs";
 import { moderateGallery, previewDraft, saveDraft, staffOverview, writeError } from "./staff.mjs";
 import { verifyWebhookSecret } from "./webhook.mjs";
@@ -41,7 +42,7 @@ export function createTelegramServer({ dataDir, atlasDataDir } = {}) {
         return json(res, 200, { ok: true, ...publicConfig(), catalog: catalogInfo() });
       }
       if (req.method === "POST" && url.pathname === "/telegram/webhook") {
-        return handleWebhook(req, res, files);
+        return await handleWebhook(req, res, files);
       }
       if (req.method === "POST" && url.pathname === "/miniapp/session") {
         const body = await readBody(req);
@@ -51,13 +52,13 @@ export function createTelegramServer({ dataDir, atlasDataDir } = {}) {
         return json(res, 200, { ok: true, pack: { posts: CONTENT_PACK.posts, lessons: CONTENT_PACK.lessons } });
       }
       if (url.pathname.startsWith("/miniapp/") && url.pathname !== "/miniapp/" && !url.pathname.endsWith(".html") && !url.pathname.endsWith(".js") && !url.pathname.endsWith(".css")) {
-        return miniApi(req, res, files, url);
+        return await miniApi(req, res, files, url);
       }
       if (url.pathname.startsWith("/staff/api/")) {
-        return staffApi(req, res, files, url);
+        return await staffApi(req, res, files, url);
       }
       if (req.method === "GET" && (url.pathname === "/" || url.pathname.startsWith("/miniapp") || url.pathname.startsWith("/staff") || url.pathname.startsWith("/assets"))) {
-        return serveStatic(res, url.pathname);
+        return await serveStatic(res, url.pathname);
       }
       if (req.method === "POST" && url.pathname === "/account/link-code") {
         const actor = await sessionActor(files, req);
@@ -67,7 +68,10 @@ export function createTelegramServer({ dataDir, atlasDataDir } = {}) {
       }
       return json(res, 404, { ok: false, code: "not_found", published: false });
     } catch (error) {
-      await writeError(files, { code: "server", detail: "request_failed" });
+      await writeError(files, { code: "server", detail: error.code || "request_failed" });
+      if (error.code === "body_too_large") {
+        return json(res, 413, { ok: false, code: "body_too_large", published: false });
+      }
       return json(res, 400, { ok: false, code: "bad_request", published: false });
     }
   });
@@ -94,13 +98,19 @@ async function miniSession(res, files, body) {
 async function miniApi(req, res, files, url) {
   const sessionId = bearer(req);
   const session = await readSession({ accountsFile: files.accountsFile, sessionsFile: files.sessionsFile, sessionId });
-  if (!session.ok) return json(res, 401, session);
+  if (!session.ok) {
+    req.resume();
+    return json(res, 401, session);
+  }
   if (req.method === "GET" && url.pathname === "/miniapp/me") {
     const balance = await accountBalance(files.billingFile, session.actor.id);
     return json(res, 200, { ok: true, actor: session.actor, balanceRub: balance.balanceRub, tools: catalogTools(), challenge: weeklyChallenge(), site: publicConfig().site });
   }
   if (req.method === "GET" && url.pathname === "/miniapp/history") {
     return json(res, 200, await listHistory({ historyFile: files.historyFile, accountId: session.actor.id }));
+  }
+  if (req.method === "GET" && url.pathname === "/miniapp/jobs") {
+    return json(res, 200, await listJobs({ jobsFile: files.jobsFile, accountId: session.actor.id }));
   }
   if (req.method === "GET" && url.pathname === "/miniapp/projects") {
     return json(res, 200, await listProjects({ projectsFile: files.atomProjectsFile, accountId: session.actor.id }));
@@ -135,9 +145,10 @@ async function miniApi(req, res, files, url) {
   }
   if (req.method === "POST" && url.pathname === "/miniapp/dialog") {
     const body = await readBody(req);
+    const binding = await findBindingByAccount({ bindingsFile: files.bindingsFile, accountId: session.actor.id });
     const dialog = await handleDialog(files, {
       actor: session.actor,
-      telegramUserId: body.telegramUserId,
+      telegramUserId: binding.ok ? binding.binding.telegramUserId : null,
       text: body.text,
       hasPhoto: body.hasPhoto,
       hasVoice: body.hasVoice,
@@ -146,10 +157,18 @@ async function miniApi(req, res, files, url) {
       startParam: body.startParam || "",
       idempotencyKey: body.idempotencyKey,
     });
+    if (dialog.ok && dialog.jobId) {
+      await markJobNotices({
+        notifyFile: files.notifyFile,
+        accountId: session.actor.id,
+        jobId: dialog.jobId,
+        status: "delivered",
+      });
+    }
     return json(res, dialog.ok ? 200 : 400, dialog);
   }
   if (req.method === "POST" && url.pathname === "/miniapp/upload") {
-    const body = await readBody(req);
+    const body = await readBody(req, 28 * 1024 * 1024);
     const bytes = Buffer.from(String(body.base64 || ""), "base64");
     const stored = await saveUpload({
       uploadsDir: files.uploadsDir,
@@ -166,7 +185,10 @@ async function miniApi(req, res, files, url) {
 
 async function staffApi(req, res, files, url) {
   const session = await sessionActor(files, req);
-  if (!session.ok) return json(res, 401, session);
+  if (!session.ok) {
+    req.resume();
+    return json(res, 401, session);
+  }
   const access = isolateRole(session.actor, ["owner", "staff"]);
   if (!access.ok) return json(res, 403, access);
   if (req.method === "GET" && url.pathname === "/staff/api/overview") {
@@ -226,11 +248,25 @@ function json(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function readBody(req) {
+function readBody(req, maxBytes = 1024 * 1024) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let size = 0;
+    let tooLarge = false;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > maxBytes) {
+        tooLarge = true;
+        chunks.length = 0;
+        return;
+      }
+      if (!tooLarge) chunks.push(chunk);
+    });
     req.on("end", () => {
+      if (tooLarge) {
+        reject(Object.assign(new Error("body_too_large"), { code: "body_too_large" }));
+        return;
+      }
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));
       } catch (error) {

@@ -44,7 +44,7 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
   });
   if (live && update.callback_query?.id) await answerCallback(update.callback_query.id);
   if (live && botToken() && dialog.ok) {
-    await sendDialogReply(message.chat.id, dialog);
+    const sent = await sendDialogReply(message.chat.id, dialog);
     if (dialog.document?.text) {
       await sendDocument(message.chat.id, {
         filename: dialog.document.filename || "atom-result.txt",
@@ -52,7 +52,7 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
         caption: dialog.document.caption || "",
       });
     }
-    if (dialog.jobId) {
+    if (sent?.ok && dialog.jobId) {
       await markJobNotices({
         notifyFile: files.notifyFile,
         accountId: actor.actor.id,
@@ -60,7 +60,7 @@ export async function processTelegramUpdate(files, update, { live = false } = {}
         status: "delivered",
       });
     }
-    await deliverQueuedNotices(files, actor.actor.id);
+    if (sent?.ok) await deliverQueuedNotices(files, actor.actor.id);
   }
   return { ok: true, dialog, offline: !botToken() };
 }

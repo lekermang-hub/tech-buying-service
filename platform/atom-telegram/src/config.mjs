@@ -31,6 +31,28 @@ export function webhookSecret() {
   return process.env.ATOM_TELEGRAM_WEBHOOK_SECRET || readLocalSecret("webhookSecret");
 }
 
+export function polzaApiKey() {
+  return process.env.POLZA_API_KEY || readLocalSecret("polzaApiKey") || readAtlasSecret("polzaApiKey");
+}
+
+export function miniAppPublicUrl() {
+  const fromEnv = process.env.ATOM_TELEGRAM_MINIAPP_URL || "";
+  if (fromEnv.startsWith("https://")) return fromEnv.replace(/\/$/, "");
+  try {
+    const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/runtime/public-url.json");
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    return typeof parsed.url === "string" && parsed.url.startsWith("https://") ? parsed.url.replace(/\/$/, "") : "";
+  } catch {
+    return "";
+  }
+}
+
+export function miniAppStudioUrl() {
+  const base = miniAppPublicUrl();
+  if (!base) return "";
+  return base.endsWith("/miniapp") ? `${base}/` : `${base}/miniapp/`;
+}
+
 export function publicConfig() {
   return {
     testMode: TEST_MODE,
@@ -40,6 +62,8 @@ export function publicConfig() {
     botUsername: BOT_USERNAME,
     botConfigured: Boolean(botToken()),
     webhookSecretConfigured: Boolean(webhookSecret()),
+    polzaConfigured: Boolean(polzaApiKey()),
+    miniAppUrl: miniAppPublicUrl() || null,
     published: false,
     shopUntouched: true,
     poehaliUntouched: true,
@@ -50,6 +74,16 @@ export function publicConfig() {
 function readLocalSecret(key) {
   try {
     const parsed = JSON.parse(fs.readFileSync(secretsFile, "utf8"));
+    return typeof parsed[key] === "string" ? parsed[key] : "";
+  } catch {
+    return "";
+  }
+}
+
+function readAtlasSecret(key) {
+  try {
+    const file = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../atlas/data/secrets.local.json");
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
     return typeof parsed[key] === "string" ? parsed[key] : "";
   } catch {
     return "";

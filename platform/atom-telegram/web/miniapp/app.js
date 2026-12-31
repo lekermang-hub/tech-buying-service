@@ -105,6 +105,11 @@
     } else {
       document.getElementById("hint").textContent = dialog.text || dialog.code || "Нет ответа";
     }
+    if (dialog.quote || dialog.result || text === "подтверждаю" || text === "отказ") {
+      state.attachments = [];
+      state.hasPhoto = false;
+      state.hasDocument = false;
+    }
     return dialog;
   }
 
@@ -149,9 +154,10 @@
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
     let binary = "";
-    bytes.forEach((value) => {
-      binary += String.fromCharCode(value);
-    });
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
     const kind = file.type.startsWith("image/")
       ? "photo"
       : file.type.startsWith("audio/")
@@ -203,7 +209,10 @@
     }
     if (tab === "history") {
       const data = await api("/miniapp/history");
-      body.textContent = (data.items || []).map((item) => item.text || item.kind).join("\n") || "История пуста.";
+      const jobs = await api("/miniapp/jobs");
+      const jobLines = (jobs.items || []).map((item) => (item.result && item.result.title) || item.toolId);
+      const historyLines = (data.items || []).map((item) => item.text || item.kind);
+      body.textContent = [...jobLines, ...historyLines].join("\n") || "История пуста.";
     } else if (tab === "projects") {
       const data = await api("/miniapp/projects");
       body.textContent = (data.items || []).map((item) => item.title + " — " + item.status).join("\n") || "Проектов пока нет.";

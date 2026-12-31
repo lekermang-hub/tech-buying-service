@@ -58,5 +58,7 @@ function modelView(model) {
     type: model.type,
     endpoint: model.endpoint,
     inCatalog: true,
+    promptPerMillionRub: model.promptPerMillionRub ?? null,
+    completionPerMillionRub: model.completionPerMillionRub ?? null,
   };
 }

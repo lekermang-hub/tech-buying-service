@@ -90,11 +90,32 @@ test("сервер отклоняет webhook без секрета и Mini App 
     assert.equal(overview.invented, false);
     assert.equal(overview.funnel.actual.visitors >= 1, true);
 
+    const spoof = await fetch(`http://127.0.0.1:${port}/miniapp/dialog`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${session.session.id}`,
+      },
+      body: JSON.stringify({ text: "связать", telegramUserId: 999001 }),
+    }).then((res) => res.json());
+    assert.equal(spoof.ok, true);
+
+    const oversized = await fetch(`http://127.0.0.1:${port}/miniapp/dialog`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${session.session.id}`,
+      },
+      body: JSON.stringify({ text: "A".repeat(1024 * 1024 + 50) }),
+    });
+    assert.equal(oversized.status, 413);
+
     const mini = await fetch(`http://127.0.0.1:${port}/miniapp/`);
     assert.equal(mini.status, 200);
     const html = await mini.text();
     assert.match(html, /ATOM Studio/);
   } finally {
+    server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
     delete process.env.ATOM_TELEGRAM_WEBHOOK_SECRET;
     delete process.env.ATOM_TELEGRAM_BOT_TOKEN;

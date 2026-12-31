@@ -11,6 +11,9 @@ import { telegramFiles } from "../src/runtime.mjs";
 import { rememberUpdate } from "../src/webhook.mjs";
 import { measureFunnel } from "../src/analytics.mjs";
 import { CONTENT_PACK } from "../src/content.mjs";
+import { miniAppStudioUrl } from "../src/config.mjs";
+import { acquireProcessLock } from "../src/lock.mjs";
+import { loadState } from "../src/dialog.mjs";
 import { referralLink } from "../src/growth.mjs";
 import { enqueueNotice, queuedNotices, markJobNotices } from "../src/notify.mjs";
 
@@ -149,8 +152,13 @@ test("кнопка ATOM Studio честно говорит, что Mini App жд
   const files = await setup();
   const actor = await ensureTelegramActor(files, { telegramUserId: 1004, verified: true });
   const reply = await handleDialog(files, { actor: actor.actor, telegramUserId: 1004, text: "ATOM Studio" });
-  assert.match(reply.text, /HTTPS/);
-  assert.equal(reply.text.includes("atoq.ru"), true);
+  if (miniAppStudioUrl()) {
+    assert.equal(reply.inline[0][0].web_app.url.startsWith("https://"), true);
+    assert.equal(reply.inline[0][0].web_app.url.includes("/miniapp/"), true);
+  } else {
+    assert.match(reply.text, /HTTPS/);
+    assert.equal(reply.text.includes("atoq.ru"), true);
+  }
 });
 
 test("контент-пакет содержит 30 постов, 20 роликов и 10 уроков", () => {
@@ -193,6 +201,61 @@ test("поддержка сохраняет обращение и не спис�
   });
   assert.match(saved.text, /Обращение/);
   assert.match(saved.text, /Списания не было/);
+});
+
+test("короткое сообщение поддержки не сбрасывает режим", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1009, verified: true });
+  await handleDialog(files, { actor: actor.actor, telegramUserId: 1009, text: "/support" });
+  const short = await handleDialog(files, { actor: actor.actor, telegramUserId: 1009, text: "ой" });
+  assert.match(short.text, /подробнее/);
+  const state = await loadState(files, actor.actor.id);
+  assert.equal(state.awaitingSupport, true);
+});
+
+test("поддержка не стирает активную смету", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1010, verified: true });
+  const quote = await handleDialog(files, { actor: actor.actor, telegramUserId: 1010, text: "нарисуй обложку" });
+  assert.ok(quote.quote);
+  await handleDialog(files, { actor: actor.actor, telegramUserId: 1010, text: "/support" });
+  await handleDialog(files, { actor: actor.actor, telegramUserId: 1010, text: "Кнопка истории не открывается" });
+  const done = await handleDialog(files, { actor: actor.actor, telegramUserId: 1010, text: "подтверждаю", idempotencyKey: "keep-quote" });
+  assert.equal(done.result.demo, true);
+});
+
+test("смета показывает оценку поставщика и не списывает с клиента", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1011, verified: true });
+  const quote = await handleDialog(files, { actor: actor.actor, telegramUserId: 1011, text: "переведи текст на английский" });
+  assert.equal(quote.quote.priceRub, 0);
+  assert.equal(typeof quote.quote.estimatedCostRub === "number" || quote.quote.estimatedCostRub == null, true);
+  assert.match(quote.text, /Оценка поставщика/);
+});
+
+test("неверный код связи не стирает смету и не перехватывает следующее число", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1012, verified: true });
+  const quote = await handleDialog(files, { actor: actor.actor, telegramUserId: 1012, text: "нарисуй обложку" });
+  assert.ok(quote.quote);
+  await handleDialog(files, { actor: actor.actor, telegramUserId: 1012, text: "связать" });
+  const failed = await handleDialog(files, { actor: actor.actor, telegramUserId: 1012, text: "000000" });
+  assert.match(failed.text, /Код не принят/);
+  const state = await loadState(files, actor.actor.id);
+  assert.equal(state.awaitingLink, undefined);
+  assert.ok(state.quote);
+  const done = await handleDialog(files, { actor: actor.actor, telegramUserId: 1012, text: "подтверждаю", idempotencyKey: "keep-after-link" });
+  assert.equal(done.result.demo, true);
+});
+
+test("второй процесс не забирает lock polling", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "atom-tg-lock-"));
+  const lockFile = path.join(dir, "poll.lock");
+  const first = acquireProcessLock(lockFile);
+  assert.equal(first.ok, true);
+  const second = acquireProcessLock(lockFile);
+  assert.equal(second.code, "already_running");
+  first.release();
 });
 
 test("подтверждение готовит файл результата и закрывает уведомление задачи", async () => {

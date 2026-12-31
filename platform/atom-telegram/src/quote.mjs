@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { TEST_MODE } from "./config.mjs";
+import { TEST_MODE, polzaApiKey } from "./config.mjs";
 import { resolveModel, toolById } from "./catalog-tools.mjs";
+import { estimateModelCostRub } from "./spend.mjs";
 
 const ETA = {
   assistant: "сразу в тестовом режиме",
@@ -22,6 +23,7 @@ export function buildQuote({ toolId, text, attachments = [] }) {
   const model = resolveModel(tool.purpose);
   if (!model) return { ok: false, code: "no_model" };
   const paid = tool.media || tool.purpose === "develop";
+  const estimatedCostRub = estimateModelCostRub(model);
   return {
     ok: true,
     quoteId: randomBytes(8).toString("hex"),
@@ -29,8 +31,9 @@ export function buildQuote({ toolId, text, attachments = [] }) {
     toolTitle: tool.title,
     model,
     priceRub: 0,
+    estimatedCostRub,
     priceNote: TEST_MODE
-      ? "Тестовый режим: списания нет. Итоговая цена появится только после отдельного согласования тарифа."
+      ? `С клиента сейчас 0 ₽. Оценка поставщика: ${estimatedCostRub == null ? "нет цены в каталоге" : `${estimatedCostRub} ₽`}. Ключ Polza: ${polzaApiKey() ? "задан на сервере" : "не задан, модель не вызывается"}.`
       : "Платный режим не активирован.",
     eta: ETA[tool.id] || ETA.assistant,
     paidAction: paid,

@@ -21,5 +21,9 @@ export function telegramFiles(dataDir) {
     settingsFile: path.join(dataDir, "telegram-settings.json"),
     supportFile: path.join(dataDir, "telegram-support.json"),
     favoritesFile: path.join(dataDir, "telegram-favorites.json"),
+    spendFile: path.join(dataDir, "telegram-spend.json"),
+    publicUrlFile: path.join(dataDir, "public-url.json"),
+    pollLockFile: path.join(dataDir, "poll.lock"),
+    backupDir: path.join(dataDir, "../backups"),
   };
 }

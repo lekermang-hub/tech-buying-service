@@ -24,8 +24,7 @@ export function findModel(id) {
 
 export function pickCatalogModel({ purpose, personalData }) {
   if (personalData) {
-    const local = listModels({ type: "chat", fz152: true })[0];
-    return local ?? null;
+    return findModel("yandex/yandexgpt-5-lite") ?? listModels({ type: "chat", fz152: true }).find((model) => model.tools !== true) ?? null;
   }
   if (purpose === "voice") return listModels({ type: "tts" })[0] ?? null;
   if (purpose === "listen") return listModels({ type: "stt" })[0] ?? null;
