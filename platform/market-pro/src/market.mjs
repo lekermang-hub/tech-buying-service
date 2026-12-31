@@ -34,24 +34,26 @@ export function tariffOf(state, user, now = Date.now()) {
 
 export function menuFor(state, user) {
   const tariff = tariffOf(state, user);
-  const seller = user && user.role !== "customer";
+  const seller = Boolean(user);
+  const pro = user && user.accountType !== "seller";
+  const proLive = tariff.code !== "FREE" || tariff.trial;
   const items = [
-    { id: "add", title: "Добавить товар", show: Boolean(seller) },
-    { id: "bulk", title: "Массовая загрузка", show: Boolean(seller), locked: !tariff.bulk, lockReason: "Массовая загрузка доступна на PRO и в пробном периоде." },
-    { id: "buy", title: "Купить товар", show: true },
+    { id: "add", title: "Подать заявку", show: Boolean(seller) },
+    { id: "bulk", title: "Массовая загрузка", show: Boolean(pro), locked: !tariff.bulk, lockReason: "Массовая загрузка доступна на PRO и в пробном периоде." },
+    { id: "buy", title: "Биржа", show: true },
     { id: "hot", title: "Горячие предложения", show: true },
     { id: "showcase", title: "Моя витрина", show: Boolean(user) },
     { id: "goods", title: "Мои товары", show: Boolean(seller) },
     { id: "deals", title: "Мои сделки", show: Boolean(user) },
-    { id: "invite", title: "Пригласить партнёра", show: Boolean(user) },
-    { id: "pro", title: "PRO-клуб", show: true, locked: tariff.code === "FREE" && !tariff.trial, lockReason: "Закрытая биржа открывается после PRO или пробного периода." },
-    { id: "pay", title: "Оплата подписки", show: Boolean(user) },
+    { id: "invite", title: "Пригласить", show: Boolean(user) },
+    { id: "pro", title: "PRO", show: true, locked: Boolean(pro) && !proLive, lockReason: "PRO нужен для новых профессиональных действий. Витрина и сделки сохранены." },
+    { id: "pay", title: "Оплата подписки", show: Boolean(pro) },
     { id: "want", title: "Ищу товар", show: true },
-    { id: "chats", title: "Торговые чаты", show: true },
-    { id: "eval", title: "ИИ-оценщик", show: Boolean(user), locked: !tariff.ai && !tariff.trial, lockReason: "ИИ-оценка доступна на PRO и в пробном периоде." },
-    { id: "analytics", title: "Аналитика", show: Boolean(user) },
+    { id: "chats", title: "Сообщения", show: true },
+    { id: "eval", title: "ИИ-оценщик", show: Boolean(user), locked: Boolean(pro) && !tariff.ai && !tariff.trial, lockReason: "ИИ-оценка для профессионалов доступна на PRO и в пробном периоде." },
+    { id: "analytics", title: "Аналитика", show: Boolean(pro) },
     { id: "support", title: "Поддержка", show: true },
-    { id: "settings", title: "Настройки", show: Boolean(user) },
+    { id: "settings", title: "Профиль", show: Boolean(user) },
   ];
   return items.filter((item) => item.show);
 }
@@ -81,10 +83,12 @@ function ensureShop(state, user) {
 }
 
 export function registerUser(state, input, now = Date.now()) {
-  const name = String(input.name || "").trim();
-  const role = String(input.role || "").trim();
+  const accountType = input.accountType === "seller" || input.role === "private" || input.role === "customer" ? "seller" : "pro";
+  const name = String(input.name || (accountType === "seller" ? "Продавец" : "")).trim();
+  const role = String(input.role || (accountType === "seller" ? "private" : "")).trim();
   if (!name) return fail("name_required", "Укажите имя или название.");
   if (!ROLE_IDS.has(role)) return fail("role_required", "Выберите роль.");
+  if (accountType === "seller" && !String(input.city || "").trim()) return fail("city_required", "Укажите город.");
   if (input.maxUserId) {
     const existing = Object.values(state.users).find((u) => u.maxUserId === Number(input.maxUserId));
     if (existing) return { ok: true, user: existing, shop: state.shops[existing.shopId], reused: true };
@@ -100,7 +104,12 @@ export function registerUser(state, input, now = Date.now()) {
     maxChatId: input.maxChatId ? Number(input.maxChatId) : null,
     tariff: "FREE",
     tariffUntil: null,
-    trialUntil: addMs(null, state.settings.trialDays * 86400000),
+    accountType,
+    cities: Array.isArray(input.cities) ? input.cities.map((item) => String(item).trim()).filter(Boolean) : [],
+    categories: Array.isArray(input.categories) ? input.categories.map((item) => String(item).trim()).filter(Boolean) : [],
+    trialUsed: false,
+    trialUntil: null,
+    profileConfirmed: false,
     referralCode: makeCode("MP"),
     referredBy: null,
     bonusRub: 0,
@@ -126,6 +135,14 @@ export function registerUser(state, input, now = Date.now()) {
       };
     }
   }
+  if (accountType === "pro" && user.city && (user.categories.length || input.confirmProfile !== false)) {
+    user.profileConfirmed = Boolean(user.city);
+    if (user.profileConfirmed && !user.trialUsed) {
+      user.trialUntil = addMs(null, state.settings.trialDays * 86400000);
+      user.trialUsed = true;
+    }
+  }
+  if (accountType === "seller") user.profileConfirmed = Boolean(user.city);
   state.users[user.id] = user;
   const shop = ensureShop(state, user);
   const sessionId = makeId("ses");
@@ -155,7 +172,28 @@ function moderateText(state, text) {
 
 export function createDraftFromText(state, user, text, extras = {}) {
   if (!user) return fail("auth", "Нужна регистрация.");
-  if (user.status === "banned") return fail("banned", "Аккаунт заблокирован.");
+  if (user.status === "banned" || user.status === "banned_temp") return fail("banned", "Аккаунт заблокирован.");
+  if (!String(text || "").trim() && extras.photos?.length) {
+    const draft = {
+      id: makeId("drf"),
+      ownerId: user.id,
+      raw: "",
+      title: "",
+      model: "",
+      category: extras.category || "electronics",
+      price: extras.price || null,
+      city: extras.city || user.city || "",
+      condition: extras.condition || "",
+      photos: extras.photos,
+      source: "photo",
+      status: "draft",
+      missing: ["model", "price"],
+      invented: false,
+      createdAt: nowIso(),
+    };
+    state.drafts[draft.id] = draft;
+    return { ok: true, drafts: [draft], needsConfirm: true, hint: "По фото характеристики не угадываются. Допишите модель, цену и состояние." };
+  }
   const command = parseNaturalCommand(text, { city: user.city || user.memory?.city });
   if (command.intent === "reprice") return { ok: true, command, needsConfirm: true };
   if (command.intent === "want") {
@@ -179,12 +217,15 @@ export function createDraftFromText(state, user, text, extras = {}) {
       id: makeId("drf"),
       ownerId: user.id,
       ...item,
-      city: item.city || user.city || "",
+      city: item.city || extras.city || user.city || "",
+      condition: extras.condition || item.condition || "",
+      price: extras.price || item.price,
       photos: extras.photos || [],
       source: extras.source || "text",
       status: "draft",
       createdAt: nowIso(),
     };
+    if (draft.price) draft.missing = (draft.missing || []).filter((field) => field !== "price");
     state.drafts[draft.id] = draft;
     return draft;
   });
@@ -222,6 +263,9 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
     const draft = state.drafts[id];
     if (!draft || draft.ownerId !== user.id) continue;
     if (draft.missing?.length) return fail("incomplete", `Не хватает данных: ${draft.missing.join(", ")}. Характеристики не додумываются.`);
+    if (user.accountType === "seller" && !String(draft.condition || "").trim()) {
+      return fail("condition", "Укажите состояние товара. Система его не додумывает.");
+    }
     const check = moderateText(state, `${draft.title} ${draft.raw || ""}`);
     if (!check.ok) {
       state.moderation.unshift({ id: makeId("mod"), userId: user.id, reason: check.reason, status: "review", createdAt: nowIso(now) });
@@ -250,6 +294,14 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
       kit: draft.kit || "",
       photos: draft.photos || [],
       qty: draft.qty || 1,
+      intent: draft.intent || "sell",
+      urgent: Boolean(draft.urgent),
+      inStock: draft.inStock !== false,
+      region: draft.region || "",
+      delivery: draft.delivery || user.delivery || "",
+      pickup: draft.pickup !== false,
+      offers: [],
+      contactShare: [],
       status: priorityBuyout ? "priority" : "exchange",
       reservedBy: null,
       reservedUntil: null,
@@ -425,13 +477,18 @@ export function advanceDeal(state, user, dealId, action, now = Date.now()) {
 export function createInvoice(state, user, tariffCode = "PRO", now = Date.now()) {
   const tariff = state.settings.tariffs[tariffCode];
   if (!tariff || !tariff.priceRub) return fail("tariff", "Этот тариф нельзя оплатить.");
+  if (user.accountType === "seller") return fail("seller_free", "Обычному продавцу подписка не нужна.");
+  const open = Object.values(state.invoices).find((item) => item.userId === user.id && ["pending", "receipt_uploaded", "need_info"].includes(item.status));
+  if (open) return { ok: true, invoice: open, bank: state.settings.bank, reused: true, warning: "Открытый счёт уже есть. Повторно платить не нужно." };
+  const discountRub = Math.min(user.bonusRub || 0, state.settings.maxReferralDiscountRub || 500, Math.max(0, tariff.priceRub - 1));
   state.seq.invoice += 1;
   const invoice = {
     id: makeId("inv"),
     number: `MP-${state.seq.invoice}`,
     userId: user.id,
     tariff: tariff.code,
-    amountRub: tariff.priceRub,
+    amountRub: tariff.priceRub - discountRub,
+    discountRub,
     purpose: `MARKET PRO ${tariff.code} ${`MP-${state.seq.invoice}`}`,
     status: "pending",
     createdAt: nowIso(now),
@@ -453,6 +510,8 @@ export function createInvoice(state, user, tariffCode = "PRO", now = Date.now())
 export function attachReceipt(state, user, invoiceId, receiptText, now = Date.now()) {
   const invoice = state.invoices[invoiceId];
   if (!invoice || invoice.userId !== user.id) return fail("not_found", "Счёт не найден.");
+  if (invoice.status === "paid") return fail("already_paid", "Счёт уже подтверждён. Повторный чек тариф не продлевает.");
+  if (invoice.status === "receipt_uploaded") return { ok: true, invoice, activated: false, reused: true };
   if (Date.parse(invoice.expiresAt) < now) return fail("expired", "Срок счёта истёк.");
   const hash = sha256(String(receiptText || "").trim().toLowerCase());
   const dup = Object.values(state.invoices).find((item) => item.receiptHash === hash && item.id !== invoice.id);
@@ -478,12 +537,14 @@ export function reviewInvoice(state, invoiceId, action, now = Date.now()) {
     return { ok: true, invoice };
   }
   if (action !== "confirm") return fail("unknown_action", "Неизвестное действие.");
-  if (invoice.status === "paid") return fail("already_paid", "Счёт уже подтверждён.");
+  if (invoice.status === "paid") return fail("already_paid", "Счёт уже подтверждён. Повторное подтверждение тариф не продлевает.");
   invoice.status = "paid";
   invoice.paidAt = nowIso(now);
   const user = state.users[invoice.userId];
   user.tariff = invoice.tariff;
-  user.tariffUntil = addMs(null, 30 * 86400000);
+  const base = user.tariffUntil && Date.parse(user.tariffUntil) > now ? user.tariffUntil : nowIso(now);
+  user.tariffUntil = addMs(base, (state.settings.proDays || 30) * 86400000);
+  if (invoice.discountRub) user.bonusRub = Math.max(0, (user.bonusRub || 0) - invoice.discountRub);
   grantReferralIfDue(state, user, now);
   state.ownerQueue = state.ownerQueue.filter((item) => item.invoiceId !== invoice.id);
   audit(state, "owner", "invoice_confirm", { invoiceId, userId: user.id });
@@ -528,11 +589,7 @@ function finalizeReferral(state, rec, now) {
   rec.status = "rewarded";
   rec.rewardedAt = nowIso(now);
   const paidInvites = Object.values(state.referrals).filter((item) => item.referrerId === referrer.id && item.rewardGranted).length;
-  if (paidInvites > 0 && paidInvites % state.settings.referralPaidForFreeMonth === 0) {
-    referrer.tariff = referrer.tariff === "BUSINESS" ? "BUSINESS" : "PRO";
-    referrer.tariffUntil = addMs(referrer.tariffUntil && Date.parse(referrer.tariffUntil) > now ? referrer.tariffUntil : nowIso(now), 30 * 86400000);
-  }
-  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId });
+  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId, bonusRub: state.settings.referralBonusRub });
 }
 
 export function invitePack(state, user, publicBaseUrl) {
@@ -592,19 +649,34 @@ export function ownerDashboard(state, now = Date.now()) {
   const listings = Object.values(state.listings);
   const invoices = Object.values(state.invoices);
   const paid = invoices.filter((i) => i.status === "paid");
+  const users = Object.values(state.users);
+  const tariffNow = (user) => tariffOf(state, user, now);
   return {
-    users: Object.keys(state.users).length,
+    users: users.length,
+    freeSellers: users.filter((u) => u.accountType === "seller").length,
+    activePro: users.filter((u) => u.accountType !== "seller" && (u.tariff === "PRO" || u.tariff === "BUSINESS") && (!u.tariffUntil || Date.parse(u.tariffUntil) > now)).length,
+    trialPro: users.filter((u) => tariffNow(u).trial).length,
+    expiredPro: users.filter((u) => u.tariffUntil && Date.parse(u.tariffUntil) <= now).length,
     listings: listings.length,
     exchange: listings.filter((l) => l.status === "exchange").length,
     priority: listings.filter((l) => l.status === "priority").map((l) => publicListing(state, l)),
     interesting: listings.filter((l) => l.status === "priority" && interestingForOwner(state, l)).map((l) => publicListing(state, l)),
     paymentsPending: invoices.filter((i) => i.status === "receipt_uploaded" || i.status === "pending"),
     revenueSubscriptions: paid.reduce((sum, i) => sum + i.amountRub, 0),
+    expensesRub: state.expensesRub || 0,
+    referralDiscounts: paid.reduce((sum, i) => sum + (i.discountRub || 0), 0),
+    renewals: paid.filter((i) => Object.values(state.invoices).some((other) => other.userId === i.userId && other.status === "paid" && other.id !== i.id)).length,
     deals: Object.keys(state.deals).length,
     disputes: Object.values(state.deals).filter((d) => d.status === "dispute"),
     referrals: Object.values(state.referrals),
+    referralClicks: (state.referralClicks || []).length,
     moderation: state.moderation.slice(0, 50),
     complaints: (state.complaints || []).slice(0, 50),
+    appeals: (state.appeals || []).slice(0, 50),
+    quality: (state.quality || []).slice(0, 50),
+    banned: users.filter((u) => u.status === "banned" || u.status === "banned_temp"),
+    suspicious: users.filter((u) => u.warnings > 0 || u.status === "limited"),
+    audit: (state.audit || []).slice(0, 40),
     team: {
       employees: Object.values(state.staff?.employees || {}),
       assistants: Object.values(state.staff?.assistants || {}),
@@ -636,6 +708,7 @@ export function moderateUser(state, userId, action, reason) {
   if (action === "limit") user.status = "limited";
   if (action === "ban_temp") user.status = "banned_temp";
   if (action === "ban") user.status = "review_ban";
+  if (action === "confirm_ban") user.status = "banned";
   if (action === "unban") user.status = "active";
   state.moderation.unshift({ id: makeId("mod"), userId, action, reason, status: action === "ban" ? "review" : "applied", createdAt: nowIso() });
   audit(state, "owner", "moderate", { userId, action, reason });
@@ -646,5 +719,11 @@ export function shopPublic(state, slug, viewer = null) {
   const shop = Object.values(state.shops).find((item) => item.slug === slug);
   if (!shop) return fail("not_found", "Витрина не найдена.");
   const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
-  return { ok: true, shop, listings: listings.map((l) => publicListing(state, l)), viewer: viewer ? viewer.id : null };
+  const own = viewer && viewer.id === shop.ownerId;
+  return {
+    ok: true,
+    shop: { ...shop, contacts: own ? shop.contacts : "" },
+    listings: listings.map((l) => publicListing(state, l)),
+    viewer: viewer ? viewer.id : null,
+  };
 }

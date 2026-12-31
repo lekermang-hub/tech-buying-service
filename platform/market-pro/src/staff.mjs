@@ -18,6 +18,7 @@ export function createEmployee(state, input) {
     id: makeId("emp"),
     name,
     role: String(input.role || "сотрудник").trim(),
+    staffRole: ["moderator", "operator", "admin"].includes(input.staffRole) ? input.staffRole : "operator",
     phone: String(input.phone || "").trim(),
     accessCode: makeCode("EM"),
     status: "active",

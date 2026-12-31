@@ -46,12 +46,17 @@ test("чек не активирует подписку, подтвержден�
   assert.equal(state.users[user.id].tariff, "FREE");
   const again = attachReceipt(state, user, invoice.invoice.id, "чек 500 руб операция 123");
   assert.equal(again.ok, true);
-  const other = createInvoice(state, user, "PRO");
-  const dup = attachReceipt(state, user, other.invoice.id, "чек 500 руб операция 123");
-  assert.equal(dup.code, "duplicate_receipt");
+  assert.equal(again.activated, false);
   const paid = reviewInvoice(state, invoice.invoice.id, "confirm");
   assert.equal(paid.ok, true);
   assert.equal(state.users[user.id].tariff, "PRO");
+  const until = state.users[user.id].tariffUntil;
+  const twice = reviewInvoice(state, invoice.invoice.id, "confirm");
+  assert.equal(twice.code, "already_paid");
+  assert.equal(state.users[user.id].tariffUntil, until);
+  const other = createInvoice(state, user, "PRO");
+  const dup = attachReceipt(state, user, other.invoice.id, "чек 500 руб операция 123");
+  assert.equal(dup.code, "duplicate_receipt");
 });
 
 test("повторная бронь чужим пользователем отклоняется", () => {

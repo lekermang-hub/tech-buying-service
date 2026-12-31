@@ -48,5 +48,9 @@ export function publicUser(user) {
     referralCode: user.referralCode,
     bonusRub: user.bonusRub,
     status: user.status,
+    accountType: user.accountType || (user.role === "private" || user.role === "customer" ? "seller" : "pro"),
+    categories: user.categories || [],
+    cities: user.cities || [],
+    tariffUntil: user.tariffUntil,
   };
 }

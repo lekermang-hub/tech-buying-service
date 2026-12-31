@@ -17,6 +17,8 @@ export const COMMUNITIES = [
   { id: "electronics", title: "Электроника" },
   { id: "parts", title: "Запчасти" },
   { id: "repair", title: "Ремонт" },
+  { id: "jewelry", title: "Украшения" },
+  { id: "other", title: "Другие товары" },
   { id: "wholesale", title: "Оптовые партии" },
   { id: "urgent", title: "Срочный выкуп" },
   { id: "want", title: "Ищу товар" },
@@ -146,6 +148,9 @@ export function offerPrice(state, user, listingId, price) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Лот не найден.");
   if (listing.ownerId === user.id) return fail("own", "Нельзя предлагать цену на свой товар.");
+  if (user.accountType === "seller") return fail("pro_required", "Предложения оставляют скупщики и перекупщики.");
+  const tariff = tariffOf(state, user);
+  if (tariff.code === "FREE" && !tariff.trial) return fail("pro_expired", "Подписка закончилась. Витрина и сделки сохранены, новые предложения доступны после продления.");
   const amount = Number(price);
   if (!amount) return fail("price", "Укажите цену.");
   listing.offers = listing.offers || [];

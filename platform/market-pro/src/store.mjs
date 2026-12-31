@@ -8,6 +8,10 @@ export const DEFAULT_SETTINGS = {
   botLink: "https://max.ru/id402810962699_bot",
   publicBaseUrl: "",
   trialDays: 7,
+  proDays: 30,
+  remindDays: 3,
+  maxReferralDiscountRub: 500,
+  bankApiAgreed: false,
   buyoutSeconds: 300,
   refundDays: 3,
   referralBonusRub: 100,
@@ -69,6 +73,14 @@ export function emptyState() {
     ownerQueue: [],
     aiCache: {},
     staff: { employees: {}, assistants: {}, tasks: {}, sessions: {} },
+    chats: {},
+    requests: {},
+    appeals: [],
+    communityMessages: [],
+    referralClicks: [],
+    quality: [],
+    rate: {},
+    expensesRub: 0,
     seq: { invoice: 1000, deal: 1000, listing: 1000 },
   };
 }
@@ -96,6 +108,13 @@ export async function loadState(dataDir) {
         tasks: parsed.staff?.tasks || {},
         sessions: parsed.staff?.sessions || {},
       },
+      chats: parsed.chats || {},
+      requests: parsed.requests || {},
+      appeals: parsed.appeals || [],
+      communityMessages: parsed.communityMessages || [],
+      referralClicks: parsed.referralClicks || [],
+      quality: parsed.quality || [],
+      rate: parsed.rate || {},
     };
   } catch (error) {
     if (error && error.code === "ENOENT") {

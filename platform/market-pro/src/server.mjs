@@ -49,6 +49,27 @@ import {
   userAnalytics,
 } from "./ops.mjs";
 import { qrSvg } from "./qr.mjs";
+import { bankReconcileStatus, reconcileIncomingPayment } from "./bank.mjs";
+import {
+  CATEGORIES,
+  acceptOffer,
+  assistDraft,
+  communityMessages,
+  fileAppeal,
+  listMyChats,
+  matchingBuyers,
+  openListingChat,
+  postChatMessage,
+  postCommunityMessage,
+  referralStats,
+  requestBuyers,
+  searchExchange,
+  shareListingPack,
+  sharePhone,
+  tickReminders,
+  trackReferralClick,
+  visibleListing,
+} from "./exchange.mjs";
 import { loadState, saveState } from "./store.mjs";
 import { parseXlsx } from "./xlsx.mjs";
 import { createAssistant, createEmployee, createTask, staffBoard, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
@@ -61,8 +82,10 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
     const run = queue.then(async () => {
       const state = await loadState(dataDir);
       expirePriority(state);
+      tickReminders(state);
       const result = await fn(state);
       expirePriority(state);
+      tickReminders(state);
       for (const listing of Object.values(state.listings)) {
         if (listing.status === "exchange" && !listing.wantMatched) {
           matchWantsForListing(state, listing);
@@ -87,7 +110,7 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2 });
       }
       if (req.method === "GET" && url.pathname === "/api/meta") {
-        return send(res, 200, { ok: true, roles: ROLES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: false });
+        return send(res, 200, { ok: true, roles: ROLES, categories: CATEGORIES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: false });
       }
       if (req.method === "POST" && url.pathname === "/api/register") {
         const body = await readBody(req);
@@ -120,7 +143,8 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         const body = await readBody(req);
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
-          return createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [] });
+          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, price: body.price, city: body.city, category: body.category });
+          return draft.ok ? { ...draft, assist: assistDraft(body.text, body) } : draft;
         });
         return send(res, result.ok ? 200 : 400, result);
       }
@@ -148,7 +172,7 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
       if (req.method === "GET" && url.pathname === "/api/exchange") {
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
-          const listings = searchListings(state, Object.fromEntries(url.searchParams), user).map((l) => publicListing(state, l));
+          const listings = searchExchange(state, Object.fromEntries(url.searchParams), user);
           return { ok: true, listings };
         });
         return send(res, 200, result);
@@ -264,6 +288,79 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         const result = await withState((state) => answerKnowledge(state, body.text));
         return send(res, 200, result);
       }
+      if (req.method === "GET" && url.pathname.startsWith("/api/listing/")) {
+        const listingId = url.pathname.slice("/api/listing/".length);
+        const result = await withState((state) => {
+          const listing = state.listings[listingId];
+          if (!listing) return { ok: false, code: "not_found" };
+          const user = sessionUser(state, bearer(req));
+          return { ok: true, listing: visibleListing(state, listing, user), matches: user && listing.ownerId === user.id ? matchingBuyers(state, listing) : [] };
+        });
+        return send(res, result.ok ? 200 : 404, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/offer-accept") {
+        const body = await readBody(req);
+        const result = await withState((state) => acceptOffer(state, sessionUser(state, bearer(req)), body.listingId, body.offerId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/share-phone") {
+        const body = await readBody(req);
+        const result = await withState((state) => sharePhone(state, sessionUser(state, bearer(req)), body.listingId, body.buyerId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/chat-open") {
+        const body = await readBody(req);
+        const result = await withState((state) => openListingChat(state, sessionUser(state, bearer(req)), body.listingId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/chats") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? listMyChats(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/chat") {
+        const body = await readBody(req);
+        const result = await withState((state) => postChatMessage(state, sessionUser(state, bearer(req)), body.chatId, body.text));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/community-message") {
+        const body = await readBody(req);
+        const result = await withState((state) => postCommunityMessage(state, sessionUser(state, bearer(req)), body.communityId, body.text));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname.startsWith("/api/community-feed/")) {
+        const id = url.pathname.slice("/api/community-feed/".length);
+        const result = await withState((state) => ({ ok: true, messages: communityMessages(state, id) }));
+        return send(res, 200, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/request-buyers") {
+        const body = await readBody(req);
+        const result = await withState((state) => requestBuyers(state, sessionUser(state, bearer(req)), body.listingId, body.buyerIds, body.consent));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/share-listing") {
+        const result = await withState((state) => shareListingPack(state, sessionUser(state, bearer(req)), url.searchParams.get("listingId"), publicBaseUrl));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/ref-hit") {
+        const body = await readBody(req);
+        const result = await withState((state) => trackReferralClick(state, body.code));
+        return send(res, result.ok ? 200 : 404, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/referral-stats") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          return user ? referralStats(state, user) : { ok: false };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/appeal") {
+        const body = await readBody(req);
+        const result = await withState((state) => fileAppeal(state, sessionUser(state, bearer(req)), body.text));
+        return send(res, result.ok ? 200 : 400, result);
+      }
       if (req.method === "GET" && url.pathname === "/api/mine") {
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
@@ -333,6 +430,13 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
           const body = await readBody(req);
           const result = await withState((state) => updateSettings(state, body));
           return send(res, 200, result);
+        }
+        if (req.method === "GET" && url.pathname === "/api/owner/bank") {
+          const result = await withState((state) => bankReconcileStatus(state.settings));
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/bank-reconcile") {
+          return send(res, 400, reconcileIncomingPayment());
         }
         if (req.method === "GET" && url.pathname === "/api/owner/team") {
           const result = await withState((state) => ({ ok: true, ...teamOverview(state) }));

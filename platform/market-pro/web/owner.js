@@ -28,10 +28,14 @@ async function render() {
   box.innerHTML = `
     <section class="hero"><img src="/assets/pro-club.jpg" alt=""/><div class="hero-copy"><h1>AUTOPILOT</h1><p>Закупки, платежи, команда и задачи помощников.</p></div></section>
     <div class="grid">
-      <div class="card tone-0"><b>Пользователи</b><div class="stat">${data.users}</div></div>
-      <div class="card tone-1"><b>Биржа</b><div class="stat">${data.exchange}</div></div>
-      <div class="card tone-2"><b>Подписки</b><div class="stat">${data.revenueSubscriptions} ₽</div></div>
-      <div class="card tone-3"><b>Задачи</b><div class="stat">${team.tasks.length}</div></div>
+      <div class="card tone-0"><b>Продавцы</b><div class="stat">${data.freeSellers || 0}</div></div>
+      <div class="card tone-1"><b>Активные PRO</b><div class="stat">${data.activePro || 0}</div></div>
+      <div class="card tone-2"><b>Пробные</b><div class="stat">${data.trialPro || 0}</div></div>
+      <div class="card tone-3"><b>Просроченные</b><div class="stat">${data.expiredPro || 0}</div></div>
+      <div class="card tone-4"><b>Выручка</b><div class="stat">${data.revenueSubscriptions} ₽</div></div>
+      <div class="card tone-0"><b>Скидки</b><div class="stat">${data.referralDiscounts || 0} ₽</div></div>
+      <div class="card tone-1"><b>Расходы</b><div class="stat">${data.expensesRub || 0} ₽</div></div>
+      <div class="card tone-2"><b>Продления</b><div class="stat">${data.renewals || 0}</div></div>
     </div>
     <div class="card"><h3>Приоритетный выкуп</h3>
       ${(data.interesting || data.priority || []).map((lot) => `<p>${lot.title} · ${lot.price} ₽
@@ -47,6 +51,7 @@ async function render() {
       <h3>Сотрудники</h3>
       <label class="field">Имя<input id="empName" placeholder="Менеджер Анна"/></label>
       <label class="field">Роль<input id="empRole" placeholder="Закупки"/></label>
+      <label class="field">Права<select id="empStaffRole"><option value="moderator">Модератор</option><option value="operator">Оператор</option><option value="admin">Администратор</option></select></label>
       <button class="btn" id="addEmp">Добавить сотрудника</button>
       ${(team.employees || []).map((e) => `<p>${e.name} · ${e.role} · код ${e.accessCode}</p>`).join("") || "<p class='muted'>Сотрудников нет</p>"}
     </div>
@@ -76,6 +81,20 @@ async function render() {
     <div class="card"><h3>Споры и жалобы</h3>
       ${(data.disputes || []).map((d) => `<p>${d.number} · ${d.status}</p>`).join("") || "<p class='muted'>Споров нет</p>"}
       ${(data.complaints || []).map((c) => `<p>${c.reason} · ${c.status}</p>`).join("")}
+      ${(data.appeals || []).map((a) => `<p>Апелляция: ${a.text} · ${a.status}</p>`).join("")}
+    </div>
+    <div class="card tone-4"><h3>Контроль качества</h3>
+      ${(data.quality || []).map((q) => `<p>${q.code} · ${q.createdAt}</p>`).join("") || "<p class='muted'>Реальных ошибок в журнале нет</p>"}
+      <p class="muted">Подозрительные: ${(data.suspicious || []).length} · заблокированные: ${(data.banned || []).length} · клики рефералов: ${data.referralClicks || 0}</p>
+    </div>
+    <div class="card"><h3>Цена и сроки</h3>
+      <p>PRO ${data.settings?.tariffs?.PRO?.priceRub || 500} ₽ · ${data.settings?.proDays || 30} дней · пробный ${data.settings?.trialDays || 7} дней</p>
+      <p class="muted">Автосверка банка выключена до официального согласования API.</p>
+      <button class="btn ghost" id="bankBtn">Проверить статус сверки</button>
+      <p id="bankStatus" class="muted"></p>
+    </div>
+    <div class="card"><h3>Журнал действий</h3>
+      ${(data.audit || []).map((a) => `<p>${a.at} · ${a.action}</p>`).join("") || "<p class='muted'>Пусто</p>"}
     </div>`;
 }
 
@@ -86,7 +105,12 @@ box.onclick = async (e) => {
   if (t.dataset.pay) await api("/api/owner/invoice", { method: "POST", body: JSON.stringify({ invoiceId: t.dataset.pay, action: "confirm" }) });
   if (t.dataset.rej) await api("/api/owner/invoice", { method: "POST", body: JSON.stringify({ invoiceId: t.dataset.rej, action: "reject" }) });
   if (t.dataset.done) await api("/api/owner/task", { method: "POST", body: JSON.stringify({ taskId: t.dataset.done, status: "done" }) });
-  if (t.id === "addEmp") await api("/api/owner/employee", { method: "POST", body: JSON.stringify({ name: document.getElementById("empName").value, role: document.getElementById("empRole").value }) });
+  if (t.id === "addEmp") await api("/api/owner/employee", { method: "POST", body: JSON.stringify({ name: document.getElementById("empName").value, role: document.getElementById("empRole").value, staffRole: document.getElementById("empStaffRole").value }) });
+  if (t.id === "bankBtn") {
+    const bank = await api("/api/owner/bank");
+    document.getElementById("bankStatus").textContent = bank.reason || "";
+    return;
+  }
   if (t.id === "addAs") await api("/api/owner/assistant", { method: "POST", body: JSON.stringify({ employeeId: document.getElementById("asEmp").value, name: document.getElementById("asName").value, skill: document.getElementById("asSkill").value }) });
   if (t.id === "addTask") {
     const [assigneeType, assigneeId] = document.getElementById("taskWho").value.split(":");

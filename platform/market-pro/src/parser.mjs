@@ -20,6 +20,8 @@ const MODEL_ALIASES = [
   { re: /ноутбук|laptop/i, title: "Ноутбук", category: "laptops" },
   { re: /ipad|айпад/i, title: "iPad", category: "tablets" },
   { re: /playstation|ps5|ps4|xbox|приставк/i, title: "Игровая приставка", category: "consoles" },
+  { re: /золот|серебр|кольц|цеп[ьи]|браслет|украшен|бриллиант/i, title: "Украшение", category: "jewelry" },
+  { re: /компьютер|пк\b|системн/i, title: "Компьютер", category: "pc" },
 ];
 
 function detectModel(text) {
@@ -79,6 +81,7 @@ export function parseListingLine(raw, defaults = {}) {
   const battery = detectBattery(text);
   const price = detectPrice(text);
   const city = detectCity(text) || defaults.city || "";
+  const conditionMatch = text.match(/(новый|идеал\w*|хорош\w*|средн\w*|плох\w*|разбит\w*|потёрт\w*|потерт\w*)/i);
   const missing = [];
   if (!model.known && !text) missing.push("model");
   if (!model.known) missing.push("model");
@@ -95,9 +98,11 @@ export function parseListingLine(raw, defaults = {}) {
     battery,
     price,
     city,
-    condition: "",
+    condition: conditionMatch ? conditionMatch[1] : "",
     defects: "",
     kit: "",
+    urgent: /срочн/i.test(text),
+    intent: /куплю|ищу/i.test(text) ? "buy" : "sell",
     invented: false,
     missing: [...new Set(missing.filter((field) => (field === "model" ? !model.known : field === "price" ? !price : false)))],
   };
