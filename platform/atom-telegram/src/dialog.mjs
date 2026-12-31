@@ -10,6 +10,7 @@ import { enqueueNotice, setSubscription } from "./notify.mjs";
 import { consumeLinkCode, unlinkTelegram } from "./linking.mjs";
 import { attributeStart, contentStartUrl, referralLink, weeklyChallenge } from "./growth.mjs";
 import { isolateRole } from "./identity.mjs";
+import { saveTicket } from "./support.mjs";
 
 const KEYBOARD = [
   ["Новый диалог", "Создать"],
@@ -37,8 +38,15 @@ export async function handleDialog(files, input) {
   const command = parseCommand(text);
   if (command) return handleCommand(files, input, command);
 
-  if (/^\d{6}$/.test(text) && input.awaitingLink) {
+  const earlyState = await loadState(files, actor.id);
+  if (/^\d{6}$/.test(text) && (input.awaitingLink || earlyState.awaitingLink)) {
     return confirmLink(files, input, text);
+  }
+  if (earlyState.awaitingSupport && text) {
+    const ticket = await saveTicket({ supportFile: files.supportFile, accountId: actor.id, text, kind: earlyState.supportKind || "support" });
+    await saveState(files, actor.id, {});
+    if (!ticket.ok) return reply({ text: "Опишите проблему чуть подробнее, одним сообщением." });
+    return reply({ text: `Обращение ${ticket.ticket.id} принято. Ответа от живого сотрудника пока нет: контур тестовый. Списания не было.` });
   }
 
   if (input.callback === "confirm" || text.toLowerCase() === "подтверждаю") {
@@ -158,11 +166,13 @@ async function handleCommand(files, input, command) {
     });
   }
   if (command.command === "support") {
+    await saveState(files, actor.id, { awaitingSupport: true, supportKind: "support" });
     return reply({
       text: "Поддержка АТОМ: опишите проблему одним сообщением. Telegram Support не помогает с покупками внутри бота. Оплата сейчас выключена. По вопросам оплаты позже будет /paysupport.",
     });
   }
   if (command.command === "paysupport") {
+    await saveState(files, actor.id, { awaitingSupport: true, supportKind: "paysupport" });
     return reply({
       text: "Оплата Stars сейчас выключена, списаний нет. Если позже появится платёж, напишите сюда номер операции. Telegram Support покупки внутри бота не разбирает.",
     });

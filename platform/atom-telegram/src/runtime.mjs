@@ -19,5 +19,7 @@ export function telegramFiles(dataDir) {
     errorsFile: path.join(dataDir, "telegram-errors.json"),
     draftsFile: path.join(dataDir, "telegram-drafts.json"),
     settingsFile: path.join(dataDir, "telegram-settings.json"),
+    supportFile: path.join(dataDir, "telegram-support.json"),
+    favoritesFile: path.join(dataDir, "telegram-favorites.json"),
   };
 }

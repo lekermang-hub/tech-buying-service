@@ -213,9 +213,34 @@
         state.haptic = event.target.checked;
       };
     } else {
-      body.textContent = "Избранное появится после первых сохранённых результатов.";
+      const data = await api("/miniapp/favorites");
+      body.textContent = (data.items || []).map((item) => item.title + ": " + item.text).join("\n") || "Избранное пусто.";
     }
   }
+
+  document.getElementById("favBtn").onclick = async () => {
+    if (!state.session || !state.lastResult) return;
+    const saved = await api("/miniapp/favorites", {
+      method: "POST",
+      body: JSON.stringify({ title: "Результат", text: state.lastResult }),
+    });
+    document.getElementById("hint").textContent = saved.ok ? "Сохранено в избранное." : "Не удалось сохранить.";
+  };
+  document.getElementById("galleryBtn").onclick = async () => {
+    if (!state.session || !state.lastResult) return;
+    const agreed = window.confirm("Отправить этот результат в галерею на модерацию? Без согласия публикация не выполняется.");
+    if (!agreed) {
+      document.getElementById("hint").textContent = "Для галереи нужно явное согласие.";
+      return;
+    }
+    const submitted = await api("/miniapp/gallery", {
+      method: "POST",
+      body: JSON.stringify({ title: state.lastResult.slice(0, 80), consent: true }),
+    });
+    document.getElementById("hint").textContent = submitted.ok
+      ? "Отправлено на модерацию. В общей галерее появится только после проверки сотрудника."
+      : "Для галереи нужно явное согласие.";
+  };
 
   boot();
 })();

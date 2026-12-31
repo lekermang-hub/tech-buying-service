@@ -13,9 +13,10 @@ import { validateInitData } from "./initdata.mjs";
 import { issueLinkCode } from "./linking.mjs";
 import { listHistory, listProjects } from "./history.mjs";
 import { telegramFiles } from "./runtime.mjs";
-import { previewDraft, saveDraft, staffOverview, writeError } from "./staff.mjs";
+import { moderateGallery, previewDraft, saveDraft, staffOverview, writeError } from "./staff.mjs";
 import { verifyWebhookSecret } from "./webhook.mjs";
-import { weeklyChallenge, listGallery } from "./growth.mjs";
+import { weeklyChallenge, listGallery, submitGallery } from "./growth.mjs";
+import { listFavorites, saveFavorite } from "./support.mjs";
 import { processTelegramUpdate } from "./updates.mjs";
 import { handleDialog } from "./dialog.mjs";
 import { saveUpload } from "./files.mjs";
@@ -107,6 +108,28 @@ async function miniApi(req, res, files, url) {
   if (req.method === "GET" && url.pathname === "/miniapp/gallery") {
     return json(res, 200, await listGallery({ growthFile: files.growthFile }));
   }
+  if (req.method === "GET" && url.pathname === "/miniapp/favorites") {
+    return json(res, 200, await listFavorites({ favoritesFile: files.favoritesFile, accountId: session.actor.id }));
+  }
+  if (req.method === "POST" && url.pathname === "/miniapp/favorites") {
+    const body = await readBody(req);
+    return json(res, 200, await saveFavorite({
+      favoritesFile: files.favoritesFile,
+      accountId: session.actor.id,
+      title: body.title,
+      text: body.text,
+    }));
+  }
+  if (req.method === "POST" && url.pathname === "/miniapp/gallery") {
+    const body = await readBody(req);
+    const submitted = await submitGallery({
+      growthFile: files.growthFile,
+      accountId: session.actor.id,
+      title: body.title,
+      consent: body.consent === true,
+    });
+    return json(res, submitted.ok ? 200 : 400, submitted);
+  }
   if (req.method === "GET" && url.pathname === "/miniapp/content") {
     return json(res, 200, { ok: true, pack: { posts: CONTENT_PACK.posts, lessons: CONTENT_PACK.lessons } });
   }
@@ -155,6 +178,11 @@ async function staffApi(req, res, files, url) {
   }
   if (req.method === "GET" && url.pathname === "/staff/api/preview") {
     return json(res, 200, await previewDraft(files, session.actor, url.searchParams.get("id")));
+  }
+  if (req.method === "POST" && url.pathname === "/staff/api/gallery") {
+    const body = await readBody(req);
+    const moderated = await moderateGallery(files, session.actor, { itemId: body.itemId, decision: body.decision });
+    return json(res, moderated.ok ? 200 : 400, moderated);
   }
   return json(res, 404, { ok: false, code: "not_found" });
 }

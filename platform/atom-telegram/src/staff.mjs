@@ -6,6 +6,7 @@ import { listQueue } from "./notify.mjs";
 import { publicConfig } from "./config.mjs";
 import { starsStatus } from "./stars.mjs";
 import { CONTENT_PACK } from "./content.mjs";
+import { listTickets } from "./support.mjs";
 
 export async function staffOverview(files, actor) {
   const access = isolateRole(actor, ["owner", "staff"]);
@@ -16,6 +17,8 @@ export async function staffOverview(files, actor) {
   const errors = await readLedger(files.errorsFile);
   const drafts = await readLedger(files.draftsFile);
   const bindings = await readLedger(files.bindingsFile);
+  const support = await listTickets({ supportFile: files.supportFile });
+  const growth = await readLedger(files.growthFile);
   return {
     ok: true,
     bot: publicConfig(),
@@ -27,6 +30,8 @@ export async function staffOverview(files, actor) {
     queue: queue.items,
     errors: errors.slice(-30).reverse(),
     drafts: drafts.slice(-30).reverse(),
+    support: support.items,
+    galleryPending: growth.filter((row) => row.kind === "gallery" && row.status === "pending_moderation"),
     contentPackReady: true,
     contentCounts: {
       posts: CONTENT_PACK.posts.length,

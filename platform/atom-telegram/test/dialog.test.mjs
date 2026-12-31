@@ -181,6 +181,20 @@ test("помощь и paysupport отвечают без оплаты", async ()
   assert.match(pay.text, /выключена/);
 });
 
+test("поддержка сохраняет обращение и не списывает деньги", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1008, verified: true });
+  const ask = await handleDialog(files, { actor: actor.actor, telegramUserId: 1008, text: "/support" });
+  assert.match(ask.text, /одним сообщением/);
+  const saved = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1008,
+    text: "Не открывается история после /start",
+  });
+  assert.match(saved.text, /Обращение/);
+  assert.match(saved.text, /Списания не было/);
+});
+
 test("подтверждение готовит файл результата и закрывает уведомление задачи", async () => {
   const files = await setup();
   const actor = await ensureTelegramActor(files, { telegramUserId: 1007, verified: true });
