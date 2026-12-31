@@ -75,8 +75,9 @@ function homeView() {
         <p class="muted">Пробный PRO включается автоматически. Подписка не активируется по фото чека.</p>
       </div>`;
   }
+  const icons = { add: "➕", bulk: "📦", buy: "🛒", hot: "🔥", showcase: "🏪", goods: "📱", deals: "🤝", invite: "🎁", pro: "👑", pay: "💳", want: "🔎", chats: "💬", eval: "🧠", analytics: "📊", support: "🛟", settings: "⚙️" };
   const menu = (state.me.menu || [])
-    .map((item) => `<button class="card ${item.locked ? "lock" : ""}" data-menu="${item.id}"><b>${item.title}</b><div class="muted">${item.locked ? item.lockReason : "Открыть"}</div></button>`)
+    .map((item, i) => `<button class="card menu-card tone-${i % 5} ${item.locked ? "lock" : ""}" data-menu="${item.id}"><span class="ico">${icons[item.id] || "✨"}</span><b>${item.title}</b><div class="muted">${item.locked ? item.lockReason : "Открыть"}</div></button>`)
     .join("");
   return `
     <section class="hero">
@@ -219,14 +220,14 @@ document.getElementById("themeBtn").onclick = () => {
 };
 
 document.getElementById("nav").onclick = (e) => {
-  const view = e.target.dataset.view;
+  const view = (e.target.closest("button") || e.target).dataset.view;
   if (!view) return;
   state.view = view;
   render();
 };
 
 document.getElementById("app").onclick = async (e) => {
-  const t = e.target;
+  const t = e.target.closest("button, [data-menu], [data-reserve], [data-sold], [data-refresh], [data-community]") || e.target;
   if (t.id === "regBtn") {
     const ref = new URLSearchParams(location.hash.split("?")[1] || "").get("ref") || "";
     const result = await api("/api/register", {

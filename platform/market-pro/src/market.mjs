@@ -605,6 +605,11 @@ export function ownerDashboard(state, now = Date.now()) {
     referrals: Object.values(state.referrals),
     moderation: state.moderation.slice(0, 50),
     complaints: (state.complaints || []).slice(0, 50),
+    team: {
+      employees: Object.values(state.staff?.employees || {}),
+      assistants: Object.values(state.staff?.assistants || {}),
+      tasks: Object.values(state.staff?.tasks || {}),
+    },
     settings: state.settings,
     autopilot: {
       enabled: true,

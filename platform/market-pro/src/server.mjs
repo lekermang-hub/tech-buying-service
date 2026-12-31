@@ -51,6 +51,7 @@ import {
 import { qrSvg } from "./qr.mjs";
 import { loadState, saveState } from "./store.mjs";
 import { parseXlsx } from "./xlsx.mjs";
+import { createAssistant, createEmployee, createTask, staffBoard, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -78,8 +79,8 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://market.local");
-      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
-        const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname;
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname === "/staff" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
+        const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname === "/staff" ? "/staff.html" : url.pathname;
         return serveWeb(res, rel);
       }
       if (req.method === "GET" && url.pathname === "/health") {
@@ -276,6 +277,37 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         });
         return send(res, result.ok ? 200 : 401, result);
       }
+      if (req.method === "POST" && url.pathname === "/api/staff/login") {
+        const body = await readBody(req);
+        const result = await withState((state) => staffLogin(state, body.code));
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/staff/board") {
+        const result = await withState((state) => {
+          const auth = staffFromSession(state, bearer(req));
+          if (!auth.ok) return auth;
+          return staffBoard(state, auth.kind, auth.person.id);
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/staff/task") {
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const auth = staffFromSession(state, bearer(req));
+          if (!auth.ok) return auth;
+          return staffUpdateOwnTask(state, auth, body.taskId, body.status);
+        });
+        return send(res, result.ok ? 200 : result.code === "staff_auth" ? 401 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/staff/task-create") {
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const auth = staffFromSession(state, bearer(req));
+          if (!auth.ok) return auth;
+          return staffCreateTask(state, auth, body);
+        });
+        return send(res, result.ok ? 200 : result.code === "staff_auth" ? 401 : 400, result);
+      }
       if (req.method === "POST" && url.pathname === "/max/webhook") {
         const body = await readBody(req);
         const result = await withState((state) => handleMarketUpdate(state, body, { token: botToken, publicBaseUrl }));
@@ -301,6 +333,25 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
           const body = await readBody(req);
           const result = await withState((state) => updateSettings(state, body));
           return send(res, 200, result);
+        }
+        if (req.method === "GET" && url.pathname === "/api/owner/team") {
+          const result = await withState((state) => ({ ok: true, ...teamOverview(state) }));
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/employee") {
+          const body = await readBody(req);
+          const result = await withState((state) => createEmployee(state, body));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/assistant") {
+          const body = await readBody(req);
+          const result = await withState((state) => createAssistant(state, body));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/task") {
+          const body = await readBody(req);
+          const result = await withState((state) => (body.taskId ? updateTask(state, body.taskId, body) : createTask(state, body)));
+          return send(res, result.ok ? 200 : 400, result);
         }
         if (req.method === "POST" && url.pathname === "/api/owner/moderate") {
           const body = await readBody(req);

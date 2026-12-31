@@ -68,6 +68,7 @@ export function emptyState() {
     sessions: {},
     ownerQueue: [],
     aiCache: {},
+    staff: { employees: {}, assistants: {}, tasks: {}, sessions: {} },
     seq: { invoice: 1000, deal: 1000, listing: 1000 },
   };
 }
@@ -89,6 +90,12 @@ export async function loadState(dataDir) {
       knowledge: parsed.knowledge?.length ? parsed.knowledge : defaultKnowledge(),
       notifications: parsed.notifications || [],
       complaints: parsed.complaints || [],
+      staff: {
+        employees: parsed.staff?.employees || {},
+        assistants: parsed.staff?.assistants || {},
+        tasks: parsed.staff?.tasks || {},
+        sessions: parsed.staff?.sessions || {},
+      },
     };
   } catch (error) {
     if (error && error.code === "ENOENT") {
