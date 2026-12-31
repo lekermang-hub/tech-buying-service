@@ -58,12 +58,19 @@ test("публичный каталог скрывает закупку и не 
   const catalog = listRetailCatalog(state);
   assert.equal(catalog.total, 2);
   assert.ok(catalog.categories.every((item) => item.count > 0));
+  assert.ok(catalog.categories.every((item) => item.cover));
+  assert.notEqual(catalog.categories.find((item) => item.id === "iphone-11-14").cover, catalog.categories.find((item) => item.id === "dyson").cover);
   assert.ok(!catalog.categories.some((item) => item.id === "iphone-18"));
   const raw = JSON.stringify(catalog);
   assert.equal(raw.includes("supplierPrice"), false);
   assert.equal(raw.includes("danel"), false);
   assert.equal(catalog.items.find((item) => item.storage === "128GB").retailPrice, 46000);
   assert.equal(catalog.items.find((item) => item.brand === "Dyson").retailPrice, 43000);
+  const iphone = catalog.items.find((item) => item.storage === "128GB");
+  const dyson = catalog.items.find((item) => item.brand === "Dyson");
+  assert.equal(iphone.photos[0], "/assets/cat-apple-vivid.jpg");
+  assert.equal(dyson.photos[0], "/assets/cat-dyson-vivid.jpg");
+  assert.equal(iphone.photoNote.includes("заглушка"), true);
 });
 
 test("заказ сохраняет имя, телефон, Калугу и замораживает цену", () => {

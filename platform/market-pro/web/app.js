@@ -279,6 +279,7 @@ function retailCards(items) {
   return `<div class="retail-grid">${items.map((item) => `
     <button class="retail-card" data-retail="${esc(item.id)}">
       <img src="${photoSrc(item.photos?.[0])}" alt=""/>
+      ${item.photoNote && item.photoNote.includes("заглушка") ? `<em class="muted">${esc(item.photoNote)}</em>` : ""}
       <b>${esc(item.title)}</b>
       <span>${esc([item.storage, item.color, item.region, item.sim].filter(Boolean).join(" · "))}</span>
       <strong>${esc(retailPrice(item))}</strong>
@@ -315,7 +316,7 @@ function retailView() {
     </div>
     <div class="card">
       <h3>Категории</h3>
-      <div class="cats">${(catalog.categories || home.categories || []).map((cat) => `<button class="cat" data-retailcat="${esc(cat.id)}"><img src="/assets/cat-electronics-vivid.jpg" alt=""/><span>${esc(cat.title)} · ${cat.count}</span></button>`).join("") || "<p class='muted'>Категории появятся после импорта прайса.</p>"}</div>
+      <div class="cats">${(catalog.categories || home.categories || []).map((cat) => `<button class="cat" data-retailcat="${esc(cat.id)}"><img src="${photoSrc(cat.cover)}" alt=""/><span>${esc(cat.title)} · ${cat.count}</span></button>`).join("") || "<p class='muted'>Категории появятся после импорта прайса.</p>"}</div>
     </div>
     <div class="card"><h3>Товары в наличии у поставщика</h3>${retailCards(home.inStock)}</div>
     <div class="card"><h3>Каталог</h3>${retailCards(catalog.items)}</div>
