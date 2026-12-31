@@ -96,6 +96,7 @@ export function developmentReport(state, now = Date.now()) {
     { id: "fill", title: "Наполнение биржи", ready: listings.filter((item) => item.status === "exchange").length ? 70 : 15, status: listings.filter((item) => item.status === "exchange").length ? "есть реальные лоты" : "пусто", note: "Фиктивные продажи не создаются." },
     { id: "marketing", title: "Продвижение", ready: 60, status: "материалы готовы", note: "Карточки, ссылки Mini App и очередь канала. Автопост только при правах бота." },
     { id: "autopilot", title: "AUTOPILOT", ready: 40, status: "частично", note: "Напоминания и отчёты есть. Деньги сами не списываются." },
+    { id: "retail", title: "Розничный магазин новой техники", ready: Object.keys(state.retail?.products || {}).length ? 70 : 35, status: Object.keys(state.retail?.products || {}).length ? "каталог загружен" : "ждёт импорт прайса", note: "Розница +3000 ₽ от цены поставщика. Закупка покупателю не показывается." },
   ];
   const ready = Math.round(modules.reduce((sum, item) => sum + item.ready, 0) / modules.length);
   return {
@@ -116,6 +117,8 @@ export function developmentReport(state, now = Date.now()) {
       "Нативную группу MAX может создать только аккаунт владельца.",
       "Банковская автосверка выключена до согласованного API.",
       "market.skypka24.com пока не указывает на площадку: нет подтверждённого доступа к DNS.",
+      "В HTML-экспорте DanEL есть ссылки на фото, самих файлов изображений в папке нет. Берутся публичные фото разрешённого канала appledysonphoto.",
+      "VK club235938711 без входа отвечает ограничением доступа. Обход не используется.",
     ],
     next: [
       "Проверить Mini App на устройстве владельца после обновления.",

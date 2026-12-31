@@ -98,7 +98,8 @@ export function emptyState() {
     integrations: {},
     syncLog: [],
     sync: {},
-    seq: { invoice: 1000, deal: 1000, listing: 1000 },
+    retail: null,
+    seq: { invoice: 1000, deal: 1000, listing: 1000, retailOrder: 1000 },
   };
 }
 
@@ -177,6 +178,8 @@ function hydrateState(parsed) {
     integrations: parsed.integrations || {},
     syncLog: parsed.syncLog || [],
     sync: parsed.sync || {},
+    retail: parsed.retail || null,
+    seq: { invoice: 1000, deal: 1000, listing: 1000, retailOrder: 1000, ...(parsed.seq || {}) },
   };
 }
 

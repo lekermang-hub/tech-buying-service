@@ -37,3 +37,5 @@ platform/market-pro/data/secrets.local.json
 platform/market-pro/data/yc-sa-key.json
 platform/market-pro/data/deploy.local.json
 platform/market-pro/data/max-token.local
+platform/market-pro/data/retail-photos/
+platform/market-pro/data/retail-import.json

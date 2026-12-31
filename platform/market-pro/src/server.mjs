@@ -118,6 +118,23 @@ import { parseGenericPayload } from "./connectors.mjs";
 import { shopStockWarning, syncDashboard } from "./livesync.mjs";
 import { applyWebhookItems, ensureOfficialShop, runDueIntegrations, syncSkupka24, upsertShopIntegration } from "./sync.mjs";
 import { crmAdapters } from "./crm.mjs";
+import {
+  applyRetailImport,
+  createRetailOrder,
+  ensureRetailState,
+  findRetailOrder,
+  listRetailCatalog,
+  notifyOwnerRetailOrder,
+  publicRetailProduct,
+  repriceRetail,
+  retailHome,
+  retailOwnerDashboard,
+  updateRetailOrder,
+} from "./retail.mjs";
+import { importPriceText, previewImport } from "./retail-import.mjs";
+import { fallbackFor, photoMatchReport, resolveTelegramPhoto } from "./photo-match.mjs";
+import { checkAllowedSources, supplierMonitorDue } from "./supplier-monitor.mjs";
+import { retailMarketingKit } from "./retail-marketing.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -165,7 +182,7 @@ export function createMarketServer({
       const url = new URL(req.url ?? "/", "http://market.local");
       const ip = clientIp(req);
       if (req.method === "OPTIONS") return send(res, 204, { ok: true });
-      if (limitGet(`get:${ip}`) && req.method === "GET") return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
+      if (limitGet(`get:${ip}`) && req.method === "GET" && !url.pathname.startsWith("/retail-photo/") && !url.pathname.startsWith("/assets/")) return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
       if (req.method === "POST" && limitPost(`post:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
       const pages = {
         "/": "/index.html",
@@ -182,15 +199,35 @@ export function createMarketServer({
         "/live-sync": "/live-sync.html",
         "/sitemap.xml": "/sitemap.xml",
       };
+      if (req.method === "GET" && url.pathname.startsWith("/retail-photo/")) {
+        const productId = decodeURIComponent(url.pathname.slice("/retail-photo/".length));
+        const packed = await withState(async (state) => {
+          const item = state.retail?.products?.[productId];
+          if (!item) return { fallback: fallbackFor({}) };
+          const photo = await resolveTelegramPhoto(item.photoSource, path.join(dataDir, "../retail-photos"));
+          return photo || { fallback: fallbackFor(item) };
+        });
+        if (packed.fallback) {
+          res.writeHead(302, { location: packed.fallback, ...securityHeaders() });
+          return res.end();
+        }
+        res.writeHead(200, { "content-type": packed.type, "cache-control": "public, max-age=3600", ...securityHeaders() });
+        return res.end(packed.buf);
+      }
       if (req.method === "GET" && (pages[url.pathname] || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html") || url.pathname.endsWith(".xml"))) {
         return serveWeb(res, pages[url.pathname] || url.pathname);
       }
       if (req.method === "GET" && url.pathname === "/health") {
         const sync = await withState((state) => {
           ensureOfficialShop(state);
-          return { lastSync: state.sync?.["skupka24-catalog"] || state.integrations?.int_skupka24 || null, listings: Object.values(state.listings).filter((item) => item.status === "exchange" || item.status === "reserved").length };
+          return {
+            lastSync: state.sync?.["skupka24-catalog"] || state.integrations?.int_skupka24 || null,
+            listings: Object.values(state.listings).filter((item) => item.status === "exchange" || item.status === "reserved").length,
+            retail: Object.values(state.retail?.products || {}).filter((item) => item.stock !== "unavailable" && item.stock !== "sold").length,
+            retailUpdatedAt: state.retail?.suppliers?.danel?.lastUpdate || null,
+          };
         });
-        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken), listings: sync.listings, lastSync: sync.lastSync?.at || sync.lastSync?.lastOkAt || null });
+        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken), listings: sync.listings, retail: sync.retail, retailUpdatedAt: sync.retailUpdatedAt, lastSync: sync.lastSync?.at || sync.lastSync?.lastOkAt || null });
       }
       if (req.method === "GET" && url.pathname === "/api/meta") {
         return send(res, 200, { ok: true, roles: ROLES, categories: CATEGORIES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: Boolean(publicBaseUrl), requireMaxAuth });
@@ -288,6 +325,49 @@ export function createMarketServer({
       }
       if (req.method === "GET" && url.pathname === "/api/home") {
         const result = await withState((state) => homeBoard(state, sessionUser(state, bearer(req))));
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/retail/home") {
+        const result = await withState((state) => retailHome(state));
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/retail/catalog") {
+        const result = await withState((state) => listRetailCatalog(state, Object.fromEntries(url.searchParams)));
+        return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/retail/item") {
+        const result = await withState((state) => {
+          const retail = ensureRetailState(state);
+          const item = retail.products[url.searchParams.get("id")];
+          const pub = publicRetailProduct(retail, item);
+          if (!pub) return { ok: false, code: "not_found", message: "Товар не найден." };
+          const variants = Object.values(retail.products)
+            .filter((other) => other.model.replace(other.color || "", "").trim() === item.model.replace(item.color || "", "").trim() || other.model.split(" ").slice(0, 3).join(" ") === item.model.split(" ").slice(0, 3).join(" "))
+            .map((other) => publicRetailProduct(retail, other))
+            .filter(Boolean)
+            .slice(0, 40);
+          return { ok: true, item: pub, variants };
+        });
+        return send(res, result.ok ? 200 : 404, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/retail/order") {
+        const body = await readBody(req);
+        const result = await withState(async (state) => {
+          const created = createRetailOrder(state, body);
+          if (!created.ok) return created;
+          const order = state.retail.orders[created.order.id];
+          const notify = await notifyOwnerRetailOrder(state, order, botToken);
+          created.notify = { ok: Boolean(notify.ok), error: notify.ok ? "" : notify.error || notify.data?.message || "notify_failed" };
+          return created;
+        });
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/retail/order") {
+        const result = await withState((state) => findRetailOrder(state, url.searchParams.get("id")));
+        return send(res, result.ok ? 200 : 404, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/retail/marketing") {
+        const result = await withState((state) => retailMarketingKit(state, publicBaseUrl));
         return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/examples") {
@@ -891,6 +971,38 @@ export function createMarketServer({
           const result = await withState((state) => syncSkupka24(state));
           return send(res, result.ok ? 200 : 400, result);
         }
+        if (req.method === "GET" && url.pathname === "/api/owner/retail") {
+          const result = await withState((state) => ({ ...retailOwnerDashboard(state), photos: photoMatchReport(state.retail?.products || {}) }));
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/retail/import") {
+          const body = await readBody(req);
+          const result = await withState((state) => {
+            const parsed = body.items ? { items: body.items, latestAt: body.latestAt, recognized: body.items.length } : importPriceText(body.text || body.html || "", { source: "danel", updatedAt: body.latestAt });
+            const applied = applyRetailImport(state, parsed.items || [], { latestAt: parsed.latestAt || body.latestAt, source: "danel", full: body.full !== false });
+            return { ...applied, preview: previewImport({ ...parsed, found: parsed.found || parsed.recognized, duplicates: parsed.duplicates || 0, photos: parsed.photos || 0, askPrice: parsed.askPrice || 0, categories: parsed.categories || [] }) };
+          });
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/retail/settings") {
+          const body = await readBody(req);
+          const result = await withState((state) => {
+            const retail = ensureRetailState(state);
+            retail.settings = { ...retail.settings, ...body, markupRub: body.markupRub == null ? retail.settings.markupRub : Number(body.markupRub) };
+            repriceRetail(state);
+            return { ok: true, settings: retail.settings };
+          });
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/retail/order") {
+          const body = await readBody(req);
+          const result = await withState((state) => updateRetailOrder(state, body.orderId, body.status));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/retail/monitor") {
+          const result = await withState((state) => checkAllowedSources(state));
+          return send(res, 200, result);
+        }
         if (req.method === "POST" && url.pathname === "/api/owner/sync-settings") {
           const body = await readBody(req);
           const result = await withState((state) => {
@@ -912,6 +1024,9 @@ export function createMarketServer({
     setTimeout(tick, 3000);
     server.on("close", () => clearInterval(server.liveSyncTimer));
   }
+  const retailTick = () => withState((state) => (supplierMonitorDue(state) ? checkAllowedSources(state) : { ok: true })).catch(() => {});
+  server.retailTimer = setInterval(retailTick, 60 * 1000);
+  server.on("close", () => clearInterval(server.retailTimer));
   return server;
 }
 
