@@ -26,3 +26,9 @@ builds
 
 # warmup/handoff артефакты
 tmp/
+
+platform/market-pro/data/runtime/
+platform/market-pro/data/backups/
+platform/market-pro/data/secrets.local.json
+platform/market-pro/data/yc-sa-key.json
+platform/market-pro/data/deploy.local.json

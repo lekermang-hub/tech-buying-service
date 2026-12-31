@@ -1,0 +1,16 @@
+[Unit]
+Description=SKUPKA24 MARKET PRO
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/market-pro
+Environment=MARKET_HOST=0.0.0.0
+Environment=MARKET_PORT=8791
+Environment=MARKET_REQUIRE_MAX_AUTH=1
+Restart=always
+RestartSec=3
+ExecStart=/usr/bin/node src/listen.mjs
+
+[Install]
+WantedBy=multi-user.target
