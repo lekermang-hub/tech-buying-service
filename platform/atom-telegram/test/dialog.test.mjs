@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { createAccount, login } from "../../atlas/src/accounts.mjs";
+import { handleDialog } from "../src/dialog.mjs";
+import { ensureTelegramActor } from "../src/identity.mjs";
+import { consumeLinkCode, issueLinkCode } from "../src/linking.mjs";
+import { telegramFiles } from "../src/runtime.mjs";
+import { rememberUpdate } from "../src/webhook.mjs";
+import { measureFunnel } from "../src/analytics.mjs";
+import { CONTENT_PACK } from "../src/content.mjs";
+
+async function setup() {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "atom-tg-"));
+  return telegramFiles(dir);
+}
+
+test("вход, смета, подтверждение, история и отказ работают в тестовом режиме", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1001, verified: true });
+  assert.equal(actor.ok, true);
+  assert.equal(actor.actor.role, "client");
+
+  const start = await handleDialog(files, { actor: actor.actor, telegramUserId: 1001, text: "/start" });
+  assert.match(start.text, /тестовый режим/i);
+
+  const clarify = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1001,
+    text: "Сделай мне карточку товара для WB",
+    hasPhoto: true,
+    attachments: ["photo"],
+  });
+  assert.match(clarify.text, /Уточните/);
+
+  const quote = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1001,
+    text: "WB, белая кружка, 300 мл",
+    hasPhoto: true,
+    attachments: ["photo"],
+  });
+  assert.equal(quote.quote.priceRub, 0);
+  assert.match(quote.quote.model.id, /\w/);
+
+  const done = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1001,
+    text: "подтверждаю",
+    idempotencyKey: "job-1",
+  });
+  assert.equal(done.result.demo, true);
+  assert.match(done.text, /Тестовый режим/);
+
+  const again = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1001,
+    text: "История",
+  });
+  assert.match(again.text, /Черновик|WB|кружка|История|•/);
+
+  const declineQuote = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1001,
+    text: "нарисуй обложку",
+  });
+  assert.ok(declineQuote.quote);
+  const declined = await handleDialog(files, { actor: actor.actor, telegramUserId: 1001, text: "отказ" });
+  assert.match(declined.text, /Списания не было/);
+});
+
+test("голос без согласия не запускает платную работу", async () => {
+  const files = await setup();
+  const actor = await ensureTelegramActor(files, { telegramUserId: 1002, verified: true });
+  const reply = await handleDialog(files, {
+    actor: actor.actor,
+    telegramUserId: 1002,
+    text: "",
+    hasVoice: true,
+  });
+  assert.match(reply.text, /Платное действие по голосу не запускаю/);
+});
+
+test("непроверенный Telegram ID не создаёт аккаунт", async () => {
+  const files = await setup();
+  const denied = await ensureTelegramActor(files, { telegramUserId: 1003, verified: false });
+  assert.equal(denied.code, "unverified_telegram");
+});
+
+test("одноразовый код связывает существующий аккаунт", async () => {
+  const files = await setup();
+  await createAccount({
+    accountsFile: files.accountsFile,
+    email: "owner@atzi.ru",
+    password: "correct-horse",
+    role: "owner",
+  });
+  const session = await login({
+    accountsFile: files.accountsFile,
+    sessionsFile: files.sessionsFile,
+    email: "owner@atzi.ru",
+    password: "correct-horse",
+  });
+  const issued = await issueLinkCode({ linksFile: files.linksFile, accountId: session.account.id });
+  const linked = await consumeLinkCode({
+    linksFile: files.linksFile,
+    bindingsFile: files.bindingsFile,
+    accountsFile: files.accountsFile,
+    sessionsFile: files.sessionsFile,
+    code: issued.code,
+    telegramUserId: 2002,
+  });
+  assert.equal(linked.ok, true);
+  assert.equal(linked.account.role, "owner");
+  const reused = await consumeLinkCode({
+    linksFile: files.linksFile,
+    bindingsFile: files.bindingsFile,
+    accountsFile: files.accountsFile,
+    sessionsFile: files.sessionsFile,
+    code: issued.code,
+    telegramUserId: 2002,
+  });
+  assert.equal(reused.ok, false);
+});
+
+test("повтор webhook не создаёт второй update", async () => {
+  const files = await setup();
+  const first = await rememberUpdate({ updatesFile: files.updatesFile, updateId: 77 });
+  const second = await rememberUpdate({ updatesFile: files.updatesFile, updateId: 77 });
+  assert.equal(first.duplicate, false);
+  assert.equal(second.duplicate, true);
+});
+
+test("воронка без событий даёт нули, а не выдуманные цифры", async () => {
+  const files = await setup();
+  const funnel = await measureFunnel(files);
+  assert.equal(funnel.invented, false);
+  assert.equal(funnel.actual.visitors, 0);
+  assert.equal(funnel.actual.firstResults, 0);
+  assert.equal(funnel.actual.returned7d, 0);
+  assert.equal(funnel.targets.visitors, 100);
+});
+
+test("контент-пакет содержит 30 постов, 20 роликов и 10 уроков", () => {
+  assert.equal(CONTENT_PACK.posts.length, 30);
+  assert.equal(CONTENT_PACK.videos.length, 20);
+  assert.equal(CONTENT_PACK.lessons.length, 10);
+  assert.equal(CONTENT_PACK.posts.every((post) => post.button.text === "Попробовать"), true);
+  assert.equal(CONTENT_PACK.channel.created, false);
+});
