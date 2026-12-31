@@ -37,15 +37,26 @@ const $ = (html) => {
 };
 
 function nav() {
-  const items = [
-    ["buy", "Биржа"],
-    ["add", "Подать заявку"],
-    ["shop", "Моя витрина"],
-    ["chats", "Сообщения"],
-    ["pro", "PRO"],
-    ["invite", "Пригласить"],
-    ["profile", "Профиль"],
-  ];
+  const owner = state.me?.user?.platformRole === "SUPER_OWNER";
+  const items = owner
+    ? [
+        ["owner", "Кабинет"],
+        ["payments", "Платежи"],
+        ["moderation", "Модерация"],
+        ["buy", "Биржа"],
+        ["chats", "Группы"],
+        ["invite", "Пригласить"],
+        ["profile", "Профиль"],
+      ]
+    : [
+        ["buy", "Биржа"],
+        ["add", "Подать заявку"],
+        ["shop", "Моя витрина"],
+        ["chats", "Сообщения"],
+        ["pro", "PRO"],
+        ["invite", "Пригласить"],
+        ["profile", "Профиль"],
+      ];
   document.getElementById("nav").innerHTML = items
     .map(([id, title]) => `<button class="${state.view === id ? "active" : ""}" data-view="${id}">${title}</button>`)
     .join("");
@@ -229,7 +240,7 @@ async function shopView() {
 async function chatsView() {
   const mine = await api("/api/chats");
   const meta = await api("/api/communities");
-  const buttons = (meta.communities || []).map((c) => `<button class="btn ghost" data-community="${c.id}">${c.title}</button>`).join("");
+  const buttons = (meta.communities || []).map((c) => `<button class="btn ghost" data-community="${c.id}">${c.kind === "info" ? "📌 " : c.kind === "trade" ? "🛒 " : ""}${c.title}</button>`).join("");
   const feed = state.community ? await api(`/api/community-feed/${state.community}`) : { messages: [] };
   const chats = (mine.chats || []).map((c) => `<button class="btn ghost" data-openchat="${esc(c.id)}">${esc(c.title)}</button>`).join("");
   const current = (mine.chats || []).find((c) => c.id === state.chatId);
@@ -260,6 +271,7 @@ async function inviteView() {
   if (!state.me) return homeView();
   const invite = await api("/api/invite");
   const stats = await api("/api/referral-stats");
+  const pub = await api("/api/public-invites");
   return `
     <div class="card">
       <h3>${state.me.user.accountType === "seller" ? "Поделиться витриной" : "Пригласить профессионала"}</h3>
@@ -267,7 +279,8 @@ async function inviteView() {
       <div>${invite.qr || ""}</div>
       <p>${(invite.text || "").replaceAll("\n", "<br>")}</p>
       ${state.me.user.accountType === "seller" ? "<p>Продавцу не нужно платить или приглашать других.</p>" : `<p>Переходы: ${stats.clicks || 0} · регистрации: ${stats.registrations || 0} · оплаты: ${stats.paid || 0} · скидки: ${stats.discounts || 0} ₽</p>`}
-    </div>`;
+    </div>
+    <div class="card"><h3>Постоянные ссылки</h3>${(pub.invites || []).map((item) => `<p><b>${esc(item.title)}</b><br>${esc(item.startapp)}<br>${esc(item.web)}</p>`).join("")}</div>`;
 }
 
 async function profileView() {
@@ -360,6 +373,18 @@ async function render() {
   if (state.view === "pro") $(await proView());
   if (state.view === "invite") $(await inviteView());
   if (state.view === "profile") $(await profileView());
+  if (state.view === "owner" || state.view === "payments" || state.view === "moderation") $(ownerAppView());
+}
+
+function ownerAppView() {
+  if (state.me?.user?.platformRole !== "SUPER_OWNER") return homeView();
+  return `
+    <div class="card">
+      <h3>Меню владельца</h3>
+      <p>Роль SUPER_OWNER закреплена за подтверждённым MAX ID.</p>
+      <p><a href="/owner">Открыть AUTOPILOT</a></p>
+      <p class="muted">Платежи подтверждайте только после поступления денег. Чек сам подписку не включает.</p>
+    </div>`;
 }
 
 document.getElementById("themeBtn").onclick = () => {
@@ -632,6 +657,11 @@ document.getElementById("app").onclick = async (e) => {
     alert(result.ok ? "Апелляция принята." : result.message);
   }
 };
+
+const join = (location.hash.match(/join\/([a-z]+)/) || [])[1] || "";
+if (join === "sellers" || join === "customers") state.entry = "seller";
+if (join === "buyers" || join === "suppliers" || join === "pro") state.entry = "pro";
+if (join === "market") state.guestBrowse = true;
 
 if (window.WebApp?.initData) {
   api("/api/max-auth", { method: "POST", body: JSON.stringify({ initData: window.WebApp.initData }) }).then((result) => {

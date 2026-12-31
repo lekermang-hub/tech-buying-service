@@ -22,6 +22,7 @@ function login() {
 async function render() {
   const data = await api("/api/owner/dashboard");
   if (!data.ok) return login();
+  const invites = await api("/api/owner/invites");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
@@ -42,6 +43,14 @@ async function render() {
       ${(data.interesting || data.priority || []).map((lot) => `<p>${lot.title} · ${lot.price} ₽
         <button class="btn" data-buy="${lot.id}">Покупаю</button>
         <button class="btn ghost" data-skip="${lot.id}">На биржу</button></p>`).join("") || "<p class='muted'>Нет интересных лотов</p>"}
+    </div>
+    <div class="card"><h3>SUPER_OWNER</h3>
+      <p>${data.settings?.superOwnerMaxUserId ? "Закреплён подтверждённый MAX ID." : "Ещё не закреплён. Нужен вход владельца через MAX."}</p>
+      <label class="field">initData Mini App<textarea id="ownerInit" rows="3" placeholder="Вставьте initData после входа в MAX"></textarea></label>
+      <button class="btn" id="bindSuper">Закрепить SUPER_OWNER</button>
+    </div>
+    <div class="card"><h3>Постоянные приглашения</h3>
+      ${(invites.invites || []).map((item) => `<p><b>${item.title}</b><br>${item.startapp}<br>${item.web || ""}</p>`).join("")}
     </div>
     <div class="card"><h3>Платежи</h3>
       ${(data.paymentsPending || []).map((inv) => `<p>${inv.number} · ${inv.amountRub} ₽ · ${inv.status}
@@ -175,6 +184,11 @@ box.onclick = async (e) => {
   if (t.dataset.mod) {
     const result = await api("/api/owner/moderate", { method: "POST", body: JSON.stringify({ userId: document.getElementById("modUser").value, action: t.dataset.mod, reason: "решение владельца" }) });
     if (!result.ok) alert(result.message);
+  }
+  if (t.id === "bindSuper") {
+    const bound = await api("/api/owner/bind-super", { method: "POST", body: JSON.stringify({ initData: document.getElementById("ownerInit").value }) });
+    alert(bound.ok ? "SUPER_OWNER закреплён." : bound.message || bound.code || "Не удалось закрепить.");
+    return render();
   }
   if (t.id === "backupBtn") {
     const backup = await api("/api/owner/backup");

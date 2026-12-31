@@ -54,8 +54,55 @@ export function menuFor(state, user) {
     { id: "analytics", title: "Аналитика", show: Boolean(pro) },
     { id: "support", title: "Поддержка", show: true },
     { id: "settings", title: "Профиль", show: Boolean(user) },
+    { id: "owner", title: "Кабинет владельца", show: isSuperOwner(state, user) },
+    { id: "moderation", title: "Модерация", show: isSuperOwner(state, user) },
+    { id: "payments", title: "Платежи", show: isSuperOwner(state, user) },
   ];
   return items.filter((item) => item.show);
+}
+
+export function isSuperOwner(state, user) {
+  if (!user?.maxUserId) return false;
+  return Number(state.settings.superOwnerMaxUserId) === Number(user.maxUserId);
+}
+
+export function applySuperOwner(state, user) {
+  if (!user) return user;
+  user.platformRole = isSuperOwner(state, user) ? "SUPER_OWNER" : "";
+  return user;
+}
+
+export function bindSuperOwner(state, maxUserId) {
+  const id = Number(maxUserId);
+  if (!id) return fail("max_required", "Нужен подтверждённый MAX User ID.");
+  const current = Number(state.settings.superOwnerMaxUserId || 0);
+  if (current && current !== id) return fail("owner_locked", "SUPER_OWNER уже закреплён за другим подтверждённым MAX ID.");
+  state.settings.superOwnerMaxUserId = id;
+  state.settings.ownerMaxUserIds = [id];
+  const user = Object.values(state.users).find((item) => Number(item.maxUserId) === id);
+  if (user) applySuperOwner(state, user);
+  audit(state, "owner", "bind_super_owner", { maxUserId: id });
+  return { ok: true, maxUserId: id, userId: user?.id || null };
+}
+
+export function publicInvites(publicBaseUrl, botLink = "https://max.ru/id402810962699_bot") {
+  const base = String(publicBaseUrl || "").replace(/\/$/, "");
+  const bot = botLink || "https://max.ru/id402810962699_bot";
+  const rows = [
+    ["buyers", "Скупщики и перекупщики", "buyers"],
+    ["sellers", "Продавцы", "sellers"],
+    ["suppliers", "Поставщики", "suppliers"],
+    ["customers", "Покупатели", "customers"],
+    ["market", "Общая биржа", "market"],
+    ["pro", "PRO-клуб", "pro"],
+  ];
+  return rows.map(([id, title, payload]) => ({
+    id,
+    title,
+    startapp: `${bot}?startapp=${payload}`,
+    start: `${bot}?start=${payload}`,
+    web: base ? `${base}/#/join/${id}` : "",
+  }));
 }
 
 function ensureShop(state, user) {
@@ -93,6 +140,7 @@ export function registerUser(state, input, now = Date.now()) {
     const existing = Object.values(state.users).find((u) => u.maxUserId === Number(input.maxUserId));
     if (existing) {
       const sessionId = issueSession(state, existing, now);
+      applySuperOwner(state, existing);
       audit(state, existing.id, "relogin", { max: true });
       return { ok: true, user: existing, shop: state.shops[existing.shopId], sessionId, reused: true };
     }
@@ -149,6 +197,7 @@ export function registerUser(state, input, now = Date.now()) {
   if (accountType === "seller") user.profileConfirmed = Boolean(user.city);
   state.users[user.id] = user;
   const shop = ensureShop(state, user);
+  applySuperOwner(state, user);
   const sessionId = issueSession(state, user, now);
   audit(state, user.id, "register", { role, referral: user.referredBy });
   return { ok: true, user, shop, sessionId, trialUntil: user.trialUntil };
@@ -168,6 +217,7 @@ export function loginMaxUser(state, maxUserId, now = Date.now()) {
   const existing = Object.values(state.users).find((user) => user.maxUserId === Number(maxUserId));
   if (!existing) return null;
   const sessionId = issueSession(state, existing, now);
+  applySuperOwner(state, existing);
   audit(state, existing.id, "relogin", { max: true });
   return { ok: true, user: existing, shop: state.shops[existing.shopId], sessionId, reused: true };
 }
@@ -179,7 +229,7 @@ export function sessionUser(state, sessionId, now = Date.now()) {
     delete state.sessions[sessionId];
     return null;
   }
-  return state.users[session.userId] || null;
+  return applySuperOwner(state, state.users[session.userId] || null);
 }
 
 export function dropSession(state, sessionId) {

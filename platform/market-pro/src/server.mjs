@@ -18,6 +18,8 @@ import {
   createInvoice,
   expirePriority,
   invitePack,
+  bindSuperOwner,
+  publicInvites,
   dropSession,
   loginMaxUser,
   markSold,
@@ -122,6 +124,9 @@ export function createMarketServer({
   const withState = (fn) => {
     const run = queue.then(async () => {
       const state = await loadState(dataDir);
+      if (process.env.MARKET_SUPER_OWNER_MAX_USER_ID) {
+        bindSuperOwner(state, process.env.MARKET_SUPER_OWNER_MAX_USER_ID);
+      }
       expirePriority(state);
       tickReminders(state);
       tickPriceDrops(state);
@@ -338,6 +343,9 @@ export function createMarketServer({
       }
       if (req.method === "GET" && url.pathname === "/api/communities") {
         return send(res, 200, { ok: true, communities: COMMUNITIES });
+      }
+      if (req.method === "GET" && url.pathname === "/api/public-invites") {
+        return send(res, 200, { ok: true, invites: publicInvites(publicBaseUrl) });
       }
       if (req.method === "GET" && url.pathname.startsWith("/api/community/")) {
         const id = url.pathname.slice("/api/community/".length);
@@ -662,6 +670,16 @@ export function createMarketServer({
         if (req.method === "GET" && url.pathname === "/api/owner/backup") {
           const result = await withState((state) => backupState(state));
           return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/bind-super") {
+          const body = await readBody(req);
+          const checked = validateMaxInitData(body.initData, botToken);
+          if (!checked.ok) return send(res, 401, checked);
+          const result = await withState((state) => bindSuperOwner(state, checked.user.id));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "GET" && url.pathname === "/api/owner/invites") {
+          return send(res, 200, { ok: true, invites: publicInvites(publicBaseUrl) });
         }
       }
       return send(res, 404, { ok: false, code: "not_found" });

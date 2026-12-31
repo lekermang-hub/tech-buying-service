@@ -40,6 +40,7 @@ export const DEFAULT_SETTINGS = {
   allowedLinkHosts: ["max.ru", "skypka24.com"],
   forbiddenWords: ["оружие", "наркотик", "украден", "поддельн", "обнал", "спайс"],
   ownerMaxUserIds: [],
+  superOwnerMaxUserId: null,
 };
 
 export function defaultKnowledge() {

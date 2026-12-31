@@ -7,22 +7,29 @@ function fail(code, message) {
 }
 
 export const COMMUNITIES = [
-  { id: "russia", title: "Общение предпринимателей России" },
-  { id: "hot", title: "Горячие предложения" },
-  { id: "apple", title: "Apple" },
-  { id: "android", title: "Android" },
-  { id: "pc", title: "Компьютеры" },
-  { id: "laptops", title: "Ноутбуки" },
-  { id: "consoles", title: "Игровые приставки" },
-  { id: "electronics", title: "Электроника" },
-  { id: "parts", title: "Запчасти" },
-  { id: "repair", title: "Ремонт" },
-  { id: "jewelry", title: "Украшения" },
-  { id: "other", title: "Другие товары" },
-  { id: "wholesale", title: "Оптовые партии" },
-  { id: "urgent", title: "Срочный выкуп" },
-  { id: "want", title: "Ищу товар" },
-  { id: "pro", title: "Закрытый PRO-клуб" },
+  { id: "russia", title: "Общение предпринимателей России", kind: "talk" },
+  { id: "news", title: "Новости", kind: "info" },
+  { id: "rules", title: "Правила площадки", kind: "info" },
+  { id: "hot", title: "Горячие предложения", kind: "trade" },
+  { id: "apple", title: "Apple", kind: "trade" },
+  { id: "android", title: "Android", kind: "trade" },
+  { id: "pc", title: "Компьютеры", kind: "trade" },
+  { id: "laptops", title: "Ноутбуки", kind: "trade" },
+  { id: "consoles", title: "Игровые приставки", kind: "trade" },
+  { id: "electronics", title: "Электроника", kind: "trade" },
+  { id: "appliances", title: "Бытовая техника", kind: "trade" },
+  { id: "electro", title: "Электротранспорт", kind: "trade" },
+  { id: "tools", title: "Инструменты", kind: "trade" },
+  { id: "parts", title: "Запчасти", kind: "trade" },
+  { id: "repair", title: "Ремонт", kind: "trade" },
+  { id: "jewelry", title: "Украшения", kind: "trade" },
+  { id: "other", title: "Другие товары", kind: "trade" },
+  { id: "wholesale", title: "Оптовые партии", kind: "trade" },
+  { id: "urgent", title: "Срочный выкуп", kind: "trade" },
+  { id: "exchange", title: "Обмен", kind: "trade" },
+  { id: "want", title: "Ищу товар", kind: "trade" },
+  { id: "regional", title: "Региональные сообщества", kind: "talk" },
+  { id: "pro", title: "Закрытый PRO-клуб", kind: "pro" },
 ];
 
 function median(nums) {
@@ -234,9 +241,13 @@ export function communityFeed(state, communityId, viewer) {
     }
   }
   let listings = searchListings(state, {}, viewer);
-  if (community.id === "hot") listings = listings.slice(0, 20);
-  else if (!["russia", "pro", "want"].includes(community.id)) listings = listings.filter((l) => l.category === community.id || (community.id === "laptops" && l.category === "laptops"));
-  return { ok: true, community, listings: listings.map((l) => publicListing(state, l)), note: "Разделы работают внутри приложения: в MAX API нет форумных веток." };
+  if (community.kind === "info" || community.kind === "talk") listings = [];
+  else if (community.id === "hot") listings = listings.slice(0, 20);
+  else if (community.id === "want") listings = listings.filter((l) => l.intent === "buy");
+  else if (community.id === "urgent") listings = listings.filter((l) => l.urgent);
+  else if (community.id === "wholesale") listings = listings.filter((l) => l.wholesale || Number(l.qty) > 1);
+  else if (!["pro", "exchange", "regional"].includes(community.id)) listings = listings.filter((l) => l.category === community.id);
+  return { ok: true, community, listings: listings.map((l) => publicListing(state, l)), note: "Разделы работают внутри приложения: в MAX API нет создания групп и форумных веток." };
 }
 
 export function attachPhoto(state, user, draftId, dataUrl) {

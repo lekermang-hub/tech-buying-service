@@ -1,7 +1,7 @@
 import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
-import { publicListing, searchListings, tariffOf } from "./market.mjs";
-import { notify } from "./ops.mjs";
+import { isSuperOwner, publicListing, searchListings, tariffOf } from "./market.mjs";
+import { COMMUNITIES, notify } from "./ops.mjs";
 
 function fail(code, message) {
   return { ok: false, code, message };
@@ -237,17 +237,58 @@ export function matchingBuyers(state, listing) {
     .map((user) => ({ id: user.id, name: user.shopTitle || user.name, city: user.city, role: user.role }));
 }
 
+function moderateCommunityText(state, user, text) {
+  const body = String(text || "").trim();
+  const lower = body.toLowerCase();
+  const forbidden = (state.settings.forbiddenWords || []).find((word) => lower.includes(String(word).toLowerCase()));
+  if (forbidden) return { action: "warn", code: "forbidden", message: "Сообщение нарушает правила площадки." };
+  if (/(продам|куплю).{0,40}\d{4,}/i.test(body)) {
+    return { action: "card", code: "card_required", message: "Объявления размещаются карточками на бирже. Чат нужен для обсуждения." };
+  }
+  const links = body.match(/https?:\/\/[^\s]+/gi) || [];
+  const allowed = state.settings.allowedLinkHosts || ["max.ru", "skypka24.com"];
+  for (const link of links) {
+    let host = "";
+    try {
+      host = new URL(link).hostname.replace(/^www\./, "");
+    } catch {
+      return { action: "warn", code: "bad_link", message: "Ссылка не распознана." };
+    }
+    if (!allowed.some((item) => host === item || host.endsWith(`.${item}`))) {
+      return { action: "warn", code: "ad_link", message: "Сторонние ссылки и реклама в сообществах запрещены." };
+    }
+  }
+  if (/(авито|youla|юла|циан|конкурент)/i.test(body) && /(реклам|переход|подпиш)/i.test(body)) {
+    return { action: "warn", code: "competitor_ad", message: "Реклама сторонних площадок запрещена." };
+  }
+  return { action: "allow" };
+}
+
 export function postCommunityMessage(state, user, communityId, text) {
   if (!user) return fail("auth", "Нужна регистрация.");
-  if (!hasProAccess(state, user) && communityId !== "sellers") {
+  const community = COMMUNITIES.find((item) => item.id === communityId);
+  if (!community) return fail("not_found", "Раздел не найден.");
+  if (community.kind === "info" && !isSuperOwner(state, user)) {
+    return fail("read_only", "Этот раздел только для официальных сообщений площадки.");
+  }
+  if (community.kind === "pro" && !hasProAccess(state, user) && !isSuperOwner(state, user)) {
+    return fail("pro_required", "Закрытый PRO-клуб открывается на PRO или в пробном периоде.");
+  }
+  if (!hasProAccess(state, user) && community.kind !== "talk" && communityId !== "sellers" && !isSuperOwner(state, user)) {
     return fail("pro_required", "Общие чаты профессионалов открываются на PRO или в пробном периоде.");
   }
-  if (user.status === "banned" || user.status === "muted") return fail("banned", "Сообщения ограничены.");
+  if (user.status === "banned" || user.status === "banned_temp" || user.status === "muted") return fail("banned", "Сообщения ограничены.");
   const body = String(text || "").trim();
   if (!body) return fail("empty", "Введите сообщение.");
   if (rateHit(state, user.id, "community", 20, 3600000)) return fail("spam", "Слишком много сообщений.");
-  if (/(продам|куплю).{0,40}\d{4,}/i.test(body)) {
-    return fail("card_required", "Объявления размещаются карточками на бирже. Чат нужен для обсуждения.");
+  const verdict = moderateCommunityText(state, user, body);
+  if (verdict.action === "card") return fail(verdict.code, verdict.message);
+  if (verdict.action === "warn") {
+    user.warnings = (user.warnings || 0) + 1;
+    state.moderation.unshift({ id: makeId("mod"), userId: user.id, action: "warn", reason: verdict.code, status: "applied", createdAt: nowIso() });
+    if (user.warnings >= 3) user.status = "muted";
+    audit(state, "moderator", "auto_warn", { userId: user.id, code: verdict.code });
+    return fail(verdict.code, user.warnings === 1 ? `${verdict.message} Первое нарушение — предупреждение.` : verdict.message);
   }
   state.communityMessages = state.communityMessages || [];
   const item = { id: makeId("cmsg"), communityId, userId: user.id, name: user.shopTitle || user.name, text: body.slice(0, 800), createdAt: nowIso() };

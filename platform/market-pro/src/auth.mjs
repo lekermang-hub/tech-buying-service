@@ -76,5 +76,6 @@ export function publicUser(user) {
     cities: user.cities || [],
     tariffUntil: user.tariffUntil,
     maxLinked: Boolean(user.maxUserId),
+    platformRole: user.platformRole || "",
   };
 }
