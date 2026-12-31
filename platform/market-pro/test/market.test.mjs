@@ -35,6 +35,8 @@ test("товар сначала на приоритете, затем на би�
   assert.equal(searchListings(state, {}).length, 0);
   expirePriority(state, Date.now() + 301000);
   assert.equal(searchListings(state, { q: "15 Pro Max" }).length, 1);
+  assert.equal(searchListings(state, { minPrice: 50000 }).length, 0);
+  assert.equal(searchListings(state, { minPrice: 40000, maxPrice: 50000 }).length, 1);
 });
 
 test("чек не активирует подписку, подтверждение владельца активирует", () => {

@@ -135,6 +135,7 @@ import { importPriceText, previewImport } from "./retail-import.mjs";
 import { fallbackFor, photoMatchReport, resolveTelegramPhoto } from "./photo-match.mjs";
 import { checkAllowedSources, supplierMonitorDue } from "./supplier-monitor.mjs";
 import { retailMarketingKit } from "./retail-marketing.mjs";
+import { flushMaxOutbox, maxDeliveryReport, notifyOwner, queueOwnerNotice } from "./notify.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -169,6 +170,9 @@ export function createMarketServer({
           matchWantsForListing(state, listing);
           listing.wantMatched = true;
         }
+      }
+      if (botToken && (state.maxOutbox || []).some((item) => item.status === "queued")) {
+        await flushMaxOutbox(state, botToken, publicBaseUrl);
       }
       await saveState(dataDir, state);
       return result;
@@ -353,11 +357,11 @@ export function createMarketServer({
       if (req.method === "POST" && url.pathname === "/api/retail/order") {
         const body = await readBody(req);
         const result = await withState(async (state) => {
-          const created = createRetailOrder(state, body);
+          const created = createRetailOrder(state, body, Date.now(), sessionUser(state, bearer(req)));
           if (!created.ok) return created;
           const order = state.retail.orders[created.order.id];
-          const notify = await notifyOwnerRetailOrder(state, order, botToken);
-          created.notify = { ok: Boolean(notify.ok), error: notify.ok ? "" : notify.error || notify.data?.message || "notify_failed" };
+          const notify = notifyOwnerRetailOrder(state, order);
+          created.notify = { ok: Boolean(notify.ok), queued: true, error: notify.ok ? "" : notify.error || "notify_failed" };
           return created;
         });
         return send(res, result.ok ? 200 : 400, result);
@@ -971,6 +975,17 @@ export function createMarketServer({
           const result = await withState((state) => syncSkupka24(state));
           return send(res, result.ok ? 200 : 400, result);
         }
+        if (req.method === "GET" && url.pathname === "/api/owner/max-notices") {
+          const result = await withState((state) => ({ ok: true, ...maxDeliveryReport(state), ownerMaxUserId: state.settings.superOwnerMaxUserId || null }));
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/max-test") {
+          const result = await withState((state) => {
+            const queued = queueOwnerNotice(state, "MARKET PRO: проверка личных уведомлений владельцу. Если это сообщение пришло в MAX, канал доставки работает.", { type: "owner_test" });
+            return queued ? { ok: true, queued: true } : { ok: false, code: "owner_missing", message: "SUPER_OWNER ещё не закреплён." };
+          });
+          return send(res, result.ok ? 200 : 400, result);
+        }
         if (req.method === "GET" && url.pathname === "/api/owner/retail") {
           const result = await withState((state) => ({ ...retailOwnerDashboard(state), photos: photoMatchReport(state.retail?.products || {}) }));
           return send(res, 200, result);
@@ -996,7 +1011,11 @@ export function createMarketServer({
         }
         if (req.method === "POST" && url.pathname === "/api/owner/retail/order") {
           const body = await readBody(req);
-          const result = await withState((state) => updateRetailOrder(state, body.orderId, body.status));
+          const result = await withState((state) => {
+            const updated = updateRetailOrder(state, body.orderId, body.status);
+            if (updated.ok) notifyOwner(state, "retail_status", `Розничный заказ ${updated.order.number}: статус ${updated.order.status}.`);
+            return updated;
+          });
           return send(res, result.ok ? 200 : 400, result);
         }
         if (req.method === "POST" && url.pathname === "/api/owner/retail/monitor") {
