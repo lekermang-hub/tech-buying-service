@@ -108,6 +108,9 @@ import {
   wholesaleListings,
 } from "./trade.mjs";
 import { loadState, saveState } from "./store.mjs";
+import { exampleById, publicExamples } from "./examples.mjs";
+import { developmentReport, homeBoard, importCenterStatus, previewImportRows } from "./board.mjs";
+import { parseCsv } from "./parser.mjs";
 import { parseXlsx } from "./xlsx.mjs";
 import { createAssistant, createEmployee, createTask, staffBoard, staffCan, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
 
@@ -158,9 +161,22 @@ export function createMarketServer({
       if (req.method === "OPTIONS") return send(res, 204, { ok: true });
       if (limitGet(`get:${ip}`) && req.method === "GET") return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
       if (req.method === "POST" && limitPost(`post:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
-      if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname === "/staff" || url.pathname === "/promo" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
-        const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname === "/staff" ? "/staff.html" : url.pathname === "/promo" ? "/promo.html" : url.pathname;
-        return serveWeb(res, rel);
+      const pages = {
+        "/": "/index.html",
+        "/owner": "/owner.html",
+        "/staff": "/staff.html",
+        "/promo": "/promo.html",
+        "/legal": "/legal.html",
+        "/for-sellers": "/for-sellers.html",
+        "/for-buyers": "/for-buyers.html",
+        "/for-shops": "/for-shops.html",
+        "/for-wholesale": "/for-wholesale.html",
+        "/for-service": "/for-service.html",
+        "/kaluga": "/kaluga.html",
+        "/sitemap.xml": "/sitemap.xml",
+      };
+      if (req.method === "GET" && (pages[url.pathname] || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html") || url.pathname.endsWith(".xml"))) {
+        return serveWeb(res, pages[url.pathname] || url.pathname);
       }
       if (req.method === "GET" && url.pathname === "/health") {
         return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken) });
@@ -260,17 +276,36 @@ export function createMarketServer({
         return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/home") {
-        const result = await withState((state) => {
-          const listings = searchExchange(state, {}, null);
-          const shops = listPublicShops(state);
-          return {
-            ok: true,
-            listings: listings.length,
-            shops: (shops.shops || []).length,
-            communities: COMMUNITIES.length,
-          };
-        });
+        const result = await withState((state) => homeBoard(state, sessionUser(state, bearer(req))));
         return send(res, 200, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/examples") {
+        return send(res, 200, { ok: true, examples: publicExamples() });
+      }
+      if (req.method === "GET" && url.pathname === "/api/integrations") {
+        return send(res, 200, importCenterStatus());
+      }
+      if (req.method === "POST" && url.pathname === "/api/import/preview") {
+        const body = await readBody(req);
+        const user = await withState((state) => sessionUser(state, bearer(req)));
+        if (!user) return send(res, 401, { ok: false, code: "auth" });
+        const rows = body.rows || parseCsv(body.text || "");
+        return send(res, 200, previewImportRows(rows));
+      }
+      if (req.method === "POST" && url.pathname === "/api/shop-follow") {
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          if (!user) return { ok: false, code: "auth", message: "Нужна регистрация." };
+          const shop = Object.values(state.shops).find((item) => item.slug === body.slug);
+          if (!shop) return { ok: false, code: "not_found", message: "Витрина не найдена." };
+          state.shopFollows = state.shopFollows || {};
+          const key = `${user.id}:${shop.id}`;
+          if (state.shopFollows[key]) delete state.shopFollows[key];
+          else state.shopFollows[key] = { userId: user.id, shopId: shop.id, createdAt: new Date().toISOString() };
+          return { ok: true, following: Boolean(state.shopFollows[key]) };
+        });
+        return send(res, result.ok ? 200 : 400, result);
       }
       if (req.method === "GET" && url.pathname === "/api/shops") {
         const result = await withState((state) => listPublicShops(state, { city: url.searchParams.get("city") || "", category: url.searchParams.get("category") || "" }));
@@ -405,6 +440,8 @@ export function createMarketServer({
       if (req.method === "GET" && url.pathname.startsWith("/api/listing/")) {
         const listingId = url.pathname.slice("/api/listing/".length);
         const result = await withState((state) => {
+          const example = exampleById(listingId);
+          if (example) return { ok: true, listing: { ...example, phone: "", phoneHidden: true, contactsHidden: true, professionalLocked: true, example: true }, matches: [] };
           const listing = state.listings[listingId];
           if (!listing) return { ok: false, code: "not_found" };
           const user = sessionUser(state, bearer(req));
@@ -726,6 +763,10 @@ export function createMarketServer({
         if (req.method === "GET" && url.pathname === "/api/owner/promo-kit") {
           return send(res, 200, promoKit(publicBaseUrl));
         }
+        if (req.method === "GET" && url.pathname === "/api/owner/development") {
+          const result = await withState((state) => developmentReport(state));
+          return send(res, 200, result);
+        }
       }
       return send(res, 404, { ok: false, code: "not_found" });
     } catch (error) {
@@ -750,7 +791,9 @@ async function serveWeb(res, relative) {
             ? "image/jpeg"
             : safe.endsWith(".png")
               ? "image/png"
-              : "text/html";
+              : safe.endsWith(".xml")
+                ? "application/xml"
+                : "text/html";
     res.writeHead(200, { "content-type": `${type}; charset=utf-8`, ...securityHeaders() });
     res.end(body);
   } catch {
@@ -779,7 +822,16 @@ function send(res, status, body) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > 4_000_000) {
+        reject(new Error("Слишком большой запрос. Загрузите до 5 сжатых фото."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on("end", () => {
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"));

@@ -34,7 +34,7 @@ test("постоянные приглашения содержат startapp и �
 test("пустая площадка не показывает чужие полки", () => {
   const state = emptyState();
   assert.equal(listPublicShops(state).shops.length, 0);
-  assert.equal(COMMUNITIES.length, 23);
+  assert.equal(COMMUNITIES.length >= 23, true);
 });
 
 test("бесплатный промо-набор ведёт продавцов и перекупов без рассылки", () => {

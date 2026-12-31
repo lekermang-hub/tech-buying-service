@@ -63,7 +63,7 @@ test("заявка покупателя получает уведомление 
 test("сделка закрывается только после подтверждения обеих сторон", () => {
   const state = emptyState();
   const seller = registerUser(state, { name: "Продавец", role: "reseller", city: "Калуга" }).user;
-  const buyer = registerUser(state, { name: "Покупатель", role: "customer", city: "Калуга" }).user;
+  const buyer = registerUser(state, { name: "Покупатель", role: "buyer_shop", city: "Калуга" }).user;
   const draft = createDraftFromText(state, seller, "Продам iPhone 13 128 35000");
   const listing = confirmDrafts(state, seller, [draft.drafts[0].id], { priorityBuyout: false }).listings[0];
   const reserved = reserveListing(state, buyer, listing.id);

@@ -15,20 +15,21 @@ async function render() {
   const buyers = (kit.invites || []).find((item) => item.id === "buyers") || {};
   const market = (kit.invites || []).find((item) => item.id === "market") || {};
   document.getElementById("promo").innerHTML = `
-    <section class="hero premium">
+    <section class="hero photo">
+      <img src="/assets/hero-vivid.jpg" alt=""/>
       <div class="hero-copy">
         <p class="eyebrow">Скупка24 · Калуга и другие города</p>
         <h1>Продать вещь или открыть свою полку</h1>
-        <p>Продавцу размещение бесплатно. Скупщик и перекуп держат витрину и предлагают цену. Площадка не берёт деньги за товар. Телефон скрыт, пока продавец сам его не откроет.</p>
+        <p>Продавцу размещение бесплатно. Скупщик и перекуп держат витрину и предлагают цену. К объявлению можно добавить от 1 до 5 фото. Площадка не берёт деньги за товар.</p>
       </div>
     </section>
     <div class="choice">
-      <a class="card menu-card action-card" href="${esc(sellers.startapp || "https://max.ru/id402810962699_bot?startapp=sellers")}">
-        <span class="mark">01</span>
-        <span><b>Продать вещь</b><div class="muted">Бесплатная карточка. Скупщики предлагают цену.</div></span>
+      <a class="card menu-card action-card sell" href="${esc(sellers.startapp || "https://max.ru/id402810962699_bot?startapp=sellers")}">
+        <img src="/assets/sell-vivid.jpg" alt=""/>
+        <span><b>Продать вещь</b><div class="muted">Бесплатная карточка и 1–5 фото. Скупщики предлагают цену.</div></span>
       </a>
-      <a class="card menu-card action-card" href="${esc(buyers.startapp || "https://max.ru/id402810962699_bot?startapp=buyers")}">
-        <span class="mark">02</span>
+      <a class="card menu-card action-card shelf" href="${esc(buyers.startapp || "https://max.ru/id402810962699_bot?startapp=buyers")}">
+        <img src="/assets/shelf-vivid.jpg" alt=""/>
         <span><b>Я перекуп или скупщик</b><div class="muted">Своя полка, заявки с биржи, 7 дней PRO бесплатно.</div></span>
       </a>
     </div>
@@ -48,6 +49,17 @@ async function render() {
         <div class="step"><span class="num">2</span><div><b>Перекуп видит лот или полку</b><div class="muted">Можно предложить цену и открыть чат.</div></div></div>
         <div class="step"><span class="num">3</span><div><b>Стороны договариваются сами</b><div class="muted">Деньги площадка не держит.</div></div></div>
       </div>
+    </div>
+    <div class="card">
+      <h3>Страницы для поиска</h3>
+      <p><a href="/kaluga">Калуга</a> · <a href="/for-sellers">Продавцам</a> · <a href="/for-buyers">Скупщикам</a> · <a href="/for-shops">Магазинам</a> · <a href="/for-wholesale">Оптовикам</a> · <a href="/for-service">Сервисам</a></p>
+    </div>
+    <div class="card">
+      <h3>Контент на 90 дней</h3>
+      <p class="muted">Без рассылок и без покупки баз. Публикации только там, где есть права.</p>
+      <p>Дни 1–30: Калуга, карточки продавцов, полки скупщиков, правила.</p>
+      <p>Дни 31–60: Центральный округ, опт, сервис, обмен.</p>
+      <p>Дни 61–90: федеральные разделы, витрины магазинов, повторные приглашения с согласия.</p>
     </div>`;
 }
 

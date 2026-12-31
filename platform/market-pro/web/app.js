@@ -15,18 +15,34 @@ const state = {
   maxName: "",
   shopSlug: "",
   community: "",
-  home: { listings: 0, shops: 0, communities: 23 },
+  home: { listings: 0, shops: 0, communities: 23, newest: [], examples: [], shelves: [] },
+  draftPhotos: [],
+  previewSeen: localStorage.getItem("mp_preview_seen") === "1",
+  theme: localStorage.getItem("mp_theme") || "light",
 };
 
 const CATS = [
-  ["apple", "iPhone"],
-  ["android", "Android"],
-  ["pc", "Компьютеры"],
-  ["consoles", "Приставки"],
-  ["electronics", "Техника"],
-  ["jewelry", "Украшения"],
-  ["other", "Другое"],
+  ["apple", "iPhone", "/assets/cat-apple-vivid.jpg"],
+  ["android", "Android", "/assets/cat-android-vivid.jpg"],
+  ["pc", "Компьютеры", "/assets/cat-pc-vivid.jpg"],
+  ["consoles", "Приставки", "/assets/cat-consoles-vivid.jpg"],
+  ["electronics", "Техника", "/assets/cat-electronics-vivid.jpg"],
+  ["jewelry", "Украшения", "/assets/cat-jewelry-vivid.jpg"],
+  ["other", "Другое", "/assets/cat-other-vivid.jpg"],
 ];
+const NAV_ICO = { home: "⌂", shelves: "▣", buy: "☰", chats: "✉", add: "＋", shop: "▤", more: "•••", owner: "★", profile: "☺" };
+
+const DEAL_STATUS = {
+  offered: "Предложение отправлено",
+  reserved: "Забронировано",
+  agreed: "Цена согласована",
+  paid_direct: "Ожидает передачи",
+  shipped: "Ожидает передачи",
+  waiting_peer: "Ожидает подтверждения второй стороны",
+  completed: "Сделка завершена",
+  cancelled: "Сделка отменена",
+  dispute: "Спор",
+};
 
 const ROLE_TITLE = {
   buyer_shop: "Скупщик",
@@ -42,7 +58,12 @@ const photoSrc = (src) => {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(value)) return value;
-  return "/assets/cat-phones.jpg";
+  return "/assets/cat-other-vivid.jpg";
+};
+const gallery = (photos) => {
+  const list = (photos || []).slice(0, 5);
+  if (!list.length) return `<img class="ph" src="${photoSrc()}" alt=""/>`;
+  return `<div class="gallery">${list.map((src) => `<img src="${photoSrc(src)}" alt=""/>`).join("")}</div>`;
 };
 
 const api = async (path, options = {}) => {
@@ -59,46 +80,52 @@ const $ = (html) => {
   window.scrollTo(0, 0);
 };
 
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme === "dark" ? "dark" : "light";
+}
+
 function nav() {
   const navEl = document.getElementById("nav");
-  if (!state.me) {
-    navEl.className = "nav";
-    navEl.innerHTML = [
-      ["home", "Начало"],
-      ["shelves", "Полки"],
-      ["buy", "Биржа"],
-      ["chats", "Чаты"],
-    ]
-      .map(([id, title]) => `<button class="${(id === "home" ? !state.entry && state.view === "home" : state.view === id || (id === "shelves" && state.view === "shelf")) ? "active" : ""}" data-view="${id}">${title}</button>`)
-      .join("");
-    return;
-  }
-  navEl.className = "nav";
-  const owner = state.me?.user?.platformRole === "SUPER_OWNER";
-  const seller = state.me.user.accountType === "seller";
-  const items = owner
-    ? [
-        ["owner", "Кабинет"],
-        ["shelves", "Полки"],
-        ["chats", "Чаты"],
-        ["more", "Ещё"],
-      ]
-    : seller
-      ? [
-          ["add", "Продать"],
-          ["shelves", "Полки"],
-          ["chats", "Чаты"],
-          ["more", "Ещё"],
-        ]
-      : [
-          ["buy", "Биржа"],
-          ["shop", "Полка"],
-          ["chats", "Чаты"],
-          ["more", "Ещё"],
-        ];
+  navEl.className = "nav nav-5";
+  const items = [
+    ["home", "Главная"],
+    ["buy", "Биржа"],
+    ["add", "Добавить"],
+    ["chats", "Чаты"],
+    ["profile", "Профиль"],
+  ];
   navEl.innerHTML = items
-    .map(([id, title]) => `<button class="${state.view === id || (id === "more" && ["profile", "pro", "invite", "trade", "auctions"].includes(state.view)) || (id === "shelves" && state.view === "shelf") ? "active" : ""}" data-view="${id}">${title}</button>`)
+    .map(([id, title]) => `<button class="${state.view === id || (id === "profile" && ["profile", "pro", "invite", "trade", "auctions", "owner", "more", "shop", "shelves"].includes(state.view)) || (id === "buy" && state.view === "lot") ? "active" : ""}" data-view="${id}"><span class="ico">${NAV_ICO[id]}</span>${title}</button>`)
     .join("");
+}
+
+function lotCards(items, emptyText) {
+  if (!items?.length) return `<p class="muted">${emptyText}</p>`;
+  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : `${esc(lot.price)} ₽`}</span><i>${esc(lot.city || "")}</i></button>`).join("")}</div>`;
+}
+
+function previewView() {
+  return `
+    <section class="hero photo preview-hero">
+      <img src="/assets/hero-vivid.jpg" alt=""/>
+      <div class="hero-copy">
+        <p class="eyebrow">MARKET PRO</p>
+        <h1>Вся торговля техникой — в одном месте</h1>
+        <p>Покупайте выгоднее. Продавайте быстрее. Находите надёжных партнёров по всей России.</p>
+      </div>
+    </section>
+    <div class="choice">
+      <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать свою технику</b><div class="muted">Бесплатная карточка и 1–5 фото.</div></span></button>
+      <button class="card menu-card action-card shelf" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>Я занимаюсь торговлей техникой</b><div class="muted">Витрина, заявки и профессиональные инструменты.</div></span></button>
+    </div>
+    <div class="card">
+      <div class="more-list">
+        <button class="more-item" id="guestBuy"><b>Посмотреть биржу</b><span>Цены, фото и город без анкеты</span></button>
+        <button class="more-item" data-view="shelves"><b>Найти поставщика</b><span>Полки магазинов и перекупов</span></button>
+        <button class="more-item" id="entryPro"><b>Открыть свою витрину</b><span>Постоянная ссылка на полку</span></button>
+      </div>
+      <button class="btn" id="skipPreview">Смотреть площадку</button>
+    </div>`;
 }
 
 function notice(text) {
@@ -123,7 +150,7 @@ function homeView() {
   if (!state.me) {
     if (state.entry === "seller") {
       return `
-        <section class="hero"><div class="hero-copy"><h1>Продать вещь</h1><p>Это бесплатно. Сначала имя и город, потом само объявление.</p></div></section>
+        <section class="hero photo"><img src="/assets/sell-vivid.jpg" alt=""/><div class="hero-copy"><h1>Продать вещь</h1><p>Это бесплатно. Сначала имя и город, потом само объявление и 1–5 фото.</p></div></section>
         <div class="card">
           <label class="field">Как к вам обращаться<input id="name" placeholder="Имя" value="${maxName}"/></label>
           <label class="field">Город<input id="city" placeholder="Калуга"/></label>
@@ -136,7 +163,7 @@ function homeView() {
     }
     if (state.entry === "pro") {
       return `
-        <section class="hero"><div class="hero-copy"><h1>Я скупаю технику</h1><p>Первые 7 дней PRO бесплатно, один раз. Потом 500 ₽ за 30 дней. Автосписаний нет.</p></div></section>
+        <section class="hero photo"><img src="/assets/shelf-vivid.jpg" alt=""/><div class="hero-copy"><h1>Я скупаю технику</h1><p>Первые 7 дней PRO бесплатно, один раз. Потом 500 ₽ за 30 дней. Автосписаний нет.</p></div></section>
         <div class="card">
           <label class="field">Имя или название магазина<input id="name" placeholder="Скупка Центр" value="${maxName}"/></label>
           <label class="field">Город<input id="city" placeholder="Калуга"/></label>
@@ -168,56 +195,67 @@ function homeView() {
           </div>
         </div>`;
     }
-    return `
+    return marketHome(hello);
+  }
+  return marketHome("");
+}
+
+function marketHome(hello = "") {
+  const home = state.home || {};
+  return `
       ${hello}
-      <section class="hero premium">
+      <section class="hero photo">
+        <img src="/assets/hero-vivid.jpg" alt=""/>
         <div class="hero-copy">
-          <p class="eyebrow">Скупка24 MARKET PRO</p>
-          <h1>Площадка техники для продавцов и перекупов</h1>
-          <p>Продавец выкладывает вещь бесплатно. Перекуп держит свою полку и предлагает цену. Деньги за товар площадка не берёт.</p>
+          <p class="eyebrow">MARKET PRO</p>
+          <h1>Вся торговля техникой — в одном месте</h1>
+          <p>Покупайте выгоднее. Продавайте быстрее. Находите надёжных партнёров по всей России.</p>
         </div>
       </section>
+      <div class="card search-card">
+        <label class="field">Поиск товаров<input id="homeQ" placeholder="iPhone, ноутбук, приставка" value="${esc(state.filters.q)}"/></label>
+        <button class="btn" id="homeSearch">Найти</button>
+      </div>
       <div class="stats">
-        <div class="stat-pill"><b>${state.home.listings || 0}</b><span>объявлений</span></div>
-        <div class="stat-pill"><b>${state.home.shops || 0}</b><span>полок</span></div>
-        <div class="stat-pill"><b>${state.home.communities || 23}</b><span>разделов</span></div>
+        <div class="stat-pill"><b>${home.listings || 0}</b><span>объявлений</span></div>
+        <div class="stat-pill"><b>${home.shops || 0}</b><span>полок</span></div>
+        <div class="stat-pill"><b>${home.communities || 23}</b><span>разделов</span></div>
       </div>
       <div class="choice">
-        <button class="card menu-card action-card" id="entrySeller">
-          <span class="mark">01</span>
-          <span><b>Продать вещь</b><div class="muted">Бесплатно. Карточка, фото, цена. Скупщики отвечают предложением.</div></span>
-        </button>
-        <button class="card menu-card action-card" id="entryPro">
-          <span class="mark">02</span>
-          <span><b>Открыть полку перекупа</b><div class="muted">Своя витрина, заявки с биржи, чат с продавцом. 7 дней PRO бесплатно.</div></span>
-        </button>
+        <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать свою технику</b><div class="muted">Бесплатно. Карточка, 1–5 фото и цена.</div></span></button>
+        <button class="card menu-card action-card shelf" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>Я занимаюсь торговлей техникой</b><div class="muted">Витрина, заявки и 7 дней PRO один раз.</div></span></button>
       </div>
       <div class="card">
         <h3>Категории</h3>
-        <div class="cats">${CATS.map(([id, title]) => `<button class="cat" data-catgo="${id}">${title}</button>`).join("")}</div>
+        <div class="cats">${CATS.map(([id, title, img]) => `<button class="cat" data-catgo="${id}"><img src="${img}" alt=""/><span>${title}</span></button>`).join("")}</div>
       </div>
+      <div class="card"><h3>Горячие предложения</h3>${lotCards(home.hot, "Горячих лотов сейчас нет.")}</div>
+      <div class="card"><h3>Срочный выкуп</h3>${lotCards(home.urgent, "Срочных лотов сейчас нет.")}</div>
+      <div class="card"><h3>Новые поступления</h3>${lotCards(home.newest, "Пока нет новых объявлений.")}</div>
+      <div class="card"><h3>Ниже рынка</h3><p class="muted">Показываем только если есть похожие реальные лоты.</p>${lotCards(home.belowMarket, "Пока недостаточно данных для сравнения.")}</div>
+      <div class="card"><h3>Оптовые партии</h3>${lotCards(home.wholesale, "Оптовых партий сейчас нет.")}</div>
+      <div class="card"><h3>Аукционы</h3>${(home.auctions || []).map((item) => `<button class="more-item" data-open="${esc(item.listingId)}"><b>${esc(item.title)}</b><span>${esc(item.currentPrice)} ₽ · ${esc(item.status)}</span></button>`).join("") || "<p class='muted'>Аукционов сейчас нет.</p>"}</div>
+      <div class="card"><h3>Обмен</h3>${lotCards(home.exchange, "Предложений обмена сейчас нет.")}</div>
+      <div class="card"><h3>Проверенные продавцы</h3>${(home.verified || []).map((shop) => `<button class="more-item" data-shelf="${esc(shop.slug)}"><b>${esc(shop.title)}</b><span>${esc(shop.city || "")}</span></button>`).join("") || "<p class='muted'>Проверенные продавцы появятся после реальных сделок.</p>"}</div>
+      <div class="card"><h3>Популярные витрины</h3>${(home.shelves || []).map((shop) => `<button class="more-item" data-shelf="${esc(shop.slug)}"><b>${esc(shop.title)}</b><span>${esc(shop.city || "")} · ${shop.listingCount} на полке</span></button>`).join("") || "<p class='muted'>Полок пока нет.</p>"}</div>
+      <div class="card"><h3>Ищу товар</h3>${(home.wants || []).map((item) => `<p>${esc(item.query)} · ${esc(item.city || "город не указан")}${item.maxPrice ? ` · до ${esc(item.maxPrice)} ₽` : ""}</p>`).join("") || "<p class='muted'>Открытых заявок пока нет.</p>"}</div>
+      <div class="card"><h3>Рекомендации</h3>${lotCards(home.recommended, "Рекомендации появятся после реальных объявлений.")}</div>
+      <div class="card"><h3>В вашем городе</h3>${home.city ? lotCards(home.cityOffers, "В вашем городе пока нет лотов.") : "<p class='muted'>Укажите город в профиле, чтобы видеть местные предложения.</p>"}</div>
+      <div class="card"><h3>Новые сообщества</h3>${(home.communitiesPreview || []).map((item) => `<button class="more-item" data-openroom="${esc(item.id)}"><b>${esc(item.title)}</b><span>Раздел внутри приложения</span></button>`).join("")}</div>
+      <div class="card"><h3>Примеры карточек</h3><p class="muted">Это образцы оформления, не товары в продаже.</p>${lotCards(home.examples, "Примеры загружаются.")}</div>
       <div class="card">
         <h3>Разделы площадки</h3>
         <div class="more-list">
-          <button class="more-item" data-view="buy"><b>Биржа заявок</b><span>Лоты продавцов по городам и категориям</span></button>
-          <button class="more-item" data-view="shelves"><b>Полки перекупов</b><span>Витрины скупщиков, магазинов и сервисов</span></button>
-          <button class="more-item" data-view="trade"><b>Опт, выкуп, обмен, аукцион</b><span>Партии, срочная продажа и торг</span></button>
-          <button class="more-item" data-view="chats"><b>Чаты и группа</b><span>Чат по товару и 23 раздела сообщества</span></button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Как проходит сделка</h3>
-        <div class="steps">
-          <div class="step"><span class="num">1</span><div><b>Продавец публикует карточку</b><div class="muted">Город, состояние, фото и цена. Система ничего не додумывает.</div></div></div>
-          <div class="step"><span class="num">2</span><div><b>Перекуп видит лот или свою полку</b><div class="muted">Можно предложить цену и открыть чат по товару.</div></div></div>
-          <div class="step"><span class="num">3</span><div><b>Стороны договариваются сами</b><div class="muted">Телефон скрыт, пока продавец сам его не откроет.</div></div></div>
+          <button class="tile" data-view="buy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>Биржа заявок</b><span>Лоты продавцов по городам и категориям</span></span></button>
+          <button class="tile" data-view="shelves"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>Полки перекупов</b><span>Витрины скупщиков, магазинов и сервисов</span></span></button>
+          <button class="tile" data-view="trade"><img src="/assets/hero-vivid.jpg" alt=""/><span><b>Опт, выкуп, обмен, аукцион</b><span>Партии, срочная продажа и торг</span></span></button>
+          <button class="tile" data-view="chats"><img src="/assets/chats-vivid.jpg" alt=""/><span><b>Чаты и сообщества</b><span>Разделы внутри приложения, не группы MAX</span></span></button>
         </div>
       </div>
       <div class="card">
         <button class="btn ghost" id="shareMarket">Поделиться площадкой</button>
+        <p class="muted"><a href="/legal">Правила, подписка и персональные данные</a></p>
       </div>`;
-  }
-  return buyView();
 }
 
 function addView() {
@@ -230,7 +268,11 @@ function addView() {
       <p class="muted">Текст, голос или фото. Неуказанные характеристики система не додумывает.</p>
       <label class="field"><textarea id="lotText" rows="4" placeholder="Продам 15 про макс 256, хорошее, 49000"></textarea></label>
       <label class="field">Состояние<input id="lotCondition" placeholder="хорошее"/></label>
-      <label class="field">Фото<input id="lotPhoto" type="file" accept="image/*"/></label>
+      <div class="field photo-pick">Фото, от 1 до 5
+        <input id="lotPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/*" multiple/>
+        <div class="muted">Продавец, скупщик, перекуп и магазин могут загрузить до 5 фото.</div>
+        <div class="thumbs">${state.draftPhotos.map((src, i) => `<div class="thumb"><img src="${src}" alt=""/><button type="button" data-rmphoto="${i}">×</button></div>`).join("")}</div>
+      </div>
       <div class="row">
         <button class="btn" id="draftBtn">Разобрать</button>
         <button class="btn ghost" id="voiceBtn">Голос</button>
@@ -246,7 +288,7 @@ function buyView() {
   const lots = state.exchange
     .map(
       (lot) => `<article class="card lot">
-        <img class="ph" src="${photoSrc(lot.photos?.[0])}" alt=""/>
+        ${gallery(lot.photos)}
         <h3>${esc(lot.title)}</h3>
         <div class="price">${esc(lot.price)} ₽</div>
         <div class="muted">${esc(lot.city || "город не указан")} · ${esc(lot.condition || "состояние не указано")} · ${esc(lot.sellerName)}</div>
@@ -298,14 +340,16 @@ async function lotView() {
   const myLots = (mine.listings || []).filter((item) => item.id !== lot.id && item.status !== "sold");
   return `
     <article class="card lot">
-      <img class="ph" src="${photoSrc(lot.photos?.[0])}" alt=""/>
+      ${gallery(lot.photos)}
       <h3>${esc(lot.title)}</h3>
       <div class="price">${esc(lot.price)} ₽</div>
       <p class="muted">${esc(lot.city || "")} · ${esc(lot.condition || "состояние не указано")} · комплект: ${esc(lot.kit || "не указан")}</p>
-      <p>${lot.phoneHidden ? "Телефон продавца скрыт до его согласия." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>
+      ${lot.example ? `<p class="notice">Это пример карточки, не товар в продаже.</p>` : `<p>${lot.phoneHidden ? "Контакт скрыт. Профессиональные действия открываются на PRO." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>`}
       <div class="row">
+        ${lot.example ? "" : `<button class="btn" data-buy="${lot.id}">Купить</button>
         <button class="btn" data-offer="${lot.id}">Предложить цену</button>
         <button class="btn ghost" data-chat="${lot.id}">Чат по товару</button>
+        <button class="btn ghost" data-reserve="${lot.id}">Забронировать</button>`}
         <button class="btn ghost" data-sharelot="${lot.id}">Поделиться</button>
         <button class="btn ghost" data-fav="${lot.id}">Избранное</button>
         <button class="btn ghost" data-watch="${lot.id}">Следить за ценой</button>
@@ -316,7 +360,7 @@ async function lotView() {
         ${auction ? `<button class="btn" data-bid="${auction.id}">Ставка на аукцион · ${auction.currentPrice} ₽</button>` : ""}
       </div>
     </article>
-    ${myLots.length && state.me && lot.ownerId !== state.me.user.id ? `<div class="card"><h3>Предложить обмен</h3>
+    ${myLots.length && state.me && !lot.own ? `<div class="card"><h3>Предложить обмен</h3>
       <label class="field">Ваш товар<select id="exMine">${myLots.map((item) => `<option value="${item.id}">${item.title} · ${item.price} ₽</option>`).join("")}</select></label>
       <button class="btn" data-exoffer="${lot.id}">Предложить обмен</button>
     </div>` : ""}
@@ -340,7 +384,8 @@ async function shelvesView() {
       <div class="shelf-lots">${(shop.preview || []).map((lot) => `<button class="shelf-lot" data-open="${esc(lot.id)}"><b>${esc(lot.title)}</b><span>${esc(lot.price)} ₽</span></button>`).join("") || "<p class='muted'>На полке пока пусто</p>"}</div>
     </article>`).join("");
   return `
-    <section class="hero premium">
+    <section class="hero photo">
+      <img src="/assets/shelf-vivid.jpg" alt=""/>
       <div class="hero-copy">
         <p class="eyebrow">Витрины</p>
         <h1>Полки перекупов</h1>
@@ -361,8 +406,13 @@ async function publicShopView() {
   return `
     <div class="card">
       <h3>${esc(shop.shop?.title || "Полка")}</h3>
-      <p class="muted">${esc(ROLE_TITLE[shop.shop?.role] || "Перекуп")} · ${esc(shop.shop?.city || "")}</p>
-      <button class="btn ghost" data-view="shelves">Все полки</button>
+      <p class="muted">${esc(ROLE_TITLE[shop.shop?.role] || "Перекуп")} · ${esc(shop.shop?.city || "")} · рейтинг ${esc(shop.shop?.rating || 0)} · сделки ${esc(shop.shop?.confirmedDeals || 0)}</p>
+      <p class="muted">${esc(shop.shop?.delivery || "Условия доставки продавец не указал.")}</p>
+      <div class="row">
+        <button class="btn ghost" data-view="shelves">Все полки</button>
+        ${state.me && !shop.shop?.own ? `<button class="btn" data-follow="${esc(shop.shop?.slug)}">${shop.shop?.following ? "Отписаться" : "Подписаться"}</button>` : ""}
+        <button class="btn ghost" data-copy="${esc(`https://max.ru/id402810962699_bot?startapp=shop_${shop.shop?.slug || ""}`)}">Поделиться витриной</button>
+      </div>
     </div>
     <div class="grid">${lots || "<div class='card'><p class='muted'>На этой полке пока нет товаров.</p></div>"}</div>`;
 }
@@ -378,7 +428,16 @@ async function shopView() {
       <div class="hero-copy"><p class="eyebrow">Моя витрина</p><h1>${esc(shop.shop?.title || "Моя полка")}</h1><p>${esc(shop.shop?.city || "")}. Это ваша витрина для покупателей и других перекупов.</p></div>
     </section>
     <div class="grid">${lots || "<div class='card'><p class='muted'>Опубликуйте первый товар на полку.</p></div>"}</div>
-    <div class="card"><h3>Мои товары и история</h3>${myLots || "<p class='muted'>Пусто</p>"}</div>`;
+    <div class="card"><h3>Мои товары и история</h3>
+      <button class="btn" data-view="add">Выложить товар с 1–5 фото</button>
+      ${myLots || "<p class='muted'>Пусто</p>"}</div>
+    <div class="card">
+      <h3>Импорт остатков</h3>
+      <p class="muted">CSV или Excel. Сначала предпросмотр, публикация только после подтверждения. Закупочные цены в витрину не попадают.</p>
+      <label class="field">Таблица<textarea id="importText" rows="4" placeholder="title,price,city,condition"></textarea></label>
+      <button class="btn" id="importPreview">Предпросмотр</button>
+      <div id="importBox" class="muted"></div>
+    </div>`;
 }
 
 async function chatsView() {
@@ -399,7 +458,8 @@ async function chatsView() {
   const chats = (mine.chats || []).map((c) => `<button class="btn ghost" data-openchat="${esc(c.id)}">${esc(c.title)}</button>`).join("");
   const current = (mine.chats || []).find((c) => c.id === state.chatId);
   return `
-    <section class="hero premium">
+    <section class="hero photo">
+      <img src="/assets/chats-vivid.jpg" alt=""/>
       <div class="hero-copy"><p class="eyebrow">Сообщество</p><h1>Чаты и группа</h1><p>Чат по товару открывается из карточки. Ниже 23 раздела: торговля, ремонт, опт, правила и общение.</p></div>
     </section>
     <div class="card">
@@ -410,6 +470,7 @@ async function chatsView() {
       ${current ? `<div>${(current.messages || []).map((m) => `<p>${esc(m.text)}</p>`).join("")}<label class="field"><input id="chatText" placeholder="Сообщение"/></label><button class="btn" id="chatSend">Отправить</button></div>` : ""}
     </div>
     ${state.community ? `<div class="card"><h3>Лента раздела</h3>
+      <p class="muted">${esc((meta.communities || []).find((c) => c.id === state.community)?.welcome || "Это раздел внутри приложения, не группа MAX. Карточки товаров отправляйте с биржи.")}</p>
       ${(feed.messages || []).map((m) => `<p><b>${esc(m.name)}</b>: ${esc(m.text)}</p>`).join("") || "<p class='muted'>В разделе пока тихо.</p>"}
       ${state.me ? `<label class="field"><input id="commText" placeholder="Сообщение в раздел"/></label><button class="btn" id="commSend">Отправить</button>` : `<p class="muted">Чтобы писать в раздел, сначала создайте профиль.</p>`}
     </div>` : ""}
@@ -418,7 +479,8 @@ async function chatsView() {
 
 function tradeView() {
   return `
-    <section class="hero premium">
+    <section class="hero photo">
+      <img src="/assets/trade-vivid.jpg" alt=""/>
       <div class="hero-copy">
         <p class="eyebrow">Торговля</p>
         <h1>Все способы купить и продать</h1>
@@ -451,6 +513,7 @@ function moreView() {
     <div class="card">
       <h3>Ещё</h3>
       <div class="more-list">
+        <button class="more-item" data-view="add"><b>Продать товар</b><span>Карточка и 1–5 фото</span></button>
         <button class="more-item" data-view="trade"><b>Торговля</b><span>Опт, выкуп, обмен, аукционы</span></button>
         <button class="more-item" data-view="shelves"><b>Полки перекупов</b><span>Чужие витрины</span></button>
         <button class="more-item" data-view="buy"><b>Биржа</b><span>Все объявления</span></button>
@@ -498,15 +561,23 @@ async function profileView() {
   return `
     <div class="card">
       <h3>Профиль</h3>
+      <div class="more-list">
+        <button class="more-item" data-view="shelves"><b>Полки</b><span>Витрины и подписки</span></button>
+        <button class="more-item" data-view="shop"><b>Моя витрина</b><span>Ваши товары и остатки</span></button>
+        <button class="more-item" data-view="pro"><b>Подписка</b><span>PRO 500 ₽ / 30 дней, чек сам не включает</span></button>
+        <button class="more-item" data-view="invite"><b>Приглашения</b><span>Ссылка, QR и бонус после оплаты</span></button>
+        ${state.me.user.platformRole === "SUPER_OWNER" ? `<a class="more-item" href="/owner"><b>Кабинет владельца</b><span>Платежи, развитие и модерация</span></a>` : ""}
+      </div>
       <label class="field">Город<input id="setCity" value="${state.me.user.city || ""}"/></label>
       <label class="field">Контакты<input id="setContacts" value="${state.me.shop?.contacts || ""}"/></label>
       <button class="btn" id="saveProfile">Сохранить</button>
       <button class="btn ghost" id="logoutBtn">Выйти</button>
       <p class="muted">Телефон не показывается другим, пока вы сами не откроете его в карточке.</p>
     </div>
-    <div class="card"><h3>Сделки</h3>${(mine.deals || []).map((d) => `<p>${d.number} · ${d.status}
+    <div class="card"><h3>Сделки</h3>${(mine.deals || []).map((d) => `<p>${d.number} · ${esc(DEAL_STATUS[d.status] || d.status)}
       <button class="btn ghost" data-deal="${d.id}" data-act="agree">Согласовать</button>
-      <button class="btn ghost" data-deal="${d.id}" data-act="complete">Завершить</button></p>`).join("") || "<p class='muted'>Пока нет</p>"}</div>
+      <button class="btn ghost" data-deal="${d.id}" data-act="complete">Завершить</button>
+      ${d.status === "completed" ? `<button class="btn ghost" data-review="${d.id}">Отзыв</button>` : ""}</p>`).join("") || "<p class='muted'>Пока нет</p>"}</div>
     <div class="card"><h3>Статистика</h3><p>Активные: ${analytics.active || 0} · продано: ${analytics.sold || 0} · бонусы: ${analytics.bonusRub || 0} ₽</p></div>
     <div class="card"><h3>Избранное</h3>${((await api("/api/favorites")).items || []).map((l) => `<p>${l.title} · ${l.price} ₽</p>`).join("") || "<p class='muted'>Пока пусто</p>"}</div>
     <div class="card"><h3>Мои покупатели и поставщики</h3>${(() => "")()}
@@ -559,12 +630,14 @@ async function loadExchange() {
 }
 
 async function render() {
-  nav();
+  applyTheme();
   await refreshMe();
-  if (state.me && state.view === "home") {
-    state.view = state.me.user.platformRole === "SUPER_OWNER" ? "owner" : state.me.user.accountType === "seller" ? "add" : "shop";
+  nav();
+  if (!state.previewSeen && !state.entry && (state.view === "home" || state.view === "preview")) {
+    $(previewView());
+    return;
   }
-  if (!state.me && state.view === "home" && !state.entry) {
+  if (state.view === "home" && !state.entry) {
     state.home = await api("/api/home");
     $(homeView());
     return;
@@ -575,7 +648,7 @@ async function render() {
   }
   if (!state.me && (state.view === "add" || state.view === "shop" || state.view === "pro" || state.view === "invite" || state.view === "profile")) {
     state.home = await api("/api/home");
-    $(homeView());
+    $(state.view === "add" ? previewView() : homeView());
     return;
   }
   if (!state.me && state.view === "more") {
@@ -597,7 +670,7 @@ async function render() {
   if (state.view === "more") $(moreView());
   if (state.view === "pro") $(await proView());
   if (state.view === "invite") $(await inviteView());
-  if (state.view === "profile") $(await profileView());
+  if (state.view === "profile") $(state.me ? await profileView() : homeView());
   if (state.view === "owner" || state.view === "payments" || state.view === "moderation") $(ownerAppView());
 }
 
@@ -640,10 +713,73 @@ async function fileToDataUrl(file) {
   });
 }
 
+async function compressPhoto(file) {
+  if (!file) return "";
+  try {
+    const bitmap = await createImageBitmap(file);
+    const max = 1280;
+    const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let quality = 0.8;
+    let data = canvas.toDataURL("image/jpeg", quality);
+    while (data.length > 480000 && quality > 0.42) {
+      quality -= 0.08;
+      data = canvas.toDataURL("image/jpeg", quality);
+    }
+    return data;
+  } catch {
+    const raw = await fileToDataUrl(file);
+    return /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(raw) ? raw : "";
+  }
+}
+
+document.getElementById("app").onchange = async (e) => {
+  if (e.target.id !== "lotPhoto") return;
+  const files = [...(e.target.files || [])];
+  if (!files.length) return;
+  const room = 5 - state.draftPhotos.length;
+  if (room <= 0) return alert("Можно загрузить от 1 до 5 фото.");
+  const picked = files.slice(0, room);
+  if (files.length > room) alert("Можно загрузить от 1 до 5 фото. Лишние файлы не взяты.");
+  for (const file of picked) {
+    const photo = await compressPhoto(file);
+    if (!photo) {
+      alert("Это фото не удалось прочитать. Нужен JPEG, PNG или WEBP.");
+      continue;
+    }
+    if (photo.length > 550000) {
+      alert("Фото слишком большое даже после сжатия. Выберите другое.");
+      continue;
+    }
+    state.draftPhotos.push(photo);
+  }
+  render();
+};
+
 document.getElementById("app").onclick = async (e) => {
   const t = e.target.closest("button") || e.target;
-  if (t.id === "entrySeller") { state.entry = "seller"; return render(); }
-  if (t.id === "entryPro") { state.entry = "pro"; return render(); }
+  if (t.id === "skipPreview" || t.id === "guestBuy") {
+    state.previewSeen = true;
+    localStorage.setItem("mp_preview_seen", "1");
+    state.view = t.id === "guestBuy" ? "buy" : "home";
+    return render();
+  }
+  if (t.id === "themeBtn") {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("mp_theme", state.theme);
+    applyTheme();
+    return;
+  }
+  if (t.id === "homeSearch") {
+    state.filters.q = document.getElementById("homeQ")?.value || "";
+    state.view = "buy";
+    return render();
+  }
+  if (t.id === "entrySeller") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.entry = "seller"; state.view = "home"; return render(); }
+  if (t.id === "entryPro") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.entry = "pro"; state.view = "home"; return render(); }
   if (t.dataset.copy) {
     try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Скопировано"; } catch { alert(t.dataset.copy); }
     return;
@@ -663,6 +799,17 @@ document.getElementById("app").onclick = async (e) => {
   if (t.dataset.catgo) { state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
   if (t.dataset.view) { state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } return render(); }
   if (t.dataset.shelf) { state.shopSlug = t.dataset.shelf; state.view = "shelf"; return render(); }
+  if (t.dataset.follow) {
+    const result = await api("/api/shop-follow", { method: "POST", body: JSON.stringify({ slug: t.dataset.follow }) });
+    alert(result.ok ? (result.following ? "Вы подписались на витрину." : "Подписка снята.") : result.message);
+    return render();
+  }
+  if (t.id === "importPreview") {
+    const result = await api("/api/import/preview", { method: "POST", body: JSON.stringify({ text: document.getElementById("importText")?.value || "" }) });
+    const box = document.getElementById("importBox");
+    if (box) box.textContent = result.ok ? `Строк: ${result.total}. Дублей в предпросмотре: ${result.duplicates}. ${result.note}` : (result.message || "Нужна регистрация.");
+    return;
+  }
   if (t.id === "shelfSearch") { state.filters.city = document.getElementById("shelfCity")?.value || ""; return render(); }
   if (t.id === "backEntry") { state.entry = ""; return render(); }
   if (t.id === "regSeller" || t.id === "regPro") {
@@ -697,19 +844,21 @@ document.getElementById("app").onclick = async (e) => {
     rec.start();
     return;
   }
+  if (t.dataset.rmphoto !== undefined) {
+    state.draftPhotos.splice(Number(t.dataset.rmphoto), 1);
+    return render();
+  }
   if (t.id === "draftBtn" || t.id === "bulkBtn") {
-    const photo = await fileToDataUrl(document.getElementById("lotPhoto")?.files?.[0]);
     const result = await api(t.id === "bulkBtn" ? "/api/bulk" : "/api/draft", {
       method: "POST",
       body: JSON.stringify({
         text: document.getElementById("lotText").value,
         source: t.id === "bulkBtn" ? "csv" : "text",
         condition: document.getElementById("lotCondition").value,
-        photos: photo ? [photo] : [],
+        photos: t.id === "bulkBtn" ? [] : state.draftPhotos.slice(0, 5),
       }),
     });
     if (!result.ok) return alert(result.message);
-    if (result.drafts?.[0]?.id && photo) await api("/api/photo", { method: "POST", body: JSON.stringify({ draftId: result.drafts[0].id, dataUrl: photo }) });
     state.drafts = result.drafts || [];
     if (result.hint) notice(result.hint);
     return render();
@@ -718,8 +867,9 @@ document.getElementById("app").onclick = async (e) => {
     const result = await api("/api/publish", { method: "POST", body: JSON.stringify({ draftIds: state.drafts.map((d) => d.id), priorityBuyout: false }) });
     if (!result.ok) return alert(result.message);
     state.drafts = [];
+    state.draftPhotos = [];
     notice("Объявление опубликовано на бирже. Предложения появятся в карточке.");
-    state.view = "shop";
+    state.view = state.me?.user?.accountType === "seller" ? "add" : "shop";
     return render();
   }
   if (t.id === "searchBtn" || t.id === "urgentBtn" || t.id === "stockBtn" || t.id === "allLotsBtn") {
@@ -754,6 +904,11 @@ document.getElementById("app").onclick = async (e) => {
   if (t.id === "commSend") {
     const result = await api("/api/community-message", { method: "POST", body: JSON.stringify({ communityId: state.community, text: document.getElementById("commText").value }) });
     if (!result.ok) return alert(result.message);
+    return render();
+  }
+  if (t.dataset.buy || t.dataset.reserve) {
+    const result = await api("/api/reserve", { method: "POST", body: JSON.stringify({ listingId: t.dataset.buy || t.dataset.reserve }) });
+    alert(result.ok ? "Товар забронирован. Расчёт напрямую между сторонами." : result.message);
     return render();
   }
   if (t.dataset.offer) {
@@ -877,7 +1032,14 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.dataset.deal) {
     const result = await api("/api/deal", { method: "POST", body: JSON.stringify({ dealId: t.dataset.deal, action: t.dataset.act || "complete" }) });
-    alert(result.ok ? `Статус: ${result.deal.status}` : result.message);
+    alert(result.ok ? `Статус: ${DEAL_STATUS[result.deal.status] || result.deal.status}` : result.message);
+    return render();
+  }
+  if (t.dataset.review) {
+    const text = prompt("Короткий отзыв после сделки");
+    if (!text) return;
+    const result = await api("/api/review", { method: "POST", body: JSON.stringify({ dealId: t.dataset.review, rating: 5, text }) });
+    alert(result.ok ? "Отзыв сохранён." : result.message);
     return render();
   }
   if (t.dataset.community) {
@@ -923,6 +1085,12 @@ function launchFromLocation() {
   applyLaunch(window.WebApp?.initDataUnsafe?.start_param || "");
 }
 
+applyTheme();
+document.getElementById("themeBtn")?.addEventListener("click", () => {
+  state.theme = state.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("mp_theme", state.theme);
+  applyTheme();
+});
 launchFromLocation();
 window.addEventListener("hashchange", () => {
   launchFromLocation();

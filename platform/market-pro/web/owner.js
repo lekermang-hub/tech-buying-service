@@ -24,13 +24,33 @@ async function render() {
   if (!data.ok) return login();
   const invites = await api("/api/owner/invites");
   const promo = await api("/api/owner/promo-kit");
+  const growth = await api("/api/owner/development");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
   const empPick = team.employees.map((e) => `<option value="${e.id}">${e.name}</option>`).join("");
   box.innerHTML = `
     <section class="hero"><div class="hero-copy"><h1>Кабинет владельца</h1><p>Платежи подтверждайте только после поступления денег. Чек сам подписку не включает.</p></div></section>
+    <div class="card"><h3>Развитие платформы</h3>
+      <p>Готовность по модулям: <b>${growth.ready || 0}%</b>. Это оценка рабочих частей, не обещание запуска.</p>
+      ${(growth.modules || []).map((item) => `<p><b>${esc(item.title)}</b> · ${item.ready}% · ${esc(item.status)}<br><span class="muted">${esc(item.note)}</span></p>`).join("")}
+      <p>Пользователи: ${growth.users || 0} · полки: ${growth.shops || 0} · объявления: ${growth.listings || 0} · оплаты: ${growth.paidSubscriptions || 0} · сделки: ${growth.confirmedDeals || 0}</p>
+      <h3>Блокеры</h3>
+      ${(growth.blockers || []).map((item) => `<p>${esc(item)}</p>`).join("")}
+      <h3>Дальше</h3>
+      ${(growth.next || []).map((item) => `<p>${esc(item)}</p>`).join("")}
+    </div>
     <div class="grid">
+      <div class="card tone-0"><b>Выручка сегодня</b><div class="stat">${data.revenueToday || 0} ₽</div></div>
+      <div class="card tone-1"><b>Выручка месяц</b><div class="stat">${data.revenueMonth || 0} ₽</div></div>
+      <div class="card tone-2"><b>Чистая прибыль</b><div class="stat">${data.netProfit || 0} ₽</div></div>
+      <div class="card tone-3"><b>Конверсия</b><div class="stat">${data.conversion || 0}%</div></div>
+      <div class="card tone-0"><b>Новые пользователи</b><div class="stat">${data.newUsers || 0}</div></div>
+      <div class="card tone-1"><b>Новые магазины</b><div class="stat">${data.newShops || 0}</div></div>
+      <div class="card tone-2"><b>Объявления</b><div class="stat">${data.listings || 0}</div></div>
+      <div class="card tone-3"><b>Предложения</b><div class="stat">${data.offers || 0}</div></div>
+      <div class="card tone-0"><b>Подтверждённые сделки</b><div class="stat">${data.confirmedDeals || 0}</div></div>
+      <div class="card tone-1"><b>Ожидают оплаты</b><div class="stat">${(data.paymentsPending || []).length}</div></div>
       <div class="card tone-0"><b>Продавцы</b><div class="stat">${data.freeSellers || 0}</div></div>
       <div class="card tone-1"><b>Активные PRO</b><div class="stat">${data.activePro || 0}</div></div>
       <div class="card tone-2"><b>Пробные</b><div class="stat">${data.trialPro || 0}</div></div>
@@ -56,7 +76,7 @@ async function render() {
     </div>
     <div class="card"><h3>Бесплатное продвижение</h3>
       <p class="muted">Сначала продавцы, потом перекупы. Рассылок нет. Пост в канал публикуйте сами, пока бот не администратор канала.</p>
-      <p><a href="/promo">Открыть посадочную страницу</a></p>
+      <p><a href="/promo">Открыть посадочную страницу</a> · <a href="/kaluga">Калуга</a> · <a href="/for-sellers">Продавцам</a> · <a href="/for-buyers">Скупщикам</a></p>
       ${(promo.posts || []).map((item) => `<p><b>${esc(item.title)}</b><br>${esc(item.text).replaceAll("\n", "<br>")}<br><button class="btn ghost" data-copy="${esc(item.text)}">Скопировать пост</button></p>`).join("")}
       ${(promo.week || []).map((item) => `<p><b>${esc(item.day)}</b> · ${esc(item.action)}</p>`).join("")}
     </div>

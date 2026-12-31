@@ -36,11 +36,30 @@ export function createRateLimiter({ windowMs = 60000, max = 60 } = {}) {
   };
 }
 
+export const PHOTO_LIMIT = 5;
+export const PHOTO_MAX_CHARS = 550000;
+
 export function safePhotoSrc(src) {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=]+$/i.test(value)) return value;
-  return "/assets/cat-phones.jpg";
+  return "/assets/cat-other-vivid.jpg";
+}
+
+export function normalizePhotos(photos) {
+  if (photos == null || photos === "") return { ok: true, photos: [] };
+  if (!Array.isArray(photos)) return { ok: false, code: "photo", message: "Фото нужно передать списком." };
+  if (photos.length > PHOTO_LIMIT) return { ok: false, code: "photo_limit", message: "Можно загрузить от 1 до 5 фото." };
+  const out = [];
+  for (const item of photos) {
+    const value = String(item || "");
+    if (!/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(value)) {
+      return { ok: false, code: "photo", message: "Нужна реальная фотография товара." };
+    }
+    if (value.length > PHOTO_MAX_CHARS) return { ok: false, code: "too_large", message: "Фото слишком большое для быстрой загрузки." };
+    out.push(value);
+  }
+  return { ok: true, photos: out };
 }
 
 export function securityHeaders({ frameAncestors = "https://max.ru https://*.max.ru https://web.max.ru" } = {}) {

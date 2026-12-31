@@ -1,6 +1,8 @@
 import { audit } from "./store.mjs";
 import { makeCode, makeId, nowIso, sha256 } from "./ids.mjs";
 import { parseCsv, parseListingLine, parseNaturalCommand } from "./parser.mjs";
+import { normalizePhotos } from "./security.mjs";
+import { publicSafeListing } from "./access.mjs";
 
 export const ROLES = [
   { id: "buyer_shop", title: "Скупщик" },
@@ -338,6 +340,9 @@ function moderateText(state, text) {
 export function createDraftFromText(state, user, text, extras = {}) {
   if (!user) return fail("auth", "Нужна регистрация.");
   if (user.status === "banned" || user.status === "banned_temp") return fail("banned", "Аккаунт заблокирован.");
+  const checkedPhotos = normalizePhotos(extras.photos);
+  if (!checkedPhotos.ok) return checkedPhotos;
+  extras = { ...extras, photos: checkedPhotos.photos };
   if (!String(text || "").trim() && extras.photos?.length) {
     const draft = {
       id: makeId("drf"),
@@ -486,6 +491,8 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
         createdAt: nowIso(now),
         until: listing.priorityUntil,
       });
+    } else {
+      notifyShopFollowers(state, listing);
     }
   }
   expirePriority(state, now);
@@ -500,6 +507,7 @@ export function expirePriority(state, now = Date.now()) {
       listing.status = "exchange";
       listing.priorityUntil = null;
       listing.updatedAt = nowIso(now);
+      notifyShopFollowers(state, listing);
       moved.push(listing.id);
     }
     if (listing.status === "reserved" && listing.reservedUntil && Date.parse(listing.reservedUntil) <= now) {
@@ -570,14 +578,7 @@ export function searchListings(state, query = {}, viewer = null) {
 }
 
 export function publicListing(state, listing) {
-  const owner = state.users[listing.ownerId];
-  const shop = state.shops[listing.shopId];
-  return {
-    ...listing,
-    sellerName: shop?.title || owner?.name || "Продавец",
-    sellerRating: shop?.rating || 0,
-    photos: listing.photos || [],
-  };
+  return publicSafeListing(state, listing);
 }
 
 export function reserveListing(state, user, listingId, now = Date.now()) {
@@ -585,7 +586,12 @@ export function reserveListing(state, user, listingId, now = Date.now()) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Лот не найден.");
   if (listing.ownerId === user.id) return fail("own", "Нельзя бронировать свой товар.");
-  if (user.accountType !== "seller" && user.role !== "private" && user.role !== "customer") {
+  const listingOwner = state.users[listing.ownerId];
+  const professionalListing = listingOwner && listingOwner.accountType !== "seller" && listingOwner.role !== "private" && listingOwner.role !== "customer";
+  if (professionalListing) {
+    if (user.accountType === "seller" || user.role === "private" || user.role === "customer") {
+      return fail("pro_required", "Профессиональный заказ открывается на PRO.");
+    }
     const tariff = tariffOf(state, user, now);
     if (tariff.code === "FREE" && !tariff.trial) return fail("pro_expired", "Подписка закончилась. Активные сделки сохранены, новая бронь доступна после продления.");
   }
@@ -761,7 +767,21 @@ function finalizeReferral(state, rec, now) {
   rec.status = "rewarded";
   rec.rewardedAt = nowIso(now);
   const paidInvites = Object.values(state.referrals).filter((item) => item.referrerId === referrer.id && item.rewardGranted).length;
-  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId, bonusRub: state.settings.referralBonusRub });
+  referrer.referralDayRewards = referrer.referralDayRewards || { one: false, five: false };
+  const addDays = (days) => {
+    const base = referrer.tariffUntil && Date.parse(referrer.tariffUntil) > now ? Date.parse(referrer.tariffUntil) : now;
+    referrer.tariff = referrer.tariff === "BUSINESS" ? "BUSINESS" : "PRO";
+    referrer.tariffUntil = new Date(base + days * 86400000).toISOString();
+  };
+  if (paidInvites >= 1 && !referrer.referralDayRewards.one) {
+    addDays(Number(state.settings.referralDaysOne || 7));
+    referrer.referralDayRewards.one = true;
+  }
+  if (paidInvites >= 5 && !referrer.referralDayRewards.five) {
+    addDays(Number(state.settings.referralDaysFive || 30));
+    referrer.referralDayRewards.five = true;
+  }
+  audit(state, "system", "referral_reward", { referrerId: referrer.id, userId: rec.userId, bonusRub: state.settings.referralBonusRub, paidInvites });
 }
 
 export function invitePack(state, user, publicBaseUrl) {
@@ -833,6 +853,14 @@ export function ownerDashboard(state, now = Date.now()) {
     trialPro: users.filter((u) => tariffNow(u).trial).length,
     expiredPro: users.filter((u) => u.tariffUntil && Date.parse(u.tariffUntil) <= now).length,
     listings: listings.length,
+    offers: listings.reduce((sum, item) => sum + (item.offers || []).length, 0),
+    confirmedDeals: Object.values(state.deals).filter((item) => item.status === "completed").length,
+    newUsers: users.filter((item) => Date.parse(item.createdAt || 0) > now - 86400000).length,
+    newShops: Object.values(state.shops).filter((item) => Date.parse(item.createdAt || 0) > now - 86400000).length,
+    revenueToday: paid.filter((item) => Date.parse(item.paidAt || item.confirmedAt || 0) > now - 86400000).reduce((sum, item) => sum + item.amountRub, 0),
+    revenueMonth: paid.filter((item) => Date.parse(item.paidAt || item.confirmedAt || 0) > now - 30 * 86400000).reduce((sum, item) => sum + item.amountRub, 0),
+    netProfit: paid.reduce((sum, item) => sum + item.amountRub, 0) - (state.expensesRub || 0),
+    conversion: users.length ? Math.round((paid.length / users.length) * 100) : 0,
     exchange: listings.filter((l) => l.status === "exchange").length,
     priority: listings.filter((l) => l.status === "priority").map((l) => publicListing(state, l)),
     interesting: listings.filter((l) => l.status === "priority" && interestingForOwner(state, l)).map((l) => publicListing(state, l)),
@@ -902,12 +930,48 @@ export function shopPublic(state, slug, viewer = null) {
   const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
   const own = viewer && viewer.id === shop.ownerId;
   const owner = state.users[shop.ownerId];
+  const following = Boolean(viewer && state.shopFollows?.[`${viewer.id}:${shop.id}`]);
+  const completed = Object.values(state.deals || {}).filter((deal) => deal.sellerId === shop.ownerId && deal.status === "completed").length;
   return {
     ok: true,
-    shop: { ...shop, contacts: own ? shop.contacts : "", role: owner?.role || "", categories: owner?.categories || [] },
-    listings: listings.map((l) => publicListing(state, l)),
-    viewer: viewer ? viewer.id : null,
+    shop: {
+      slug: shop.slug,
+      title: shop.title,
+      description: shop.description || "",
+      city: shop.city || "",
+      delivery: shop.delivery || "",
+      paymentTerms: shop.paymentTerms || "",
+      warranty: shop.warranty || "",
+      rating: shop.rating || 0,
+      reviews: (shop.reviews || []).length,
+      confirmedDeals: completed,
+      contacts: own ? shop.contacts || "" : "",
+      role: owner?.role || "",
+      categories: owner?.categories || [],
+      following,
+      own: Boolean(own),
+    },
+    listings: listings.map((l) => publicSafeListing(state, l)),
   };
+}
+
+function notifyShopFollowers(state, listing) {
+  if (!listing?.shopId) return;
+  state.notifications = state.notifications || [];
+  for (const follow of Object.values(state.shopFollows || {})) {
+    if (follow.shopId === listing.shopId && follow.userId !== listing.ownerId) {
+      state.notifications.unshift({
+        id: makeId("ntf"),
+        userId: follow.userId,
+        type: "shop_new",
+        text: `На полке новый товар: ${listing.title}`,
+        extra: { listingId: listing.id, shopId: listing.shopId },
+        read: false,
+        createdAt: nowIso(),
+      });
+    }
+  }
+  state.notifications = state.notifications.slice(0, 1000);
 }
 
 export function listPublicShops(state, { city = "", category = "" } = {}) {
@@ -927,7 +991,7 @@ export function listPublicShops(state, { city = "", category = "" } = {}) {
         role: owner.role,
         categories: owner.categories || [],
         listingCount: listings.length,
-        preview: listings.slice(0, 3).map((l) => publicListing(state, l)),
+        preview: listings.slice(0, 3).map((l) => publicSafeListing(state, l)),
       };
     })
     .filter(Boolean)

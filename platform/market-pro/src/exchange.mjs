@@ -1,6 +1,7 @@
 import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
 import { isSuperOwner, publicListing, searchListings, tariffOf } from "./market.mjs";
+import { canSeeProfessionalTools, guardProfessionalAction } from "./access.mjs";
 import { COMMUNITIES, notify } from "./ops.mjs";
 
 function fail(code, message) {
@@ -77,11 +78,15 @@ export function visibleListing(state, listing, viewer = null) {
   const owner = viewer && viewer.id === listing.ownerId;
   const shared = viewer && (listing.contactShare || []).includes(viewer.id);
   const seller = state.users[listing.ownerId];
+  const professionalTools = Boolean(owner || (viewer && canSeeProfessionalTools(state, viewer, listing)));
   return {
     ...pub,
     offers: owner ? listing.offers || [] : (listing.offers || []).filter((offer) => viewer && offer.userId === viewer.id),
     phone: owner || shared ? seller?.contacts || "" : "",
     phoneHidden: !(owner || shared),
+    contactsHidden: !(owner || shared),
+    professionalLocked: !professionalTools,
+    own: Boolean(owner),
     urgent: Boolean(listing.urgent),
     inStock: listing.inStock !== false,
     intent: listing.intent || "sell",
@@ -131,6 +136,8 @@ export function openListingChat(state, user, listingId) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Лот не найден.");
   if (listing.ownerId === user.id) return fail("own", "Откройте чат из входящего предложения.");
+  const allowed = guardProfessionalAction(state, user, listing);
+  if (!allowed.ok) return allowed;
   state.chats = state.chats || {};
   let chat = Object.values(state.chats).find((item) => item.listingId === listingId && item.buyerId === user.id);
   if (!chat) {

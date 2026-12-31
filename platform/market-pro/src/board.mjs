@@ -1,0 +1,170 @@
+import { COMMUNITIES } from "./ops.mjs";
+import { listPublicShops, searchListings, tariffOf } from "./market.mjs";
+import { publicSafeListing } from "./access.mjs";
+import { publicExamples } from "./examples.mjs";
+import { listAuctions, urgentBuyouts, wholesaleListings } from "./trade.mjs";
+
+function median(nums) {
+  if (!nums.length) return null;
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+function belowMarket(state, listings) {
+  return listings.filter((item) => {
+    if (!item.model || !item.price) return false;
+    const similar = Object.values(state.listings)
+      .filter((other) => other.id !== item.id && other.model === item.model && ["exchange", "sold", "reserved"].includes(other.status))
+      .map((other) => other.price)
+      .filter(Boolean);
+    if (similar.length < 2) return false;
+    const market = median(similar);
+    return market && item.price < market;
+  });
+}
+
+export function homeBoard(state, viewer = null) {
+  const raw = searchListings(state, {}, viewer);
+  const listings = raw.map((item) => publicSafeListing(state, item));
+  const shops = listPublicShops(state).shops || [];
+  const city = viewer?.city || "";
+  const completedByOwner = {};
+  for (const deal of Object.values(state.deals || {})) {
+    if (deal.status !== "completed") continue;
+    completedByOwner[deal.sellerId] = (completedByOwner[deal.sellerId] || 0) + 1;
+  }
+  const verified = shops.filter((shop) => {
+    const full = Object.values(state.shops).find((item) => item.slug === shop.slug);
+    const owner = full ? state.users[full.ownerId] : null;
+    return Boolean((full?.rating || 0) > 0 || (owner && completedByOwner[owner.id]));
+  });
+  const recommended = viewer?.categories?.length
+    ? listings.filter((item) => viewer.categories.includes(item.category)).slice(0, 8)
+    : listings.slice(0, 8);
+  return {
+    ok: true,
+    listings: listings.length,
+    shops: shops.length,
+    communities: COMMUNITIES.length,
+    newest: listings.slice(0, 8),
+    hot: listings.filter((item) => item.urgent || item.views > 0).slice(0, 8),
+    urgent: (urgentBuyouts(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item)).slice(0, 8),
+    wholesale: (wholesaleListings(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item)).slice(0, 8),
+    belowMarket: belowMarket(state, raw).map((item) => publicSafeListing(state, item)).slice(0, 8),
+    exchange: listings.filter((item) => item.intent === "exchange" || item.intent === "trade").slice(0, 8),
+    auctions: (listAuctions(state).items || []).slice(0, 8).map((item) => ({
+      id: item.id,
+      listingId: item.listingId,
+      currentPrice: item.currentPrice,
+      status: item.status,
+      title: item.listing?.title || "Аукцион",
+      city: item.listing?.city || "",
+    })),
+    cityOffers: city ? listings.filter((item) => item.city === city).slice(0, 8) : [],
+    recommended,
+    verified,
+    shelves: shops.slice(0, 8),
+    wants: Object.values(state.wants || {}).filter((item) => item.status === "open").slice(0, 8).map((item) => ({
+      id: item.id,
+      query: item.query,
+      city: item.city || "",
+      maxPrice: item.maxPrice || null,
+    })),
+    communitiesPreview: COMMUNITIES.slice(0, 8).map((item) => ({ id: item.id, title: item.title, kind: item.kind })),
+    examples: publicExamples(),
+    city,
+  };
+}
+
+export function developmentReport(state, now = Date.now()) {
+  const users = Object.values(state.users || {});
+  const invoices = Object.values(state.invoices || {});
+  const paid = invoices.filter((item) => item.status === "paid");
+  const listings = Object.values(state.listings || {});
+  const deals = Object.values(state.deals || {});
+  const shops = Object.values(state.shops || {});
+  const modules = [
+    { id: "auth", title: "Вход MAX", ready: 90, status: "работает", note: "Подпись initData и сессия через x-market-token." },
+    { id: "ui", title: "Интерфейс Mini App", ready: 70, status: "опубликовано", note: "Первый вход, главная, темы и нижнее меню." },
+    { id: "exchange", title: "Биржа и карточки", ready: 75, status: "работает", note: "Реальные лоты, 1–5 фото, примеры отдельно помечены." },
+    { id: "shelves", title: "Полки и витрины", ready: 65, status: "работает", note: "Публичные полки и постоянные ссылки." },
+    { id: "pay", title: "Подписки и переводы", ready: 80, status: "работает", note: "Чек не активирует PRO. Нужно подтверждение владельца." },
+    { id: "deals", title: "Сделки и отзывы", ready: 60, status: "работает", note: "Подтверждаются только сделки внутри платформы." },
+    { id: "chats", title: "Чаты и сообщества", ready: 70, status: "работает", note: "Сообщества внутри Mini App, не группы MAX." },
+    { id: "import", title: "Импорт и CRM", ready: 35, status: "частично", note: "CSV/Excel есть. Живые интеграции 1С и CRM ещё не проверены." },
+    { id: "fill", title: "Наполнение биржи", ready: listings.length ? 40 : 15, status: listings.length ? "есть реальные лоты" : "пусто", note: "Фиктивные продажи не создаются." },
+    { id: "marketing", title: "Продвижение", ready: 45, status: "материалы готовы", note: "Публикации во внешние каналы ждут прав доступа." },
+    { id: "autopilot", title: "AUTOPILOT", ready: 40, status: "частично", note: "Напоминания и отчёты есть. Деньги сами не списываются." },
+  ];
+  const ready = Math.round(modules.reduce((sum, item) => sum + item.ready, 0) / modules.length);
+  return {
+    ok: true,
+    ready,
+    modules,
+    published: true,
+    users: users.length,
+    shops: shops.length,
+    listings: listings.length,
+    paidSubscriptions: paid.length,
+    confirmedDeals: deals.filter((item) => item.status === "completed").length,
+    pendingPayments: invoices.filter((item) => item.status === "receipt_uploaded" || item.status === "pending").length,
+    expensesRub: state.expensesRub || 0,
+    blockers: [
+      "Нет официального API остатков Скупка24. CRM не изменялась.",
+      "Бот не администратор канала, пост туда сам не публикуется.",
+      "Нативную группу MAX может создать только аккаунт владельца.",
+      "Банковская автосверка выключена до согласованного API.",
+      "market.skypka24.com пока не указывает на площадку.",
+    ],
+    next: [
+      "Проверить Mini App на устройстве владельца после обновления.",
+      "Получить CSV или официальный доступ к разрешённым остаткам Скупка24.",
+      "Подключить канал и группу MAX со стороны владельца.",
+    ],
+    tariffs: {
+      pro: state.settings?.tariffs?.PRO?.priceRub || 500,
+      business: state.settings?.tariffs?.BUSINESS?.priceRub || 1490,
+      trialDays: state.settings?.trialDays || 7,
+    },
+    activePro: users.filter((user) => {
+      const tariff = tariffOf(state, user, now);
+      return user.accountType !== "seller" && (tariff.code === "PRO" || tariff.code === "BUSINESS" || tariff.trial);
+    }).length,
+  };
+}
+
+export function importCenterStatus() {
+  return {
+    ok: true,
+    ready: [
+      { id: "csv", title: "CSV", status: "работает", note: "Предпросмотр и черновики без публикации до подтверждения." },
+      { id: "excel", title: "Excel", status: "работает", note: "XLSX читается локально, без выдуманных строк." },
+    ],
+    pending: [
+      { id: "skupka24", title: "Скупка24", status: "блокер", note: "Публичный каталог не отдаёт разрешённый JSON остатков. CRM не менялась." },
+      { id: "1c", title: "1С", status: "не проверено", note: "Нужен реальный тест с конфигурацией магазина." },
+      { id: "moysklad", title: "МойСклад", status: "не проверено", note: "Официальный API ещё не подключался." },
+      { id: "amocrm", title: "amoCRM", status: "не проверено", note: "Интеграция не заявляется готовой." },
+      { id: "bitrix", title: "Битрикс24", status: "не проверено", note: "Интеграция не заявляется готовой." },
+    ],
+  };
+}
+
+export function previewImportRows(rows = []) {
+  const preview = rows.slice(0, 50).map((row, index) => ({
+    line: index + 1,
+    title: row.title || row.model || "",
+    price: row.price || null,
+    city: row.city || "",
+    condition: row.condition || "",
+    missing: [!row.title && !row.model ? "название" : null, !row.price ? "цена" : null].filter(Boolean),
+  }));
+  return {
+    ok: true,
+    total: rows.length,
+    preview,
+    duplicates: preview.filter((item, index) => preview.findIndex((other) => other.title === item.title && other.price === item.price) !== index).length,
+    note: "Публикация только после подтверждения. Закупочные цены и персональные данные в витрину не попадают.",
+  };
+}
