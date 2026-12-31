@@ -26,6 +26,7 @@ import {
   dropSession,
   loginMaxUser,
   markSold,
+  restoreListing,
   menuFor,
   moderateUser,
   ownerBuyoutAction,
@@ -113,6 +114,10 @@ import { developmentReport, homeBoard, importCenterStatus, previewImportRows } f
 import { parseCsv } from "./parser.mjs";
 import { parseXlsx } from "./xlsx.mjs";
 import { createAssistant, createEmployee, createTask, staffBoard, staffCan, staffCreateTask, staffFromSession, staffLogin, staffUpdateOwnTask, teamOverview, updateTask } from "./staff.mjs";
+import { parseGenericPayload } from "./connectors.mjs";
+import { shopStockWarning, syncDashboard } from "./livesync.mjs";
+import { applyWebhookItems, ensureOfficialShop, runDueIntegrations, syncSkupka24, upsertShopIntegration } from "./sync.mjs";
+import { crmAdapters } from "./crm.mjs";
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
@@ -123,6 +128,7 @@ export function createMarketServer({
   publicBaseUrl = process.env.MARKET_PUBLIC_URL || "",
   webhookSecret = process.env.MARKET_WEBHOOK_SECRET || "",
   requireMaxAuth = process.env.MARKET_REQUIRE_MAX_AUTH === "1" || Boolean(process.env.MARKET_PUBLIC_URL),
+  enableLiveSync = process.env.MARKET_LIVE_SYNC === "1" || Boolean(process.env.MARKET_PUBLIC_URL),
 } = {}) {
   let queue = Promise.resolve();
   const limitGet = createRateLimiter({ windowMs: 60000, max: 180 });
@@ -154,7 +160,7 @@ export function createMarketServer({
     return run;
   };
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://market.local");
       const ip = clientIp(req);
@@ -173,13 +179,18 @@ export function createMarketServer({
         "/for-wholesale": "/for-wholesale.html",
         "/for-service": "/for-service.html",
         "/kaluga": "/kaluga.html",
+        "/live-sync": "/live-sync.html",
         "/sitemap.xml": "/sitemap.xml",
       };
       if (req.method === "GET" && (pages[url.pathname] || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html") || url.pathname.endsWith(".xml"))) {
         return serveWeb(res, pages[url.pathname] || url.pathname);
       }
       if (req.method === "GET" && url.pathname === "/health") {
-        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken) });
+        const sync = await withState((state) => {
+          ensureOfficialShop(state);
+          return { lastSync: state.sync?.["skupka24-catalog"] || state.integrations?.int_skupka24 || null, listings: Object.values(state.listings).filter((item) => item.status === "exchange" || item.status === "reserved").length };
+        });
+        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken), listings: sync.listings, lastSync: sync.lastSync?.at || sync.lastSync?.lastOkAt || null });
       }
       if (req.method === "GET" && url.pathname === "/api/meta") {
         return send(res, 200, { ok: true, roles: ROLES, categories: CATEGORIES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: Boolean(publicBaseUrl), requireMaxAuth });
@@ -283,7 +294,7 @@ export function createMarketServer({
         return send(res, 200, { ok: true, examples: publicExamples() });
       }
       if (req.method === "GET" && url.pathname === "/api/integrations") {
-        return send(res, 200, importCenterStatus());
+        return send(res, 200, { ...importCenterStatus(), ...crmAdapters() });
       }
       if (req.method === "POST" && url.pathname === "/api/import/preview") {
         const body = await readBody(req);
@@ -313,7 +324,14 @@ export function createMarketServer({
       }
       if (req.method === "GET" && url.pathname.startsWith("/api/shop/")) {
         const slug = url.pathname.slice("/api/shop/".length);
-        const result = await withState((state) => shopPublic(state, slug, sessionUser(state, bearer(req))));
+        const result = await withState((state) => {
+          const payload = shopPublic(state, slug, sessionUser(state, bearer(req)));
+          if (payload.ok) {
+            const shop = Object.values(state.shops).find((item) => item.slug === slug);
+            payload.shop.stockWarning = shopStockWarning(state, shop);
+          }
+          return payload;
+        });
         return send(res, result.ok ? 200 : 404, result);
       }
       if (req.method === "POST" && url.pathname === "/api/reserve") {
@@ -355,6 +373,101 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => markSold(state, sessionUser(state, bearer(req)), body.listingId));
         return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/restore") {
+        const body = await readBody(req);
+        const result = await withState((state) => restoreListing(state, sessionUser(state, bearer(req)), body.listingId));
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/my-sync") {
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          if (!user?.shopId) return { ok: false, code: "auth" };
+          const shop = state.shops[user.shopId];
+          return {
+            ok: true,
+            settings: shop?.syncSettings || {},
+            warning: shopStockWarning(state, shop),
+            integrations: Object.values(state.integrations || {}).filter((item) => item.shopId === user.shopId).map((item) => ({
+              id: item.id,
+              kind: item.kind,
+              title: item.title,
+              status: item.status,
+              lastOkAt: item.lastOkAt || null,
+              lastCount: item.lastCount || 0,
+              stale: Boolean(item.stale),
+              hasSecret: Boolean(item.secret),
+            })),
+          };
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/my-sync") {
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          if (!user?.shopId) return { ok: false, code: "auth", message: "Нужна витрина." };
+          const shop = state.shops[user.shopId];
+          const integration = upsertShopIntegration(state, shop, body);
+          if (body.secret) integration.secret = String(body.secret);
+          return { ok: true, integration: { id: integration.id, kind: integration.kind, hasSecret: Boolean(integration.secret) }, settings: shop.syncSettings };
+        });
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if ((req.method === "GET" || req.method === "POST") && url.pathname.startsWith("/api/sync/hook/")) {
+        const slug = url.pathname.slice("/api/sync/hook/".length);
+        const secret = String(req.headers["x-sync-secret"] || url.searchParams.get("secret") || "");
+        const raw = req.method === "POST" ? await readRaw(req) : "";
+        const result = await withState((state) => {
+          const shop = Object.values(state.shops).find((item) => item.slug === slug);
+          if (!shop || !shop.syncSecret || secret !== shop.syncSecret) return { ok: false, code: "sync_auth", message: "Неверный ключ синхронизации." };
+          let payload = {};
+          try {
+            payload = raw ? JSON.parse(raw) : {};
+          } catch {
+            payload = { text: raw, format: raw.includes("<") ? "xml" : "json" };
+          }
+          const items = parseGenericPayload({ format: payload.format || "json", text: payload.text || raw, rows: payload.items || payload.rows || [] });
+          const applied = applyWebhookItems(state, shop, items, payload.source || "webhook");
+          const integration = Object.values(state.integrations || {}).find((item) => item.shopId === shop.id);
+          if (integration) {
+            integration.lastOkAt = new Date().toISOString();
+            integration.status = "ok";
+            integration.stale = false;
+            integration.webhook = true;
+            integration.lastCount = applied.total;
+          }
+          return applied;
+        });
+        return send(res, result.ok ? 200 : 401, result);
+      }
+      if ((req.method === "GET" || req.method === "POST") && url.pathname.startsWith("/api/sync/1c/")) {
+        const slug = url.pathname.slice("/api/sync/1c/".length);
+        const mode = url.searchParams.get("mode") || "";
+        const raw = req.method === "POST" ? await readRaw(req) : "";
+        const auth = String(req.headers.authorization || "");
+        const plain = await withState((state) => {
+          const shop = Object.values(state.shops).find((item) => item.slug === slug);
+          const secret = shop?.syncSecret || "";
+          const given = url.searchParams.get("secret") || (auth.startsWith("Basic ") ? Buffer.from(auth.slice(6), "base64").toString("utf8").split(":")[1] : "");
+          if (!shop || !secret || given !== secret) return "failure\nauth";
+          if (mode === "checkauth") return `success\nsync\n${secret}`;
+          if (mode === "init") return "zip=no\nfile_limit=4000000";
+          if (mode === "file") {
+            state.syncFiles = state.syncFiles || {};
+            state.syncFiles[`${shop.id}:${url.searchParams.get("filename") || "import.xml"}`] = raw;
+            return "success";
+          }
+          if (mode === "import") {
+            const xml = state.syncFiles?.[`${shop.id}:${url.searchParams.get("filename") || "import.xml"}`] || raw;
+            const items = parseGenericPayload({ format: "commerceml", text: xml });
+            applyWebhookItems(state, shop, items, "1c-commerceml");
+            return "success";
+          }
+          return "failure\nmode";
+        });
+        res.writeHead(plain.startsWith("success") ? 200 : 401, { "content-type": "text/plain; charset=utf-8", ...securityHeaders() });
+        return res.end(plain);
       }
       if (req.method === "POST" && url.pathname === "/api/profile") {
         const body = await readBody(req);
@@ -767,12 +880,39 @@ export function createMarketServer({
           const result = await withState((state) => developmentReport(state));
           return send(res, 200, result);
         }
+        if (req.method === "GET" && url.pathname === "/api/owner/sync") {
+          const result = await withState((state) => {
+            ensureOfficialShop(state);
+            return syncDashboard(state);
+          });
+          return send(res, 200, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/sync-now") {
+          const result = await withState((state) => syncSkupka24(state));
+          return send(res, result.ok ? 200 : 400, result);
+        }
+        if (req.method === "POST" && url.pathname === "/api/owner/sync-settings") {
+          const body = await readBody(req);
+          const result = await withState((state) => {
+            const official = ensureOfficialShop(state);
+            official.shop.syncSettings = { ...(official.shop.syncSettings || {}), ...body, intervalSec: Math.min(300, Math.max(60, Number(body.intervalSec || 120))) };
+            return { ok: true, settings: official.shop.syncSettings };
+          });
+          return send(res, 200, result);
+        }
       }
       return send(res, 404, { ok: false, code: "not_found" });
     } catch (error) {
       return send(res, 400, { ok: false, code: "bad_request", message: String(error.message || error) });
     }
   });
+  if (enableLiveSync) {
+    const tick = () => withState((state) => runDueIntegrations(state)).catch(() => {});
+    server.liveSyncTimer = setInterval(tick, 60 * 1000);
+    setTimeout(tick, 3000);
+    server.on("close", () => clearInterval(server.liveSyncTimer));
+  }
+  return server;
 }
 
 async function serveWeb(res, relative) {
@@ -817,6 +957,24 @@ function send(res, status, body) {
     ...securityHeaders(),
   });
   res.end(status === 204 ? "" : JSON.stringify(body));
+}
+
+function readRaw(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (chunk) => {
+      size += chunk.length;
+      if (size > 4_000_000) {
+        reject(new Error("Слишком большой пакет синхронизации."));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
 }
 
 function readBody(req) {

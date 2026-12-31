@@ -25,6 +25,7 @@ async function render() {
   const invites = await api("/api/owner/invites");
   const promo = await api("/api/owner/promo-kit");
   const growth = await api("/api/owner/development");
+  const sync = await api("/api/owner/sync");
   const team = data.team || { employees: [], assistants: [], tasks: [] };
   const empOpts = team.employees.map((e) => `<option value="employee:${e.id}">${e.name}</option>`).join("");
   const asOpts = team.assistants.map((a) => `<option value="assistant:${a.id}">${a.name}</option>`).join("");
@@ -59,6 +60,14 @@ async function render() {
       <div class="card tone-0"><b>Скидки</b><div class="stat">${data.referralDiscounts || 0} ₽</div></div>
       <div class="card tone-1"><b>Расходы</b><div class="stat">${data.expensesRub || 0} ₽</div></div>
       <div class="card tone-2"><b>Продления</b><div class="stat">${data.renewals || 0}</div></div>
+    </div>
+    <div class="card"><h3>LIVE SYNC</h3>
+      <p>Синхронизировано на витрине: <b>${sync.synced || 0}</b> · скрыто по нулевому остатку: <b>${sync.hidden || 0}</b></p>
+      ${(sync.integrations || []).map((item) => `<p><b>${esc(item.title)}</b> · ${esc(item.status)} · товаров ${item.lastCount || 0}<br><span class="muted">Последнее обновление: ${esc(item.lastOkAt || "ещё не было")} ${item.stale ? "· остатки могут быть неактуальны" : ""} ${item.lastError ? `· ${esc(item.lastError)}` : ""}</span></p>`).join("") || "<p class='muted'>Интеграции ещё не запускались.</p>"}
+      <button class="btn" id="syncNow">Обновить остатки Скупка24</button>
+      <p class="muted"><a href="/live-sync">Документация подключения CRM, 1С и МойСклад</a></p>
+      <h3>Журнал синхронизации</h3>
+      ${(sync.log || []).slice(0, 12).map((item) => `<p>${esc(item.at)} · ${esc(item.action)} · ${esc(item.externalId || item.source || "")}</p>`).join("") || "<p class='muted'>Записей пока нет.</p>"}
     </div>
     <div class="card"><h3>Приоритетный выкуп</h3>
       ${(data.interesting || data.priority || []).map((lot) => `<p>${lot.title} · ${lot.price} ₽
@@ -221,6 +230,11 @@ box.onclick = async (e) => {
   if (t.id === "bindSuper") {
     const bound = await api("/api/owner/bind-super", { method: "POST", body: JSON.stringify({ initData: document.getElementById("ownerInit").value }) });
     alert(bound.ok ? "SUPER_OWNER закреплён." : bound.message || bound.code || "Не удалось закрепить.");
+    return render();
+  }
+  if (t.id === "syncNow") {
+    const result = await api("/api/owner/sync-now", { method: "POST", body: "{}" });
+    alert(result.ok ? `Синхронизация завершена. Карточек: ${result.total || 0}` : result.message || "Синхронизация не удалась.");
     return render();
   }
   if (t.id === "backupBtn") {

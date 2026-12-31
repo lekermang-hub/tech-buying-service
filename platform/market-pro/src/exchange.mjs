@@ -74,7 +74,7 @@ export function recordQuality(state, code, detail = {}) {
 }
 
 export function visibleListing(state, listing, viewer = null) {
-  const pub = publicListing(state, listing);
+  const pub = publicListing(state, listing, viewer);
   const owner = viewer && viewer.id === listing.ownerId;
   const shared = viewer && (listing.contactShare || []).includes(viewer.id);
   const seller = state.users[listing.ownerId];
@@ -98,14 +98,15 @@ export function visibleListing(state, listing, viewer = null) {
 
 export function shareListingPack(state, user, listingId, publicBaseUrl) {
   const listing = state.listings[listingId];
-  if (!listing || listing.ownerId !== user.id) return fail("not_found", "Объявление не найдено.");
+  if (!listing) return fail("not_found", "Объявление не найдено.");
   const web = publicBaseUrl ? `${publicBaseUrl.replace(/\/$/, "")}/#/lot/${listing.id}` : "";
-  const start = `${state.settings.botLink}?start=lot_${listing.number}`;
+  const startapp = `${state.settings.botLink}?startapp=lot_${listing.number}`;
   return {
     ok: true,
-    start,
+    start: startapp,
+    startapp,
     web,
-    text: `${listing.title} за ${listing.price} ₽. Смотрите карточку на СКУПКА24 MARKET PRO: ${web || start}`,
+    text: `${listing.title} за ${listing.price} ₽. Карточка MARKET PRO: ${startapp}`,
   };
 }
 

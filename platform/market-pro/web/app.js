@@ -58,6 +58,7 @@ const photoSrc = (src) => {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(value)) return value;
+  if (/^https:\/\/(cdn\.poehali\.dev|skypka24\.com)\//i.test(value)) return value;
   return "/assets/cat-other-vivid.jpg";
 };
 const gallery = (photos) => {
@@ -237,6 +238,7 @@ function marketHome(hello = "") {
       <div class="card"><h3>Аукционы</h3>${(home.auctions || []).map((item) => `<button class="more-item" data-open="${esc(item.listingId)}"><b>${esc(item.title)}</b><span>${esc(item.currentPrice)} ₽ · ${esc(item.status)}</span></button>`).join("") || "<p class='muted'>Аукционов сейчас нет.</p>"}</div>
       <div class="card"><h3>Обмен</h3>${lotCards(home.exchange, "Предложений обмена сейчас нет.")}</div>
       <div class="card"><h3>Проверенные продавцы</h3>${(home.verified || []).map((shop) => `<button class="more-item" data-shelf="${esc(shop.slug)}"><b>${esc(shop.title)}</b><span>${esc(shop.city || "")}</span></button>`).join("") || "<p class='muted'>Проверенные продавцы появятся после реальных сделок.</p>"}</div>
+      <div class="card"><h3>Официальная витрина Скупка24</h3>${(home.shelves || []).filter((shop) => shop.official).map((shop) => `<button class="more-item" data-shelf="${esc(shop.slug)}"><b>${esc(shop.title)}</b><span>${esc(shop.city || "")} · ${shop.listingCount} в наличии</span></button>`).join("") || "<p class='muted'>Официальная витрина появится после первой синхронизации остатков.</p>"}</div>
       <div class="card"><h3>Популярные витрины</h3>${(home.shelves || []).map((shop) => `<button class="more-item" data-shelf="${esc(shop.slug)}"><b>${esc(shop.title)}</b><span>${esc(shop.city || "")} · ${shop.listingCount} на полке</span></button>`).join("") || "<p class='muted'>Полок пока нет.</p>"}</div>
       <div class="card"><h3>Ищу товар</h3>${(home.wants || []).map((item) => `<p>${esc(item.query)} · ${esc(item.city || "город не указан")}${item.maxPrice ? ` · до ${esc(item.maxPrice)} ₽` : ""}</p>`).join("") || "<p class='muted'>Открытых заявок пока нет.</p>"}</div>
       <div class="card"><h3>Рекомендации</h3>${lotCards(home.recommended, "Рекомендации появятся после реальных объявлений.")}</div>
@@ -408,6 +410,7 @@ async function publicShopView() {
       <h3>${esc(shop.shop?.title || "Полка")}</h3>
       <p class="muted">${esc(ROLE_TITLE[shop.shop?.role] || "Перекуп")} · ${esc(shop.shop?.city || "")} · рейтинг ${esc(shop.shop?.rating || 0)} · сделки ${esc(shop.shop?.confirmedDeals || 0)}</p>
       <p class="muted">${esc(shop.shop?.delivery || "Условия доставки продавец не указал.")}</p>
+      ${shop.shop?.stockWarning ? `<p class="notice">${esc(shop.shop.stockWarning)}</p>` : ""}
       <div class="row">
         <button class="btn ghost" data-view="shelves">Все полки</button>
         ${state.me && !shop.shop?.own ? `<button class="btn" data-follow="${esc(shop.shop?.slug)}">${shop.shop?.following ? "Отписаться" : "Подписаться"}</button>` : ""}
@@ -422,7 +425,7 @@ async function shopView() {
   const shop = await api(`/api/shop/${state.me.shop.slug}`);
   const mine = await api("/api/mine");
   const lots = (shop.listings || []).map((lot) => `<div class="card"><b>${esc(lot.title)}</b><div class="price">${esc(lot.price)} ₽</div><button class="btn ghost" data-open="${lot.id}">Открыть</button></div>`).join("");
-  const myLots = (mine.listings || []).map((l) => `<p>${esc(l.title)} · ${esc(l.price)} ₽ · ${esc(l.status)} <button class="btn ghost" data-open="${l.id}">Предложения</button> <button class="btn ghost" data-sold="${l.id}">Продан</button> <button class="btn ghost" data-refresh="${l.id}">Актуально</button></p>`).join("");
+  const myLots = (mine.listings || []).map((l) => `<p>${esc(l.title)} · ${esc(l.price)} ₽ · ${esc(l.status)} <button class="btn ghost" data-open="${l.id}">Предложения</button> <button class="btn ghost" data-sold="${l.id}">Продано</button> ${l.status === "sold" || l.status === "hidden" ? `<button class="btn ghost" data-restore="${l.id}">Вернуть на витрину</button>` : ""} <button class="btn ghost" data-refresh="${l.id}">Актуально</button></p>`).join("");
   return `
     <section class="hero premium">
       <div class="hero-copy"><p class="eyebrow">Моя витрина</p><h1>${esc(shop.shop?.title || "Моя полка")}</h1><p>${esc(shop.shop?.city || "")}. Это ваша витрина для покупателей и других перекупов.</p></div>
@@ -437,6 +440,11 @@ async function shopView() {
       <label class="field">Таблица<textarea id="importText" rows="4" placeholder="title,price,city,condition"></textarea></label>
       <button class="btn" id="importPreview">Предпросмотр</button>
       <div id="importBox" class="muted"></div>
+    </div>
+    <div class="card">
+      <h3>LIVE SYNC</h3>
+      <p class="muted">CRM продолжает быть основной системой. Витрина обновляет цену, фото, остаток и снимает проданное. IMEI и закупочные цены не публикуются.</p>
+      <p><a href="/live-sync">Документация подключения</a></p>
     </div>`;
 }
 
@@ -1024,6 +1032,10 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.dataset.sold) {
     await api("/api/sold", { method: "POST", body: JSON.stringify({ listingId: t.dataset.sold }) });
+    return render();
+  }
+  if (t.dataset.restore) {
+    await api("/api/restore", { method: "POST", body: JSON.stringify({ listingId: t.dataset.restore }) });
     return render();
   }
   if (t.dataset.refresh) {

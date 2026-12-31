@@ -41,10 +41,14 @@ export function guardProfessionalAction(state, user, listing, now = Date.now()) 
   return fail("pro_required", "Профессиональные предложения, чат и бронь открываются на PRO. Просмотр карточки остаётся бесплатным.");
 }
 
-export function publicSafeListing(state, listing) {
+export function publicSafeListing(state, listing, viewer = null) {
   const owner = listingOwner(state, listing);
   const shop = listing ? state.shops[listing.shopId] : null;
   if (!listing) return null;
+  const official = Boolean(listing.official || owner?.official || shop?.official);
+  const paid = hasPaidAccess(state, viewer);
+  const own = viewer && viewer.id === listing.ownerId;
+  const revealSeller = Boolean(own || paid || isPrivateSeller(owner) || official);
   return {
     id: listing.id,
     number: listing.number,
@@ -71,10 +75,11 @@ export function publicSafeListing(state, listing) {
     createdAt: listing.createdAt,
     updatedAt: listing.updatedAt,
     views: listing.views || 0,
-    sellerName: shop?.title || owner?.name || "Продавец",
+    sellerName: revealSeller ? shop?.title || owner?.name || "Продавец" : "Профессиональный продавец",
     sellerRating: shop?.rating || 0,
     sellerKind: isPrivateSeller(owner) ? "private" : "pro",
-    shopSlug: shop?.slug || "",
+    shopSlug: revealSeller ? shop?.slug || "" : "",
+    official,
     example: Boolean(listing.example),
   };
 }

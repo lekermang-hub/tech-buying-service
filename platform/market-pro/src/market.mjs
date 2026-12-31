@@ -577,8 +577,8 @@ export function searchListings(state, query = {}, viewer = null) {
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
 }
 
-export function publicListing(state, listing) {
-  return publicSafeListing(state, listing);
+export function publicListing(state, listing, viewer = null) {
+  return publicSafeListing(state, listing, viewer);
 }
 
 export function reserveListing(state, user, listingId, now = Date.now()) {
@@ -625,12 +625,15 @@ function openDeal(state, buyer, listing, now) {
   return deal;
 }
 
-export function advanceDeal(state, user, dealId, action, now = Date.now()) {
+export function advanceDeal(state, user, dealId, action, now = Date.now(), extra = {}) {
   const deal = state.deals[dealId];
   if (!deal) return fail("not_found", "Сделка не найдена.");
   if (user.id !== deal.buyerId && user.id !== deal.sellerId) return fail("forbidden", "Нет доступа к сделке.");
   const listing = state.listings[deal.listingId];
-  if (action === "agree") deal.status = "agreed";
+  if (action === "agree") {
+    deal.status = "agreed";
+    deal.transferCode = deal.transferCode || String(100000 + Math.floor(Math.random() * 900000));
+  }
   if (action === "paid_direct") deal.status = "paid_direct";
   if (action === "shipped") deal.status = "shipped";
   if (action === "complete") {
@@ -638,9 +641,24 @@ export function advanceDeal(state, user, dealId, action, now = Date.now()) {
     if (user.id === deal.sellerId) deal.sellerDone = true;
     if (deal.buyerDone && deal.sellerDone) {
       deal.status = "completed";
-      if (listing) listing.status = "sold";
+      if (listing) {
+        listing.status = "sold";
+        listing.inStock = false;
+      }
     } else {
       deal.status = "waiting_peer";
+    }
+  }
+  if (action === "confirm_code") {
+    if (!deal.transferCode || String(extra.code || "") !== String(deal.transferCode)) {
+      return fail("code", "Код передачи не совпал.");
+    }
+    deal.buyerDone = true;
+    deal.sellerDone = true;
+    deal.status = "completed";
+    if (listing) {
+      listing.status = "sold";
+      listing.inStock = false;
     }
   }
   if (action === "dispute") deal.status = "dispute";
@@ -820,6 +838,19 @@ export function markSold(state, user, listingId) {
   const listing = state.listings[listingId];
   if (!listing || listing.ownerId !== user.id) return fail("not_found", "Лот не найден.");
   listing.status = "sold";
+  listing.inStock = false;
+  listing.qty = 0;
+  listing.updatedAt = nowIso();
+  listing.soldAt = nowIso();
+  return { ok: true, listing, note: "Товар снят с витрины. История продажи сохранена." };
+}
+
+export function restoreListing(state, user, listingId) {
+  const listing = state.listings[listingId];
+  if (!listing || listing.ownerId !== user.id) return fail("not_found", "Лот не найден.");
+  listing.status = "exchange";
+  listing.inStock = true;
+  listing.qty = Math.max(1, listing.qty || 1);
   listing.updatedAt = nowIso();
   return { ok: true, listing };
 }
@@ -932,11 +963,15 @@ export function shopPublic(state, slug, viewer = null) {
   const owner = state.users[shop.ownerId];
   const following = Boolean(viewer && state.shopFollows?.[`${viewer.id}:${shop.id}`]);
   const completed = Object.values(state.deals || {}).filter((deal) => deal.sellerId === shop.ownerId && deal.status === "completed").length;
+  const official = Boolean(shop.official || owner?.official);
+  const paid = viewer && (viewer.id === shop.ownerId || ((viewer.tariff === "PRO" || viewer.tariff === "BUSINESS") && (!viewer.tariffUntil || Date.parse(viewer.tariffUntil) > Date.now())) || (viewer.trialUntil && Date.parse(viewer.trialUntil) > Date.now()));
+  const reveal = Boolean(!viewer ? official : official || paid || own || viewer.accountType === "seller");
   return {
     ok: true,
     shop: {
-      slug: shop.slug,
-      title: shop.title,
+      slug: reveal ? shop.slug : "",
+      title: reveal ? shop.title : "Профессиональная витрина",
+      official,
       description: shop.description || "",
       city: shop.city || "",
       delivery: shop.delivery || "",
@@ -950,8 +985,9 @@ export function shopPublic(state, slug, viewer = null) {
       categories: owner?.categories || [],
       following,
       own: Boolean(own),
+      stockWarning: "",
     },
-    listings: listings.map((l) => publicSafeListing(state, l)),
+    listings: listings.map((l) => publicSafeListing(state, l, viewer)),
   };
 }
 
@@ -974,7 +1010,7 @@ function notifyShopFollowers(state, listing) {
   state.notifications = state.notifications.slice(0, 1000);
 }
 
-export function listPublicShops(state, { city = "", category = "" } = {}) {
+export function listPublicShops(state, { city = "", category = "", viewer = null } = {}) {
   const cityQ = String(city || "").trim().toLowerCase();
   const catQ = String(category || "").trim().toLowerCase();
   const items = Object.values(state.shops)
@@ -984,14 +1020,18 @@ export function listPublicShops(state, { city = "", category = "" } = {}) {
       if (cityQ && !String(shop.city || "").toLowerCase().includes(cityQ) && !(owner.cities || []).some((item) => String(item).toLowerCase().includes(cityQ))) return null;
       if (catQ && !(owner.categories || []).includes(catQ)) return null;
       const listings = Object.values(state.listings).filter((l) => l.shopId === shop.id && ["exchange", "reserved"].includes(l.status));
+      const official = Boolean(shop.official || owner.official);
+      const paid = viewer && (viewer.id === shop.ownerId || ((viewer.tariff === "PRO" || viewer.tariff === "BUSINESS") && (!viewer.tariffUntil || Date.parse(viewer.tariffUntil) > Date.now())) || (viewer.trialUntil && Date.parse(viewer.trialUntil) > Date.now()));
+      const reveal = Boolean(!viewer || official || paid || viewer?.accountType === "seller");
       return {
-        slug: shop.slug,
-        title: shop.title,
+        slug: reveal ? shop.slug : "",
+        title: reveal ? shop.title : "Профессиональная витрина",
         city: shop.city || owner.city || "",
-        role: owner.role,
+        role: reveal ? owner.role : "",
         categories: owner.categories || [],
         listingCount: listings.length,
-        preview: listings.slice(0, 3).map((l) => publicSafeListing(state, l)),
+        official,
+        preview: listings.slice(0, 3).map((l) => publicSafeListing(state, l, viewer)),
       };
     })
     .filter(Boolean)

@@ -39,10 +39,20 @@ export function createRateLimiter({ windowMs = 60000, max = 60 } = {}) {
 export const PHOTO_LIMIT = 5;
 export const PHOTO_MAX_CHARS = 550000;
 
+export function allowedRemotePhoto(src) {
+  try {
+    const parsed = new URL(String(src || ""));
+    return parsed.protocol === "https:" && (parsed.hostname === "cdn.poehali.dev" || parsed.hostname === "skypka24.com" || parsed.hostname.endsWith(".skypka24.com"));
+  } catch {
+    return false;
+  }
+}
+
 export function safePhotoSrc(src) {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
   if (/^data:image\/(jpeg|jpg|png|webp);base64,[a-z0-9+/=]+$/i.test(value)) return value;
+  if (allowedRemotePhoto(value)) return value;
   return "/assets/cat-other-vivid.jpg";
 }
 
@@ -67,6 +77,6 @@ export function securityHeaders({ frameAncestors = "https://max.ru https://*.max
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "x-dns-prefetch-control": "off",
-    "content-security-policy": `default-src 'self'; img-src 'self' data:; script-src 'self' https://st.max.ru; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors ${frameAncestors}`,
+    "content-security-policy": `default-src 'self'; img-src 'self' data: https://cdn.poehali.dev https://skypka24.com; script-src 'self' https://st.max.ru; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors ${frameAncestors}`,
   };
 }

@@ -26,8 +26,8 @@ function belowMarket(state, listings) {
 
 export function homeBoard(state, viewer = null) {
   const raw = searchListings(state, {}, viewer);
-  const listings = raw.map((item) => publicSafeListing(state, item));
-  const shops = listPublicShops(state).shops || [];
+  const listings = raw.map((item) => publicSafeListing(state, item, viewer));
+  const shops = listPublicShops(state, { viewer }).shops || [];
   const city = viewer?.city || "";
   const completedByOwner = {};
   for (const deal of Object.values(state.deals || {})) {
@@ -49,9 +49,9 @@ export function homeBoard(state, viewer = null) {
     communities: COMMUNITIES.length,
     newest: listings.slice(0, 8),
     hot: listings.filter((item) => item.urgent || item.views > 0).slice(0, 8),
-    urgent: (urgentBuyouts(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item)).slice(0, 8),
-    wholesale: (wholesaleListings(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item)).slice(0, 8),
-    belowMarket: belowMarket(state, raw).map((item) => publicSafeListing(state, item)).slice(0, 8),
+    urgent: (urgentBuyouts(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item, viewer)).slice(0, 8),
+    wholesale: (wholesaleListings(state, viewer).items || []).map((item) => publicSafeListing(state, state.listings[item.id] || item, viewer)).slice(0, 8),
+    belowMarket: belowMarket(state, raw).map((item) => publicSafeListing(state, item, viewer)).slice(0, 8),
     exchange: listings.filter((item) => item.intent === "exchange" || item.intent === "trade").slice(0, 8),
     auctions: (listAuctions(state).items || []).slice(0, 8).map((item) => ({
       id: item.id,
@@ -92,9 +92,9 @@ export function developmentReport(state, now = Date.now()) {
     { id: "pay", title: "Подписки и переводы", ready: 80, status: "работает", note: "Чек не активирует PRO. Нужно подтверждение владельца." },
     { id: "deals", title: "Сделки и отзывы", ready: 60, status: "работает", note: "Подтверждаются только сделки внутри платформы." },
     { id: "chats", title: "Чаты и сообщества", ready: 70, status: "работает", note: "Сообщества внутри Mini App, не группы MAX." },
-    { id: "import", title: "Импорт и CRM", ready: 35, status: "частично", note: "CSV/Excel есть. Живые интеграции 1С и CRM ещё не проверены." },
-    { id: "fill", title: "Наполнение биржи", ready: listings.length ? 40 : 15, status: listings.length ? "есть реальные лоты" : "пусто", note: "Фиктивные продажи не создаются." },
-    { id: "marketing", title: "Продвижение", ready: 45, status: "материалы готовы", note: "Публикации во внешние каналы ждут прав доступа." },
+    { id: "import", title: "Импорт и CRM", ready: 70, status: "частично", note: "Публичный каталог Скупка24, CSV, Excel, YML, XML и JSON. 1С и МойСклад ждут живой проверки." },
+    { id: "fill", title: "Наполнение биржи", ready: listings.filter((item) => item.status === "exchange").length ? 70 : 15, status: listings.filter((item) => item.status === "exchange").length ? "есть реальные лоты" : "пусто", note: "Фиктивные продажи не создаются." },
+    { id: "marketing", title: "Продвижение", ready: 60, status: "материалы готовы", note: "Карточки, ссылки Mini App и очередь канала. Автопост только при правах бота." },
     { id: "autopilot", title: "AUTOPILOT", ready: 40, status: "частично", note: "Напоминания и отчёты есть. Деньги сами не списываются." },
   ];
   const ready = Math.round(modules.reduce((sum, item) => sum + item.ready, 0) / modules.length);
@@ -111,16 +111,16 @@ export function developmentReport(state, now = Date.now()) {
     pendingPayments: invoices.filter((item) => item.status === "receipt_uploaded" || item.status === "pending").length,
     expensesRub: state.expensesRub || 0,
     blockers: [
-      "Нет официального API остатков Скупка24. CRM не изменялась.",
+      "CRM и staff Скупка24 не изменялись. Берутся только публичные поля каталога.",
       "Бот не администратор канала, пост туда сам не публикуется.",
       "Нативную группу MAX может создать только аккаунт владельца.",
       "Банковская автосверка выключена до согласованного API.",
-      "market.skypka24.com пока не указывает на площадку.",
+      "market.skypka24.com пока не указывает на площадку: нет подтверждённого доступа к DNS.",
     ],
     next: [
       "Проверить Mini App на устройстве владельца после обновления.",
-      "Получить CSV или официальный доступ к разрешённым остаткам Скупка24.",
       "Подключить канал и группу MAX со стороны владельца.",
+      "Провести живые тесты 1С и МойСклад, когда магазин даст доступ.",
     ],
     tariffs: {
       pro: state.settings?.tariffs?.PRO?.priceRub || 500,
@@ -140,11 +140,14 @@ export function importCenterStatus() {
     ready: [
       { id: "csv", title: "CSV", status: "работает", note: "Предпросмотр и черновики без публикации до подтверждения." },
       { id: "excel", title: "Excel", status: "работает", note: "XLSX читается локально, без выдуманных строк." },
+      { id: "yml", title: "YML", status: "работает", note: "Берутся название, цена реализации и фото." },
+      { id: "xml", title: "XML", status: "работает", note: "Читаются товарные узлы без закупочных полей." },
+      { id: "json", title: "REST JSON", status: "работает", note: "Универсальный массив товаров." },
+      { id: "skupka24", title: "Скупка24", status: "работает", note: "Публичный каталог витрины. CRM не менялась." },
     ],
     pending: [
-      { id: "skupka24", title: "Скупка24", status: "блокер", note: "Публичный каталог не отдаёт разрешённый JSON остатков. CRM не менялась." },
-      { id: "1c", title: "1С", status: "не проверено", note: "Нужен реальный тест с конфигурацией магазина." },
-      { id: "moysklad", title: "МойСклад", status: "не проверено", note: "Официальный API ещё не подключался." },
+      { id: "1c", title: "1С", status: "готов к публикации", note: "CommerceML, протокол обмена и OData готовы. Живая база магазина ещё не подключалась." },
+      { id: "moysklad", title: "МойСклад", status: "готов к токену", note: "Официальный JSON API 1.2 и webhooks готовы. Токен магазина ещё не выдавался." },
       { id: "amocrm", title: "amoCRM", status: "не проверено", note: "Интеграция не заявляется готовой." },
       { id: "bitrix", title: "Битрикс24", status: "не проверено", note: "Интеграция не заявляется готовой." },
     ],
