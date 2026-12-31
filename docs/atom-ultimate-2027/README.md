@@ -23,6 +23,9 @@
 | [RELEASE_NOTES.md](RELEASE_NOTES.md) | Состав релиза |
 | [ROLLBACK.md](ROLLBACK.md) | Откат |
 | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) | Открытые проблемы |
+| [INSTALL.md](INSTALL.md) | Установка лабораторного контура |
+| [ATOM-ULTIMATE-2027-OWNER-REPORT.pdf](ATOM-ULTIMATE-2027-OWNER-REPORT.pdf) | Отчёт владельцу |
+| [ATOM-ULTIMATE-2027.zip](ATOM-ULTIMATE-2027.zip) | Интеграционный пакет для Poehali |
 
 Лаборатория не является публикацией atoq.ru.
 Симуляции в этот пакет как работающие функции не входят.

@@ -154,7 +154,8 @@ MARKET PRO не изменялась.
 - Статус: документация собрана; публикация atoq.ru не выполнялась
 - Зависимости: сверка исходников Poehali
 - Изменённые файлы: `docs/atom-ultimate-2027/**`, `ATOM_MASTER_PROGRESS.md`
-- Коммит: готовится на `feature/atom-ultimate-2027`
+- Коммит: `8d5eb8a5a0f2e6a6009fa268b2ea594e8cb062d3`
+- Pull Request: https://github.com/lekermang-hub/tech-buying-service/pull/7
 - Тесты: 117/117 автотестов; живые публичные API; устройства; сборка
 - Расходы: 0 ₽ в текущей сверке
 - Публикация: только через Poehali после совместимости

@@ -5,6 +5,7 @@
 Сверять с сборкой `10a5fa9ddc68bc624572966d30ae5754b62f8896/10453`, версия `8Б.4`.
 Ветка GitHub: `feature/atom-ultimate-2027`.
 База: `feature/atom-neural-brain-v12` @ `8bd84e5`.
+Pull Request: https://github.com/lekermang-hub/tech-buying-service/pull/7
 
 Полный промт: `docs/atom-ultimate-2027/POEHALI_MASTER_PROMPT.txt`.
 

@@ -7,6 +7,7 @@ ATOM AI ULTIMATE 2027 — мастер-промт для Юры / Poehali.dev
 Версия в подвале: 8Б.4
 Репозиторий: https://github.com/lekermang-hub/tech-buying-service
 Ветка: feature/atom-ultimate-2027
+Pull Request: https://github.com/lekermang-hub/tech-buying-service/pull/7
 База АТОМа: feature/atom-neural-brain-v12 @ 8bd84e5
 
 Задача: изучить пакет ATOM-ULTIMATE-2027, сверить его с актуальными исходниками Poehali и интегрировать только совместимые проверенные изменения. Владелец не переносит код вручную. Повторно разрабатывать уже готовые решения не нужно.
