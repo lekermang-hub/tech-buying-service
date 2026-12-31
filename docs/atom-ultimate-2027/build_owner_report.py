@@ -89,7 +89,7 @@ def build_pdf(links):
         Paragraph(f"Репозиторий: {links['repo']}", body),
         Paragraph(f"Ветка: {links['branch']}", body),
         Paragraph(f"Базовый коммит V12: {links['base']}", body),
-        Paragraph(f"Коммит релиза: {links['commit']}", body),
+        Paragraph(f"Коммиты: {links['commit']}", body),
         Paragraph(f"Pull Request: {links['pr']}", body),
         Paragraph("1. Что было до начала разработки", heading),
         Paragraph(
