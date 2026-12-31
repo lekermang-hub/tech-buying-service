@@ -1,15 +1,37 @@
-import { hmacHex } from "./ids.mjs";
+import crypto from "node:crypto";
+import { safeEqual } from "./security.mjs";
+
+function hmac(key, data) {
+  return crypto.createHmac("sha256", key).update(data).digest();
+}
+
+export function extractInitData(raw) {
+  const text = String(raw || "").trim();
+  if (!text) return "";
+  if (!text.includes("WebAppData=")) return text.startsWith("#") ? text.slice(1) : text;
+  const fragment = text.includes("#") ? text.slice(text.indexOf("#") + 1) : text;
+  for (const part of fragment.split("&")) {
+    if (part.startsWith("WebAppData=")) return decodeURIComponent(part.slice("WebAppData=".length));
+  }
+  return text;
+}
 
 export function validateMaxInitData(initData, botToken, { now = Date.now(), maxAgeSec = 3600 } = {}) {
-  if (!initData || !botToken) return { ok: false, code: "missing_init_data" };
-  const pairs = String(initData).split("&").filter(Boolean);
+  const raw = extractInitData(initData);
+  if (!raw || !botToken) return { ok: false, code: "missing_init_data" };
+  const pairs = raw.split("&").filter(Boolean);
   const keys = new Set();
   const map = {};
   for (const pair of pairs) {
     const eq = pair.indexOf("=");
     if (eq < 0) return { ok: false, code: "bad_pair" };
     const key = pair.slice(0, eq);
-    const value = decodeURIComponent(pair.slice(eq + 1));
+    let value = pair.slice(eq + 1);
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      return { ok: false, code: "bad_encoding" };
+    }
     if (keys.has(key)) return { ok: false, code: "duplicate_key" };
     keys.add(key);
     map[key] = value;
@@ -21,9 +43,9 @@ export function validateMaxInitData(initData, botToken, { now = Date.now(), maxA
     .sort()
     .map((key) => `${key}=${map[key]}`)
     .join("\n");
-  const secret = hmacHex("WebAppData", botToken);
-  const expected = hmacHex(Buffer.from(secret, "hex"), launch);
-  if (expected !== hash) return { ok: false, code: "bad_hash" };
+  const secret = hmac("WebAppData", botToken);
+  const expected = hmac(secret, launch).toString("hex");
+  if (!safeEqual(expected, hash.toLowerCase()) && !safeEqual(expected, hash)) return { ok: false, code: "bad_hash" };
   const authDate = Number(map.auth_date || 0);
   if (!authDate || now / 1000 - authDate > maxAgeSec) return { ok: false, code: "expired" };
   let user = null;
@@ -32,6 +54,7 @@ export function validateMaxInitData(initData, botToken, { now = Date.now(), maxA
   } catch {
     return { ok: false, code: "bad_user" };
   }
+  if (!user?.id) return { ok: false, code: "missing_user" };
   return { ok: true, user, startParam: map.start_param || "", chat: map.chat ? JSON.parse(map.chat) : null };
 }
 
@@ -52,5 +75,6 @@ export function publicUser(user) {
     categories: user.categories || [],
     cities: user.cities || [],
     tariffUntil: user.tariffUntil,
+    maxLinked: Boolean(user.maxUserId),
   };
 }

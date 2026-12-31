@@ -3,34 +3,57 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createMarketServer } from "./server.mjs";
 import { makeId } from "./ids.mjs";
+import { runtimeFile } from "./store.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = path.join(root, "../data/runtime");
+const backupDir = path.join(root, "../data/backups");
 const secretsFile = path.join(root, "../data/secrets.local.json");
 const port = Number(process.env.MARKET_PORT || 8791);
+const host = process.env.MARKET_HOST || "127.0.0.1";
 
-async function ownerToken() {
-  if (process.env.MARKET_OWNER_TOKEN) return process.env.MARKET_OWNER_TOKEN;
+async function loadSecrets() {
+  let current = {};
   try {
-    const raw = JSON.parse(await fs.readFile(secretsFile, "utf8"));
-    if (raw.ownerToken) return raw.ownerToken;
+    current = JSON.parse(await fs.readFile(secretsFile, "utf8"));
   } catch {
-    /* first run */
+    current = {};
   }
-  const token = makeId("own") + makeId("tok");
+  const next = {
+    ownerToken: process.env.MARKET_OWNER_TOKEN || current.ownerToken || makeId("own") + makeId("tok"),
+    webhookSecret: process.env.MARKET_WEBHOOK_SECRET || current.webhookSecret || makeId("whsec").replaceAll("_", ""),
+  };
   await fs.mkdir(path.dirname(secretsFile), { recursive: true });
-  await fs.writeFile(secretsFile, JSON.stringify({ ownerToken: token }, null, 2));
-  return token;
+  await fs.writeFile(secretsFile, JSON.stringify(next, null, 2));
+  return next;
 }
 
-const token = await ownerToken();
+async function backupNow() {
+  try {
+    await fs.mkdir(backupDir, { recursive: true });
+    const stamp = new Date().toISOString().replaceAll(":", "").replaceAll(".", "");
+    await fs.copyFile(runtimeFile(dataDir), path.join(backupDir, `market-state-${stamp}.json`));
+    const files = (await fs.readdir(backupDir)).filter((name) => name.endsWith(".json")).sort();
+    for (const extra of files.slice(0, Math.max(0, files.length - 24))) {
+      await fs.unlink(path.join(backupDir, extra));
+    }
+  } catch {
+    /* first run or empty state */
+  }
+}
+
+const secrets = await loadSecrets();
 const server = createMarketServer({
   dataDir,
   botToken: process.env.MAX_BOT_TOKEN || "",
-  ownerToken: token,
+  ownerToken: secrets.ownerToken,
   publicBaseUrl: process.env.MARKET_PUBLIC_URL || "",
+  webhookSecret: secrets.webhookSecret,
+  requireMaxAuth: process.env.MARKET_REQUIRE_MAX_AUTH === "1" || Boolean(process.env.MARKET_PUBLIC_URL),
 });
 
-server.listen(port, "127.0.0.1", () => {
-  console.log(JSON.stringify({ ok: true, host: "127.0.0.1", port, published: false, ownerPanel: `http://127.0.0.1:${port}/owner` }));
+server.listen(port, host, () => {
+  backupNow();
+  setInterval(backupNow, 60 * 60 * 1000);
+  console.log(JSON.stringify({ ok: true, host, port, published: Boolean(process.env.MARKET_PUBLIC_URL), ownerPanel: `http://${host}:${port}/owner` }));
 });

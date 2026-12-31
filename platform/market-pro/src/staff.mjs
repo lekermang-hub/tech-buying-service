@@ -93,7 +93,7 @@ export function staffLogin(state, code) {
   if (!person) return fail("bad_code", "Код не найден.");
   const kind = employee ? "employee" : "assistant";
   const session = makeId("stf");
-  bag.sessions[session] = { kind, personId: person.id, createdAt: nowIso() };
+  bag.sessions[session] = { kind, personId: person.id, createdAt: nowIso(), expiresAt: new Date(Date.now() + 12 * 3600000).toISOString() };
   return { ok: true, kind, person: publicPerson(person, kind), session };
 }
 
@@ -108,6 +108,10 @@ export function staffFromSession(state, token) {
   const bag = team(state);
   const session = bag.sessions[String(token || "")];
   if (!session) return fail("staff_auth", "Нужен вход по коду.");
+  if (session.expiresAt && Date.parse(session.expiresAt) <= Date.now()) {
+    delete bag.sessions[String(token || "")];
+    return fail("staff_auth", "Сессия сотрудника истекла. Войдите снова.");
+  }
   const person = session.kind === "assistant" ? bag.assistants[session.personId] : bag.employees[session.personId];
   if (!person || person.status !== "active") return fail("staff_auth", "Сессия недействительна.");
   return { ok: true, kind: session.kind, person, session };

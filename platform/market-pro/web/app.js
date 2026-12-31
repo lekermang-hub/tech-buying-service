@@ -11,6 +11,15 @@ const state = {
   listingId: "",
   entry: "",
   guestBrowse: false,
+  maxTicket: "",
+};
+
+const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const photoSrc = (src) => {
+  const value = String(src || "");
+  if (value.startsWith("/assets/")) return value;
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(value)) return value;
+  return "/assets/cat-phones.jpg";
 };
 
 const api = async (path, options = {}) => {
@@ -127,10 +136,10 @@ function buyView() {
   const lots = state.exchange
     .map(
       (lot) => `<article class="card lot">
-        <img class="ph" src="${lot.photos?.[0] || "/assets/cat-phones.jpg"}" alt=""/>
-        <h3>${lot.title}</h3>
-        <div class="price">${lot.price} ₽</div>
-        <div class="muted">${lot.city || "город не указан"} · ${lot.condition || "состояние не указано"} · ${lot.sellerName}</div>
+        <img class="ph" src="${photoSrc(lot.photos?.[0])}" alt=""/>
+        <h3>${esc(lot.title)}</h3>
+        <div class="price">${esc(lot.price)} ₽</div>
+        <div class="muted">${esc(lot.city || "город не указан")} · ${esc(lot.condition || "состояние не указано")} · ${esc(lot.sellerName)}</div>
         <div class="row">
           <button class="btn" data-open="${lot.id}">Карточка</button>
           <button class="btn ghost" data-offer="${lot.id}">Своя цена</button>
@@ -168,19 +177,19 @@ async function lotView() {
   const data = await api(`/api/listing/${state.listingId}`);
   if (!data.ok) return `<p class="notice">${data.message || "Лот не найден"}</p>`;
   const lot = data.listing;
-  const offers = (lot.offers || []).map((offer) => `<p>${offer.price} ₽ <button class="btn" data-accept="${offer.id}">Выбрать</button> <button class="btn ghost" data-share="${offer.userId}">Открыть телефон</button></p>`).join("");
-  const matches = (data.matches || []).map((b) => `<label><input type="checkbox" data-buyer="${b.id}"/> ${b.name} · ${b.city || ""}</label>`).join("<br>");
+  const offers = (lot.offers || []).map((offer) => `<p>${esc(offer.price)} ₽ <button class="btn" data-accept="${esc(offer.id)}">Выбрать</button> <button class="btn ghost" data-share="${esc(offer.userId)}">Открыть телефон</button></p>`).join("");
+  const matches = (data.matches || []).map((b) => `<label><input type="checkbox" data-buyer="${esc(b.id)}"/> ${esc(b.name)} · ${esc(b.city || "")}</label>`).join("<br>");
   const auctions = await api("/api/auctions");
   const auction = (auctions.items || []).find((item) => item.listingId === lot.id && item.status === "open");
   const mine = state.me ? await api("/api/mine") : { listings: [] };
   const myLots = (mine.listings || []).filter((item) => item.id !== lot.id && item.status !== "sold");
   return `
     <article class="card lot">
-      <img class="ph" src="${lot.photos?.[0] || "/assets/cat-phones.jpg"}" alt=""/>
-      <h3>${lot.title}</h3>
-      <div class="price">${lot.price} ₽</div>
-      <p class="muted">${lot.city || ""} · ${lot.condition || "состояние не указано"} · комплект: ${lot.kit || "не указан"}</p>
-      <p>${lot.phoneHidden ? "Телефон продавца скрыт до его согласия." : `Контакт: ${lot.phone || "не указан"}`}</p>
+      <img class="ph" src="${photoSrc(lot.photos?.[0])}" alt=""/>
+      <h3>${esc(lot.title)}</h3>
+      <div class="price">${esc(lot.price)} ₽</div>
+      <p class="muted">${esc(lot.city || "")} · ${esc(lot.condition || "состояние не указано")} · комплект: ${esc(lot.kit || "не указан")}</p>
+      <p>${lot.phoneHidden ? "Телефон продавца скрыт до его согласия." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>
       <div class="row">
         <button class="btn" data-offer="${lot.id}">Предложить цену</button>
         <button class="btn ghost" data-chat="${lot.id}">Чат по товару</button>
@@ -219,14 +228,14 @@ async function chatsView() {
   const meta = await api("/api/communities");
   const buttons = (meta.communities || []).map((c) => `<button class="btn ghost" data-community="${c.id}">${c.title}</button>`).join("");
   const feed = state.community ? await api(`/api/community-feed/${state.community}`) : { messages: [] };
-  const chats = (mine.chats || []).map((c) => `<button class="btn ghost" data-openchat="${c.id}">${c.title}</button>`).join("");
+  const chats = (mine.chats || []).map((c) => `<button class="btn ghost" data-openchat="${esc(c.id)}">${esc(c.title)}</button>`).join("");
   const current = (mine.chats || []).find((c) => c.id === state.chatId);
   return `
     <div class="card"><h3>Чаты по товарам</h3><div class="row">${chats || "<p class='muted'>Чатов пока нет</p>"}</div>
-      ${current ? `<div>${(current.messages || []).map((m) => `<p>${m.text}</p>`).join("")}<label class="field"><input id="chatText" placeholder="Сообщение"/></label><button class="btn" id="chatSend">Отправить</button></div>` : ""}
+      ${current ? `<div>${(current.messages || []).map((m) => `<p>${esc(m.text)}</p>`).join("")}<label class="field"><input id="chatText" placeholder="Сообщение"/></label><button class="btn" id="chatSend">Отправить</button></div>` : ""}
     </div>
     <div class="card"><h3>Сообщество</h3><p class="muted">Веток в MAX API нет, обсуждения идут здесь. Объявления — только карточками.</p><div class="row">${buttons}</div>
-      ${(feed.messages || []).map((m) => `<p><b>${m.name}</b>: ${m.text} <button class="btn ghost" data-react="${m.id}">Нравится · ${(m.reactions || []).length}</button></p>`).join("")}
+      ${(feed.messages || []).map((m) => `<p><b>${esc(m.name)}</b>: ${esc(m.text)} <button class="btn ghost" data-react="${esc(m.id)}">Нравится · ${(m.reactions || []).length}</button></p>`).join("")}
       ${state.community ? `<label class="field"><input id="commText" placeholder="Сообщение в раздел"/></label><button class="btn" id="commSend">Отправить</button>` : ""}
     </div>`;
 }
@@ -381,7 +390,7 @@ document.getElementById("app").onclick = async (e) => {
     const ref = new URLSearchParams(location.hash.split("?")[1] || "").get("ref") || "";
     if (ref) await api("/api/ref-hit", { method: "POST", body: JSON.stringify({ code: ref }) });
     const payload = t.id === "regSeller"
-      ? { accountType: "seller", role: "private", name: document.getElementById("name").value, city: document.getElementById("city").value, referralCode: ref }
+      ? { accountType: "seller", role: "private", name: document.getElementById("name").value, city: document.getElementById("city").value, referralCode: ref, maxTicket: state.maxTicket }
       : {
           accountType: "pro",
           name: document.getElementById("name").value,
@@ -390,6 +399,7 @@ document.getElementById("app").onclick = async (e) => {
           cities: document.getElementById("cities").value.split(",").map((s) => s.trim()).filter(Boolean),
           categories: document.getElementById("categories").value.split(",").map((s) => s.trim()).filter(Boolean),
           referralCode: ref,
+          maxTicket: state.maxTicket,
         };
     const result = await api("/api/register", { method: "POST", body: JSON.stringify(payload) });
     if (!result.ok) return alert(result.message || "Ошибка регистрации");
@@ -596,6 +606,7 @@ document.getElementById("app").onclick = async (e) => {
     return render();
   }
   if (t.id === "logoutBtn") {
+    await api("/api/logout", { method: "POST", body: "{}" });
     state.session = "";
     state.me = null;
     state.guestBrowse = false;
@@ -620,10 +631,13 @@ document.getElementById("app").onclick = async (e) => {
 };
 
 if (window.WebApp?.initData) {
-  api("/api/max-auth", { method: "POST", body: JSON.stringify({ initData: window.WebApp.initData, role: "reseller" }) }).then((result) => {
-    if (result.ok) {
+  api("/api/max-auth", { method: "POST", body: JSON.stringify({ initData: window.WebApp.initData }) }).then((result) => {
+    if (result.ok && result.sessionId) {
       state.session = result.sessionId;
       localStorage.setItem("mp_session", state.session);
+    } else if (result.ok && result.needsProfile) {
+      state.maxTicket = result.ticket;
+      if (result.name && !state.entry) state.entry = "";
     }
     render();
   });

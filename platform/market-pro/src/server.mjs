@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { publicUser, validateMaxInitData } from "./auth.mjs";
+import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
 import { makeId } from "./ids.mjs";
 import {
@@ -17,6 +18,8 @@ import {
   createInvoice,
   expirePriority,
   invitePack,
+  dropSession,
+  loginMaxUser,
   markSold,
   menuFor,
   moderateUser,
@@ -24,6 +27,8 @@ import {
   ownerDashboard,
   publicListing,
   registerUser,
+  rememberMaxTicket,
+  takeMaxTicket,
   reserveListing,
   reviewInvoice,
   searchListings,
@@ -102,8 +107,18 @@ import { createAssistant, createEmployee, createTask, staffBoard, staffCan, staf
 
 const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
 
-export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOKEN || "", ownerToken = process.env.MARKET_OWNER_TOKEN || "", publicBaseUrl = process.env.MARKET_PUBLIC_URL || "" } = {}) {
+export function createMarketServer({
+  dataDir,
+  botToken = process.env.MAX_BOT_TOKEN || "",
+  ownerToken = process.env.MARKET_OWNER_TOKEN || "",
+  publicBaseUrl = process.env.MARKET_PUBLIC_URL || "",
+  webhookSecret = process.env.MARKET_WEBHOOK_SECRET || "",
+  requireMaxAuth = process.env.MARKET_REQUIRE_MAX_AUTH === "1" || Boolean(process.env.MARKET_PUBLIC_URL),
+} = {}) {
   let queue = Promise.resolve();
+  const limitGet = createRateLimiter({ windowMs: 60000, max: 180 });
+  const limitPost = createRateLimiter({ windowMs: 60000, max: 80 });
+  const limitAuth = createRateLimiter({ windowMs: 60000, max: 20 });
   const withState = (fn) => {
     const run = queue.then(async () => {
       const state = await loadState(dataDir);
@@ -130,34 +145,59 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://market.local");
+      const ip = clientIp(req);
+      if (req.method === "OPTIONS") return send(res, 204, { ok: true });
+      if (limitGet(`get:${ip}`) && req.method === "GET") return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
+      if (req.method === "POST" && limitPost(`post:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много запросов." });
       if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/owner" || url.pathname === "/staff" || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html"))) {
         const rel = url.pathname === "/" ? "/index.html" : url.pathname === "/owner" ? "/owner.html" : url.pathname === "/staff" ? "/staff.html" : url.pathname;
         return serveWeb(res, rel);
       }
       if (req.method === "GET" && url.pathname === "/health") {
-        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2 });
+        return send(res, 200, { ok: true, published: Boolean(publicBaseUrl), product: "СКУПКА24 MARKET PRO", queue: 2, maxAuth: Boolean(botToken) });
       }
       if (req.method === "GET" && url.pathname === "/api/meta") {
-        return send(res, 200, { ok: true, roles: ROLES, categories: CATEGORIES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: false });
+        return send(res, 200, { ok: true, roles: ROLES, categories: CATEGORIES, botLink: "https://max.ru/id402810962699_bot", miniAppConnected: Boolean(publicBaseUrl), requireMaxAuth });
       }
       if (req.method === "POST" && url.pathname === "/api/register") {
+        if (limitAuth(`reg:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много попыток регистрации." });
         const body = await readBody(req);
-        const result = await withState((state) => registerUser(state, body));
+        const result = await withState((state) => {
+          if (body.maxUserId) return { ok: false, code: "max_spoof", message: "Идентификатор MAX принимается только после проверки подписи." };
+          if (requireMaxAuth || body.maxTicket) {
+            const pending = takeMaxTicket(state, body.maxTicket);
+            if (!pending) return { ok: false, code: "max_auth", message: "Сначала подтвердите вход через MAX." };
+            return registerUser(state, {
+              ...body,
+              maxUserId: pending.maxUserId,
+              name: body.name || pending.name,
+              referralCode: body.referralCode || pending.referralCode,
+            });
+          }
+          return registerUser(state, body);
+        });
         return send(res, result.ok ? 200 : 400, result.ok ? { ...result, user: publicUser(result.user) } : result);
       }
       if (req.method === "POST" && url.pathname === "/api/max-auth") {
+        if (limitAuth(`max:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много попыток входа." });
         const body = await readBody(req);
         const checked = validateMaxInitData(body.initData, botToken);
         if (!checked.ok) return send(res, 401, checked);
-        const result = await withState((state) =>
-          registerUser(state, {
-            name: checked.user?.first_name || "Партнёр MAX",
-            role: body.role || "reseller",
-            maxUserId: checked.user?.id,
-            referralCode: checked.startParam?.startsWith("ref_") ? checked.startParam.slice(4) : body.referralCode,
-          }),
-        );
-        return send(res, result.ok ? 200 : 400, result.ok ? { ...result, user: publicUser(result.user) } : result);
+        const result = await withState((state) => {
+          const existing = loginMaxUser(state, checked.user.id);
+          if (existing) return existing;
+          const ticket = rememberMaxTicket(state, {
+            maxUserId: Number(checked.user.id),
+            name: checked.user.first_name || "Партнёр MAX",
+            referralCode: checked.startParam?.startsWith("ref_") ? checked.startParam.slice(4) : "",
+          });
+          return { ok: true, needsProfile: true, ticket, name: checked.user.first_name || "" };
+        });
+        return send(res, result.ok ? 200 : 400, result.user ? { ...result, user: publicUser(result.user) } : result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/logout") {
+        const result = await withState((state) => dropSession(state, bearer(req)));
+        return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/me") {
         const result = await withState((state) => {
@@ -474,6 +514,7 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         return send(res, result.ok ? 200 : 401, result);
       }
       if (req.method === "POST" && url.pathname === "/api/staff/login") {
+        if (limitAuth(`staff:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много попыток входа." });
         const body = await readBody(req);
         const result = await withState((state) => staffLogin(state, body.code));
         return send(res, result.ok ? 200 : 401, result);
@@ -534,12 +575,25 @@ export function createMarketServer({ dataDir, botToken = process.env.MAX_BOT_TOK
         return send(res, result.ok ? 200 : result.code === "staff_auth" ? 401 : 400, result);
       }
       if (req.method === "POST" && url.pathname === "/max/webhook") {
+        if (!webhookSecret) return send(res, 403, { ok: false, code: "webhook_secret", message: "Webhook MARKET PRO закрыт, пока не задан секрет. Живой бот не переключается." });
+        if (!safeEqual(req.headers["x-max-bot-api-secret"] || "", webhookSecret)) return send(res, 401, { ok: false, code: "webhook_auth" });
         const body = await readBody(req);
-        const result = await withState((state) => handleMarketUpdate(state, body, { token: botToken, publicBaseUrl }));
+        const result = await withState((state) => {
+          const stamp = String(body.timestamp || body.update_id || `${body.update_type || ""}:${body.chat_id || ""}:${body.payload || body.message?.body?.mid || ""}`);
+          state.webhookSeen = state.webhookSeen || {};
+          if (stamp && state.webhookSeen[stamp]) return { ok: true, duplicate: true };
+          if (stamp) {
+            state.webhookSeen[stamp] = Date.now();
+            const ids = Object.keys(state.webhookSeen);
+            if (ids.length > 2000) ids.slice(0, ids.length - 1500).forEach((id) => delete state.webhookSeen[id]);
+          }
+          return handleMarketUpdate(state, body, { token: botToken, publicBaseUrl });
+        });
         return send(res, 200, { ok: true, ...result });
       }
       if (url.pathname.startsWith("/api/owner/")) {
-        if (!ownerToken || bearer(req) !== ownerToken) return send(res, 401, { ok: false, code: "owner_auth" });
+        if (limitAuth(`owner:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много попыток входа." });
+        if (!ownerToken || !safeEqual(bearer(req), ownerToken)) return send(res, 401, { ok: false, code: "owner_auth" });
         if (req.method === "GET" && url.pathname === "/api/owner/dashboard") {
           const result = await withState((state) => ({ ok: true, ...ownerDashboard(state), daily: dailyReport(state) }));
           return send(res, 200, result);
@@ -634,7 +688,7 @@ async function serveWeb(res, relative) {
             : safe.endsWith(".png")
               ? "image/png"
               : "text/html";
-    res.writeHead(200, { "content-type": `${type}; charset=utf-8` });
+    res.writeHead(200, { "content-type": `${type}; charset=utf-8`, ...securityHeaders() });
     res.end(body);
   } catch {
     send(res, 404, { ok: false, code: "ui_missing" });
@@ -647,8 +701,14 @@ function bearer(req) {
 }
 
 function send(res, status, body) {
-  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
-  res.end(JSON.stringify(body));
+  res.writeHead(status, {
+    "content-type": "application/json; charset=utf-8",
+    "access-control-allow-origin": "*",
+    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-methods": "GET, POST, OPTIONS",
+    ...securityHeaders(),
+  });
+  res.end(status === 204 ? "" : JSON.stringify(body));
 }
 
 function readBody(req) {

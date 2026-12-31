@@ -91,7 +91,11 @@ export function registerUser(state, input, now = Date.now()) {
   if (accountType === "seller" && !String(input.city || "").trim()) return fail("city_required", "Укажите город.");
   if (input.maxUserId) {
     const existing = Object.values(state.users).find((u) => u.maxUserId === Number(input.maxUserId));
-    if (existing) return { ok: true, user: existing, shop: state.shops[existing.shopId], reused: true };
+    if (existing) {
+      const sessionId = issueSession(state, existing, now);
+      audit(state, existing.id, "relogin", { max: true });
+      return { ok: true, user: existing, shop: state.shops[existing.shopId], sessionId, reused: true };
+    }
   }
   const user = {
     id: makeId("usr"),
@@ -145,16 +149,56 @@ export function registerUser(state, input, now = Date.now()) {
   if (accountType === "seller") user.profileConfirmed = Boolean(user.city);
   state.users[user.id] = user;
   const shop = ensureShop(state, user);
-  const sessionId = makeId("ses");
-  state.sessions[sessionId] = { userId: user.id, createdAt: nowIso(now) };
+  const sessionId = issueSession(state, user, now);
   audit(state, user.id, "register", { role, referral: user.referredBy });
   return { ok: true, user, shop, sessionId, trialUntil: user.trialUntil };
 }
 
-export function sessionUser(state, sessionId) {
+export function issueSession(state, user, now = Date.now()) {
+  const sessionId = makeId("ses");
+  state.sessions[sessionId] = {
+    userId: user.id,
+    createdAt: nowIso(now),
+    expiresAt: nowIso(now + 7 * 86400000),
+  };
+  return sessionId;
+}
+
+export function loginMaxUser(state, maxUserId, now = Date.now()) {
+  const existing = Object.values(state.users).find((user) => user.maxUserId === Number(maxUserId));
+  if (!existing) return null;
+  const sessionId = issueSession(state, existing, now);
+  audit(state, existing.id, "relogin", { max: true });
+  return { ok: true, user: existing, shop: state.shops[existing.shopId], sessionId, reused: true };
+}
+
+export function sessionUser(state, sessionId, now = Date.now()) {
   const session = state.sessions[sessionId];
   if (!session) return null;
+  if (session.expiresAt && Date.parse(session.expiresAt) <= now) {
+    delete state.sessions[sessionId];
+    return null;
+  }
   return state.users[session.userId] || null;
+}
+
+export function dropSession(state, sessionId) {
+  if (sessionId) delete state.sessions[sessionId];
+  return { ok: true };
+}
+
+export function rememberMaxTicket(state, payload, now = Date.now()) {
+  state.pendingMax = state.pendingMax || {};
+  const ticket = makeId("max");
+  state.pendingMax[ticket] = { ...payload, expiresAt: now + 15 * 60000 };
+  return ticket;
+}
+
+export function takeMaxTicket(state, ticket, now = Date.now()) {
+  const row = (state.pendingMax || {})[ticket];
+  if (!row || row.expiresAt <= now) return null;
+  delete state.pendingMax[ticket];
+  return row;
 }
 
 function listingLimitReached(state, user) {

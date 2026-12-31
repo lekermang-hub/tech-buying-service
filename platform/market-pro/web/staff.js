@@ -1,3 +1,4 @@
+const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const box = document.getElementById("staff");
 const key = "mp_staff";
 
@@ -25,8 +26,8 @@ async function deskHtml() {
   return `<div class="card"><h3>Рабочий стол · ${desk.role}</h3>
     <p>Платежи на проверке: ${(desk.payments || []).length}</p>
     ${(desk.payments || []).map((p) => `<p>${p.number} · ${p.amountRub} ₽ · ${p.status}</p>`).join("")}
-    ${(desk.complaints || []).map((c) => `<p>Жалоба: ${c.reason}</p>`).join("")}
-    ${(desk.appeals || []).map((a) => `<p>Апелляция: ${a.text}</p>`).join("")}
+    ${(desk.complaints || []).map((c) => `<p>Жалоба: ${esc(c.reason)}</p>`).join("")}
+    ${(desk.appeals || []).map((a) => `<p>Апелляция: ${esc(a.text)}</p>`).join("")}
     ${(desk.quality || []).map((q) => `<p>Качество: ${q.code}</p>`).join("")}
     ${desk.role === "moderator" || desk.role === "admin" ? `<label class="field">ID пользователя<input id="modUser" placeholder="usr_..."/></label>
       <div class="row">

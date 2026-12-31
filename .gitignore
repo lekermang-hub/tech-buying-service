@@ -32,4 +32,5 @@ platform/atlas/data/runtime/
 platform/atom-telegram/data/runtime/
 platform/atom-telegram/data/secrets.local.json
 platform/market-pro/data/runtime/
+platform/market-pro/data/backups/
 platform/market-pro/data/secrets.local.json

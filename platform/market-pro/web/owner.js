@@ -1,3 +1,4 @@
+const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 const box = document.getElementById("owner");
 const tokenKey = "mp_owner";
 
@@ -80,8 +81,8 @@ async function render() {
     </div>
     <div class="card"><h3>Споры и жалобы</h3>
       ${(data.disputes || []).map((d) => `<p>${d.number} · ${d.status}</p>`).join("") || "<p class='muted'>Споров нет</p>"}
-      ${(data.complaints || []).map((c) => `<p>${c.reason} · ${c.status}</p>`).join("")}
-      ${(data.appeals || []).map((a) => `<p>Апелляция: ${a.text} · ${a.status}</p>`).join("")}
+      ${(data.complaints || []).map((c) => `<p>${esc(c.reason)} · ${esc(c.status)}</p>`).join("")}
+      ${(data.appeals || []).map((a) => `<p>Апелляция: ${esc(a.text)} · ${esc(a.status)}</p>`).join("")}
     </div>
     <div class="card tone-4"><h3>Контроль качества</h3>
       ${(data.quality || []).map((q) => `<p>${q.code} · ${q.createdAt}</p>`).join("") || "<p class='muted'>Реальных ошибок в журнале нет</p>"}

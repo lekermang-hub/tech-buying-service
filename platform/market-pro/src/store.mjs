@@ -89,6 +89,8 @@ export function emptyState() {
     auctions: {},
     exchanges: {},
     marketingLeads: {},
+    pendingMax: {},
+    webhookSeen: {},
     seq: { invoice: 1000, deal: 1000, listing: 1000 },
   };
 }
@@ -129,6 +131,8 @@ export async function loadState(dataDir) {
       auctions: parsed.auctions || {},
       exchanges: parsed.exchanges || {},
       marketingLeads: parsed.marketingLeads || {},
+      pendingMax: parsed.pendingMax || {},
+      webhookSeen: parsed.webhookSeen || {},
     };
   } catch (error) {
     if (error && error.code === "ENOENT") {
