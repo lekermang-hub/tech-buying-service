@@ -26,3 +26,15 @@ builds
 
 # warmup/handoff артефакты
 tmp/
+
+# ATOM laboratory runtime, models, secrets, local packages
+platform/atom-core/data/runtime/
+platform/atom-core/data/models/
+platform/atom-core/data/phone-download/
+platform/atlas/data/runtime/
+**/.env
+**/.env.*
+!**/.env.example
+*.lock
+exports/*.zip
+exports/*.pdf

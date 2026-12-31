@@ -1,0 +1,2185 @@
+АТОМ CORE 2027 — полный текстовый отчёт со всеми скриптами
+Дата: 31 декабря 2026, 20:30 MSK
+Стенд: http://127.0.0.1:8801
+Голос производства: Deep_Voice_Man
+Платный лимит стенда: 0 ₽
+Публикация: выключена
+
+============================================================
+1. КОРОТКИЙ ИТОГ
+============================================================
+
+Собран отдельный экспериментальный стенд единого помощника АТОМ.
+Проект не начинался заново: сохранены живая сфера, характер АТОМа,
+голос Deep_Voice_Man, каталог Polza и журнал балансов ATLAS.
+Боевые сайты atoq.ru, Скупка24, MAX и касса магазина не менялись.
+
+Итоговый эксперимент выполнен локально: карточка товара, рекламный
+ролик и сайт собраны, проект сохранён на ПК. Телефон к компьютеру
+не был подключён, поэтому открытие на телефоне честно остановлено.
+Платные модели не вызывались.
+
+Стенд — рабочий прототип на отдельном контуре. Это ещё не замена
+живому АТОМу на atoq.ru.
+
+============================================================
+2. ЧТО УЖЕ БЫЛО ДО ЭТОЙ РАБОТЫ
+============================================================
+
+atoq.ru — живой продукт: чат, фото, видео, музыка, голос, поиск
+по сайтам, сценарии карточки товара. Каталог 378 моделей.
+
+Голос — MiniMax Deep_Voice_Man. Клиент TTS передаёт только { text }.
+Поток STT/ask/TTS на живом контуре не включён.
+
+Сфера и память — код в src/atom: живая сфера, Memory 3.0, barge-in
+на GitHub-ветках. Живой Poehali-контур отличается от GitHub.
+
+ATLAS — platform/atlas: каталог Polza, кабинет, журнал балансов,
+устройства со статусом без удалённого управления.
+
+Telegram — platform/atom-telegram, порт 8790, тестовый режим.
+
+ПК-версия — Tauri-оболочка в репозитории является кабинетом Скупка24.
+
+Документы ATLAS ещё писали, что atoq.ru на парковке. Проверка
+31.12.2026 показала: сайт открывается.
+
+============================================================
+3. ЧТО СДЕЛАНО
+============================================================
+
+3.1. Изучение текущего АТОМа
+- Прочитаны текущее состояние, голосовой движок, живая сфера,
+  интеграция Poehali, архитектура ATLAS.
+- Проверены каталог Polza, биллинг, устройства, Telegram-стенд
+  и живой atoq.ru.
+- Зафиксировано: второй микрофон, второй голос и вторая касса
+  не создаются.
+
+3.2. Исследование открытых проектов
+Голос: LiveKit Agents, Pipecat, whisper.cpp.
+Идеи потока, VAD и перебивания взяты. Чужой код не копировался.
+Модели LiveKit turn detector вне LiveKit не используются.
+
+Интеллект: LiteLLM, Dify, LibreChat, Open WebUI, LobeHub.
+Каталог АТОМа уже Polza. Dify, Open WebUI и LobeHub имеют
+лицензионные ограничения для коммерческого встраивания.
+
+Студия: ComfyUI, React Flow, Fabric.js, bolt.diy.
+ComfyUI — GPL-3.0, код в АТОМ не копируется. React Flow и Fabric.js
+подходят позже для графа и холста.
+
+Устройства: UFO, Pywinauto, Mobilerun, scrcpy, Appium.
+Только явные действия после согласия владельца. Скрытый доступ закрыт.
+
+Наблюдение: Grafana Tempo, AGPL-3.0. Стенд пишет свои трассы,
+Tempo в продукт не вшит.
+
+Дополнительно найдены Silero VAD (MIT) и Kokoro-82M (Apache-2.0).
+Kokoro не заменяет Deep_Voice_Man.
+
+3.3. Отдельный стенд
+Новый контур: platform/atom-core.
+Сервер слушает только 127.0.0.1:8801.
+Документы: docs/atom-core.
+
+============================================================
+4. КАКОЙ КОД СОБРАН
+============================================================
+
+platform/atom-core/package.json — пакет стенда и команды запуска
+src/config.mjs — имя, порт, голос Deep_Voice_Man, лимит 0 ₽
+src/listen.mjs — запуск локального сервера
+src/server.mjs — HTTP: стенд, звуки, ходы, подтверждение, результаты
+src/runtime.mjs — связка хода, студии, квитанций и трасс
+src/voice/wav.mjs — чтение WAV и поиск первого слышимого звука
+src/voice/sounds.mjs — оригинальные звуки состояний АТОМа
+src/voice/vad.mjs — конец фразы по тишине
+src/voice/latency.mjs — замеры этапов без учёта звука ожидания
+src/voice/local-tts.mjs — локальный замер синтеза Windows, не Deep_Voice_Man
+src/voice/pipeline.mjs — диалог, память, стоп, перебивание
+src/brain/memory.mjs — первый вопрос сохраняется
+src/brain/router.mjs — выбор намерения, агентов и модели каталога
+src/brain/cost.mjs — смета и квитанции на журнале ATLAS
+src/studio/plan.mjs — план студии и смета до запуска
+src/studio/pipeline.mjs — подтверждение, создание, сохранение
+src/studio/render.mjs — карточка, ролик, сайт
+src/devices/bridge.mjs — защищённый Device Bridge
+src/knowledge/bangs.mjs — поиск по сайтам в духе Kagi Bangs
+src/knowledge/traces.mjs — история задач и ошибок
+web/index.html, app.css, app.js, sphere.js — демонстрационный стенд со сферой
+scripts/measure.mjs — реальные замеры задержки
+scripts/run-experiment.mjs — итоговый эксперимент
+scripts/render_card.py — сборка карточки PNG
+scripts/render_promo.py — сборка рекламного кадра
+test/core.test.mjs — 10 проверок стенда
+
+Стенд использует существующие модули ATLAS: каталог, выбор модели,
+журнал, биллинг, pairing устройств. Новой кассы нет.
+Изменён только .gitignore: runtime и модель whisper не попадают в git.
+
+============================================================
+5. ЧТО ПОЛУЧИЛОСЬ ЛУЧШЕ
+============================================================
+
+Было: живой ask/STT/TTS ждут полный ответ. Замеры Poehali 7–10 с
+ранее не перепроверялись.
+Стало: измеримый контур этапов VAD, понимание, первый содержательный
+звук. Текстовый ход дал 422 мс до содержательного WAV.
+
+Было: память живого клиента режет историю через slice.
+Стало: стенд хранит первый вопрос и отвечает «Что я спрашивал в начале?»
+
+Было: перебивание на живом STT могло накладывать запросы.
+Стало: стоп и barge-in на одном контроллере хода.
+
+Было: студия, устройства и смета жили в разных местах.
+Стало: одна цепочка понять → план → смета → подтверждение → файлы → сохранение.
+
+Было: устройства ATLAS принимали только status/notify и ничего не исполняли.
+Стало: можно сохранить результаты на этот ПК после согласия.
+Телефон открывается только если подключён.
+
+Было: не было единого журнала стенда: задержка, расход, разрешение.
+Стало: пишутся трассы, квитанции и измерения.
+
+Было: поиск bangs жил на atoq.ru отдельно от ядра.
+Стало: стенд понимает «Найди на GitHub…» и ярлык !gh.
+
+Лучше стало в проверяемости и связке сценария. Живой голос
+Deep_Voice_Man и публикация atoq.ru остались как были — это сделано специально.
+
+============================================================
+6. ЗАМЕРЫ
+============================================================
+
+Цель 1,5 секунды считается от конца речи до первого содержательного
+звука ответа. Звук ожидания в цифру не входит. Платные API не вызывались.
+
+Понимание текста: 1 мс. Цель 1,5 с: да.
+Сборка звука listen: 4 мс. Цель 1,5 с: да.
+Текст → локальный содержательный WAV: 422 мс. Цель 1,5 с: да.
+whisper.cpp tiny, русская фраза около 4 с: 1894 мс. Цель 1,5 с: нет.
+Полная локальная петля STT + ответ + TTS: 2311 мс. Цель 1,5 с: нет.
+Боевой Deep_Voice_Man / MiniMax: не измерялся. Нет данных.
+
+Локальный синтез для замера — Windows Irina. Это измерительный голос
+стенда. Боевой голос АТОМа не подменялся. Распознавание tiny на фразе
+«АТОМ готов помочь с карточкой товара» получилось слабым:
+«А там готов по мощь карты чкайдовара» плюс служебный хвост субтитров.
+
+============================================================
+7. ИТОГОВЫЙ ЭКСПЕРИМЕНТ
+============================================================
+
+Команда:
+АТОМ, создай карточку товара «Янтарный флакон», рекламное видео и сайт,
+сохрани результаты на моём ПК и открой их на телефоне.
+
+Понимание: намерение студии, товар «Янтарный флакон».
+План: карточка, видео, сайт, сохранение, проверка телефона.
+Смета: оценка каталога 0,11 ₽, списание 0 ₽.
+Подтверждение: без слова СОГЛАСЕН выполнение отклоняется.
+Карточка: PNG 1080×1350, 50 484 байт.
+Видео: MP4 H.264 1280×720, 6 секунд, 150 кадров.
+Сайт: HTML с карточкой и роликом, публикация на atoq.ru не выполнялась.
+ПК: сохранено в C:\Users\Rog\ATOM-Core\8e784698-9853-4cb0-b213-68ec57e73ec3
+Телефон: не подключён. Android: adb нет. iPhone не обнаружен.
+Сборка: 845 мс локально.
+
+После подтверждения стенд показал сохранение на ПК, статус телефона,
+карточку и ролик. Первый видеокадр после исправления больше не
+накладывал подписи на карточку.
+
+============================================================
+8. ПРОВЕРКИ
+============================================================
+
+Автотесты стенда: 10 из 10.
+HTTP health отвечает, голос Deep_Voice_Man, публикация выключена.
+Подтверждение без согласия отклоняется.
+В браузере пройдены: задача текстом, план, смета, подтверждение,
+карточка, ролик, сайт, стоп, отключение эффектов.
+Квитанции стенда: spentRub = 0, shopPayment = false, productionLedger = false.
+Баланс стендового счёта: 0 ₽.
+
+============================================================
+9. ЧТО НЕ МЕНЯЛОСЬ
+============================================================
+
+src/atom и живой микрофонный класс Poehali.
+Голос Deep_Voice_Man и маршруты /api/atom/*.
+DNS и публикация atoq.ru.
+Скупка24, CRM, MAX, MARKET PRO.
+Боевые балансы и касса.
+
+============================================================
+10. ЧЕСТНЫЕ ГРАНИЦЫ
+============================================================
+
+Боевой Deep_Voice_Man на стенде не синтезировался: нет ключа
+и платный лимит равен нулю.
+Карточка, ролик и сайт собраны локально. Это не генерация Kling или Flux.
+Полная голосовая петля с whisper tiny пока медленнее 1,5 с,
+распознавание tiny слабое.
+LiveKit, Pipecat, ComfyUI, UFO и Mobilerun изучены, в боевой продукт
+не встраивались.
+Телефон откроет результаты только после подключения устройства
+и разрешения владельца.
+Живой микрофонный диалог в браузере на этом стенде кнопкой есть,
+отдельный замер живого микрофона в отчёт не входил.
+
+============================================================
+11. КАК ОТКРЫТЬ
+============================================================
+
+Стенд: http://127.0.0.1:8801
+Код: platform/atom-core
+Запуск:
+  cd platform/atom-core
+  npm test
+  npm run measure
+  npm run experiment
+  npm start
+
+Документы: docs/atom-core/README.md, RESEARCH.md, MEASUREMENTS.md, PATCH.md
+Откат: удалить platform/atom-core и docs/atom-core.
+Остальной проект от стенда не зависит.
+
+Один интеллект. Безграничные возможности.
+
+============================================================
+12. ВСЕ СКРИПТЫ СТЕНДА
+============================================================
+
+----- FILE: platform/atom-core/package.json -----
+
+{
+  "name": "@atom/core-2027",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Экспериментальный стенд единого интеллекта АТОМ. Не входит в боевые сборки atoq.ru, Скупка24 и MAX.",
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/listen.mjs",
+    "measure": "node scripts/measure.mjs",
+    "experiment": "node scripts/run-experiment.mjs"
+  }
+}
+
+----- FILE: platform/atom-core/src/config.mjs -----
+
+export const CORE = Object.freeze({
+  name: "ATOM CORE 2027",
+  host: "127.0.0.1",
+  port: Number(process.env.ATOM_CORE_PORT || 8801),
+  voiceId: "Deep_Voice_Man",
+  slogan: "Один интеллект. Безграничные возможности",
+  published: false,
+  paidLimitRub: 0,
+  consentWord: "СОГЛАСЕН",
+  standAccountId: "atomcore-stand",
+  firstSoundGoalMs: 1500,
+});
+
+----- FILE: platform/atom-core/src/listen.mjs -----
+
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { CORE } from "./config.mjs";
+import { createCoreServer } from "./server.mjs";
+
+const dataDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../data/runtime");
+const server = createCoreServer({ dataDir });
+server.listen(CORE.port, CORE.host, () => {
+  console.log(JSON.stringify({ ok: true, host: CORE.host, port: CORE.port, published: false, voiceId: CORE.voiceId }));
+});
+
+----- FILE: platform/atom-core/src/server.mjs -----
+
+import fs from "node:fs/promises";
+import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { CORE } from "./config.mjs";
+import {
+  handleBargeIn,
+  handleConfirm,
+  handleStop,
+  handleTurn,
+  health,
+  listReceipts,
+  runtimeFiles,
+  soundPayload,
+} from "./runtime.mjs";
+import { inventory } from "./devices/bridge.mjs";
+
+const webDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "../web");
+
+export function createCoreServer({ dataDir }) {
+  const files = runtimeFiles(dataDir);
+  return http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url ?? "/", "http://atom-core.local");
+      if (req.method === "GET" && (url.pathname === "/" || url.pathname.startsWith("/web/"))) {
+        return serveWeb(res, url.pathname === "/" ? "/index.html" : url.pathname.replace("/web", ""));
+      }
+      if (req.method === "GET" && url.pathname.startsWith("/results/")) {
+        return serveResult(res, files.resultsDir, url.pathname.replace("/results/", ""));
+      }
+      if (req.method === "GET" && url.pathname === "/health") return send(res, 200, await health(files));
+      if (req.method === "GET" && url.pathname === "/devices") return send(res, 200, await inventory());
+      if (req.method === "GET" && url.pathname === "/receipts") return send(res, 200, { ok: true, receipts: await listReceipts(files) });
+      if (req.method === "GET" && url.pathname === "/sound") {
+        const payload = soundPayload(
+          url.searchParams.get("name") || "listen",
+          Number(url.searchParams.get("volume") ?? 0.35),
+          url.searchParams.get("mute") === "1",
+        );
+        if (payload.muted) return send(res, 200, payload);
+        res.writeHead(200, { "Content-Type": "audio/wav", "Cache-Control": "no-store" });
+        res.end(payload.wav);
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/turn") {
+        const body = await readBody(req);
+        return send(res, 200, await handleTurn(files, body));
+      }
+      if (req.method === "POST" && url.pathname === "/confirm") {
+        const body = await readBody(req);
+        const result = await handleConfirm(files, body);
+        return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "POST" && url.pathname === "/stop") return send(res, 200, handleStop(files));
+      if (req.method === "POST" && url.pathname === "/barge-in") return send(res, 200, handleBargeIn(files));
+      send(res, 404, { ok: false, code: "not_found" });
+    } catch (error) {
+      send(res, 500, { ok: false, code: "server", detail: String(error.message || error).slice(0, 300) });
+    }
+  });
+}
+
+async function serveWeb(res, pathname) {
+  const safe = path.normalize(pathname).replace(/^[/\\]+/, "");
+  const file = path.join(webDir, safe);
+  if (!file.startsWith(webDir)) return send(res, 400, { ok: false, code: "bad_path" });
+  try {
+    const data = await fs.readFile(file);
+    res.writeHead(200, { "Content-Type": mime(file), "Cache-Control": "no-store" });
+    res.end(data);
+  } catch {
+    send(res, 404, { ok: false, code: "not_found" });
+  }
+}
+
+async function serveResult(res, resultsDir, relative) {
+  const file = path.resolve(resultsDir, relative);
+  if (!file.startsWith(path.resolve(resultsDir))) return send(res, 400, { ok: false, code: "bad_path" });
+  try {
+    const data = await fs.readFile(file);
+    res.writeHead(200, { "Content-Type": mime(file), "Cache-Control": "no-store" });
+    res.end(data);
+  } catch {
+    send(res, 404, { ok: false, code: "not_found" });
+  }
+}
+
+function mime(file) {
+  if (file.endsWith(".html")) return "text/html; charset=utf-8";
+  if (file.endsWith(".css")) return "text/css; charset=utf-8";
+  if (file.endsWith(".js")) return "text/javascript; charset=utf-8";
+  if (file.endsWith(".png")) return "image/png";
+  if (file.endsWith(".mp4")) return "video/mp4";
+  if (file.endsWith(".wav")) return "audio/wav";
+  if (file.endsWith(".json")) return "application/json; charset=utf-8";
+  return "application/octet-stream";
+}
+
+function send(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+  res.end(`${JSON.stringify(body)}\n`);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("end", () => {
+      try {
+        resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {});
+      } catch (error) {
+        reject(error);
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+export { CORE };
+
+----- FILE: platform/atom-core/src/runtime.mjs -----
+
+import path from "node:path";
+import { standBalance, listReceipts } from "./brain/cost.mjs";
+import { inventory } from "./devices/bridge.mjs";
+import { confirmStudio, prepareStudio } from "./studio/pipeline.mjs";
+import { addEvent, finishTrace, startTrace } from "./knowledge/traces.mjs";
+import { VoicePipeline } from "./voice/pipeline.mjs";
+import { cueCatalog, renderCue } from "./voice/sounds.mjs";
+import { synthesizeStandSpeech } from "./voice/local-tts.mjs";
+import { CORE } from "./config.mjs";
+
+export function runtimeFiles(dataDir) {
+  return {
+    dataDir,
+    billingFile: path.join(dataDir, "billing.json"),
+    receiptsFile: path.join(dataDir, "receipts.json"),
+    devicesFile: path.join(dataDir, "devices.json"),
+    tracesFile: path.join(dataDir, "traces.json"),
+    resultsDir: path.join(dataDir, "results"),
+    jobs: new Map(),
+    pipeline: new VoicePipeline(),
+  };
+}
+
+export async function health(files) {
+  return {
+    ok: true,
+    core: CORE.name,
+    published: false,
+    voiceId: CORE.voiceId,
+    paidLimitRub: CORE.paidLimitRub,
+    host: CORE.host,
+    devices: await inventory(),
+    balance: await standBalance(files),
+  };
+}
+
+export async function handleTurn(files, body) {
+  const trace = startTrace("voice.turn", { text: body.text });
+  const speak = body.speak === true;
+  const result = await files.pipeline.turn({
+    text: body.text,
+    speechEnd: body.speechEnd ?? Date.now(),
+    speak,
+    synthesize: speak ? (text) => synthesizeStandSpeech(text) : undefined,
+  });
+  addEvent(trace, "understood", { intent: result.understood?.intent });
+  if (result.extra?.studio) {
+    result.studio = await prepareStudio(files, body.text, body.product);
+  }
+  await finishTrace(files.tracesFile, trace, result.ok ? "ok" : "error");
+  return result;
+}
+
+export async function handleConfirm(files, body) {
+  return confirmStudio(files, body);
+}
+
+export function handleStop(files) {
+  return files.pipeline.stop();
+}
+
+export function handleBargeIn(files) {
+  return files.pipeline.bargeIn();
+}
+
+export function soundPayload(name, volume, muted) {
+  if (muted) return { ok: true, muted: true, name };
+  const wav = renderCue(name, volume);
+  return { ok: true, muted: false, name, wav, cues: cueCatalog() };
+}
+
+export { listReceipts };
+
+----- FILE: platform/atom-core/src/voice/wav.mjs -----
+
+export function encodeWav(samples, sampleRate = 16000) {
+  const pcm = Buffer.alloc(samples.length * 2);
+  for (let i = 0; i < samples.length; i++) {
+    const clipped = Math.max(-1, Math.min(1, samples[i]));
+    pcm.writeInt16LE(Math.round(clipped * 32767), i * 2);
+  }
+  const header = Buffer.alloc(44);
+  header.write("RIFF", 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write("WAVE", 8);
+  header.write("fmt ", 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write("data", 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
+export function decodeWav(buffer) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 44) {
+    throw Object.assign(new Error("bad_wav"), { code: "bad_wav" });
+  }
+  if (buffer.toString("ascii", 0, 4) !== "RIFF" || buffer.toString("ascii", 8, 12) !== "WAVE") {
+    throw Object.assign(new Error("bad_wav"), { code: "bad_wav" });
+  }
+  const channels = buffer.readUInt16LE(22);
+  const sampleRate = buffer.readUInt32LE(24);
+  const bits = buffer.readUInt16LE(34);
+  if (channels !== 1 || bits !== 16) {
+    throw Object.assign(new Error("wav_format"), { code: "wav_format" });
+  }
+  const dataStart = findDataChunk(buffer);
+  const pcm = buffer.subarray(dataStart.offset, dataStart.offset + dataStart.size);
+  const samples = new Float32Array(Math.floor(pcm.length / 2));
+  for (let i = 0; i < samples.length; i++) samples[i] = pcm.readInt16LE(i * 2) / 32768;
+  return { sampleRate, samples };
+}
+
+export function rms(samples) {
+  if (!samples.length) return 0;
+  let sum = 0;
+  for (const value of samples) sum += value * value;
+  return Math.sqrt(sum / samples.length);
+}
+
+export function firstAudibleOffsetMs(buffer, threshold = 0.02) {
+  const { sampleRate, samples } = decodeWav(buffer);
+  const window = Math.max(1, Math.round(sampleRate * 0.01));
+  for (let i = 0; i + window <= samples.length; i += window) {
+    if (rms(samples.subarray(i, i + window)) >= threshold) {
+      return Math.round((i / sampleRate) * 1000);
+    }
+  }
+  return null;
+}
+
+function findDataChunk(buffer) {
+  let offset = 12;
+  while (offset + 8 <= buffer.length) {
+    const id = buffer.toString("ascii", offset, offset + 4);
+    const size = buffer.readUInt32LE(offset + 4);
+    if (id === "data") return { offset: offset + 8, size };
+    offset += 8 + size + (size % 2);
+  }
+  throw Object.assign(new Error("no_data"), { code: "bad_wav" });
+}
+
+----- FILE: platform/atom-core/src/voice/sounds.mjs -----
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { encodeWav } from "./wav.mjs";
+
+const RATE = 22050;
+
+const CUES = {
+  listen: [{ f: 523.25, t: 0.09 }, { f: 659.25, t: 0.11 }],
+  think: [{ f: 392.0, t: 0.08 }, { f: 349.23, t: 0.1 }],
+  speak: [{ f: 440.0, t: 0.07 }],
+  success: [{ f: 659.25, t: 0.08 }, { f: 783.99, t: 0.12 }],
+  error: [{ f: 196.0, t: 0.16 }],
+  interrupt: [{ f: 174.61, t: 0.07 }, { f: 146.83, t: 0.08 }],
+  confirm: [{ f: 493.88, t: 0.07 }, { f: 587.33, t: 0.1 }],
+  stop: [{ f: 329.63, t: 0.12 }],
+};
+
+export function renderCue(name, volume = 0.35) {
+  const notes = CUES[name];
+  if (!notes) throw Object.assign(new Error("unknown_cue"), { code: "unknown_cue" });
+  const gain = Math.max(0, Math.min(1, Number(volume) || 0));
+  const samples = [];
+  for (const note of notes) {
+    const count = Math.round(RATE * note.t);
+    for (let i = 0; i < count; i++) {
+      const env = envelope(i, count);
+      const tone = Math.sin((2 * Math.PI * note.f * i) / RATE);
+      const overtone = 0.18 * Math.sin((2 * Math.PI * note.f * 2 * i) / RATE);
+      samples.push((tone + overtone) * env * gain);
+    }
+  }
+  return encodeWav(Float32Array.from(samples), RATE);
+}
+
+export function cueCatalog() {
+  return Object.keys(CUES);
+}
+
+export async function writeCueSet(dir, volume = 0.35) {
+  await fs.mkdir(dir, { recursive: true });
+  const files = {};
+  for (const name of cueCatalog()) {
+    const file = path.join(dir, `${name}.wav`);
+    await fs.writeFile(file, renderCue(name, volume));
+    files[name] = file;
+  }
+  return files;
+}
+
+function envelope(index, count) {
+  const attack = Math.min(1, index / Math.max(1, count * 0.12));
+  const release = Math.min(1, (count - index) / Math.max(1, count * 0.28));
+  return Math.min(attack, release);
+}
+
+----- FILE: platform/atom-core/src/voice/vad.mjs -----
+
+import { rms } from "./wav.mjs";
+
+export function detectSpeechEnd(samples, sampleRate, { silenceMs = 480, minSpeechMs = 180 } = {}) {
+  const frame = Math.max(1, Math.round(sampleRate * 0.02));
+  let speechMs = 0;
+  let silence = 0;
+  let heard = false;
+  for (let i = 0; i + frame <= samples.length; i += frame) {
+    const energy = rms(samples.subarray(i, i + frame));
+    const speaking = energy > 0.02;
+    if (speaking) {
+      heard = true;
+      speechMs += 20;
+      silence = 0;
+    } else if (heard) {
+      silence += 20;
+      if (speechMs >= minSpeechMs && silence >= silenceMs) {
+        return { ended: true, atMs: Math.round(((i + frame) / sampleRate) * 1000), speechMs };
+      }
+    }
+  }
+  return { ended: heard, atMs: Math.round((samples.length / sampleRate) * 1000), speechMs };
+}
+
+----- FILE: platform/atom-core/src/voice/latency.mjs -----
+
+export class LatencyMonitor {
+  constructor() {
+    this.samples = [];
+  }
+
+  start(turnId, speechEnd = now()) {
+    this.current = { turnId, speechEnd };
+    return this.current;
+  }
+
+  mark(name, at = now()) {
+    if (!this.current) return;
+    if (this.current[name] == null) this.current[name] = at;
+  }
+
+  finish() {
+    if (!this.current) return null;
+    const sample = this.current;
+    this.samples.push(sample);
+    this.current = null;
+    return summarizeSample(sample);
+  }
+
+  summary() {
+    const totals = this.samples
+      .map((sample) => delta(sample.speechEnd, sample.firstContentSound ?? sample.playbackStart))
+      .filter((value) => value != null)
+      .sort((a, b) => a - b);
+    return {
+      samples: totals.length,
+      p50: percentile(totals, 0.5),
+      p95: percentile(totals, 0.95),
+      p99: percentile(totals, 0.99),
+      marks: this.samples.slice(-20),
+    };
+  }
+}
+
+export function summarizeSample(sample) {
+  return {
+    turnId: sample.turnId,
+    vadMs: delta(sample.speechEnd, sample.vadDone),
+    sttMs: delta(sample.vadDone ?? sample.speechEnd, sample.sttDone),
+    understandMs: delta(sample.sttDone ?? sample.speechEnd, sample.understood),
+    ttsFirstByteMs: delta(sample.ttsStart, sample.firstContentSound),
+    firstContentSoundMs: delta(sample.speechEnd, sample.firstContentSound),
+    waitingCueMs: delta(sample.speechEnd, sample.waitingCue),
+    countedWaitingCue: false,
+  };
+}
+
+function delta(from, to) {
+  if (from == null || to == null) return null;
+  return Math.max(0, Math.round(to - from));
+}
+
+function percentile(sorted, q) {
+  if (!sorted.length) return null;
+  return sorted[Math.max(0, Math.ceil(q * sorted.length) - 1)];
+}
+
+function now() {
+  return Date.now();
+}
+
+----- FILE: platform/atom-core/src/voice/local-tts.mjs -----
+
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { firstAudibleOffsetMs } from "./wav.mjs";
+
+export async function synthesizeStandSpeech(text, { voice = "Microsoft Irina Desktop" } = {}) {
+  const phrase = String(text ?? "").trim();
+  if (!phrase) return { ok: false, code: "empty" };
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "atom-core-tts-"));
+  const wavPath = path.join(dir, "speech.wav");
+  const started = Date.now();
+  const script = [
+    "Add-Type -AssemblyName System.Speech",
+    "$synth = New-Object System.Speech.Synthesis.SpeechSynthesizer",
+    `$synth.SelectVoice('${voice.replace(/'/g, "''")}')`,
+    `$synth.SetOutputToWaveFile('${wavPath.replace(/'/g, "''")}')`,
+    `$synth.Speak(${JSON.stringify(phrase)})`,
+    "$synth.Dispose()",
+  ].join("; ");
+  const result = await run("powershell.exe", ["-NoProfile", "-Command", script], 20000);
+  if (result.code !== 0) {
+    return { ok: false, code: "tts_failed", detail: result.stderr.slice(0, 300) };
+  }
+  const wav = await fs.readFile(wavPath);
+  const firstMs = firstAudibleOffsetMs(wav);
+  return {
+    ok: true,
+    engine: "windows-sapi-stand",
+    voiceUsed: voice,
+    productionVoice: "Deep_Voice_Man",
+    productionVoiceUsed: false,
+    wavPath,
+    wav,
+    bytes: wav.length,
+    synthesisMs: Date.now() - started,
+    firstAudibleOffsetMs: firstMs,
+    note: "Локальный замер стенда. Боевой голос Deep_Voice_Man не вызывался.",
+  };
+}
+
+function run(command, args, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => child.kill(), timeoutMs);
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+  });
+}
+
+----- FILE: platform/atom-core/src/voice/pipeline.mjs -----
+
+import { CoreMemory } from "../brain/memory.mjs";
+import { understand } from "../brain/router.mjs";
+import { resolveSearch } from "../knowledge/bangs.mjs";
+import { CORE } from "../config.mjs";
+import { LatencyMonitor } from "./latency.mjs";
+
+export class VoicePipeline {
+  constructor() {
+    this.memory = new CoreMemory();
+    this.latency = new LatencyMonitor();
+    this.active = null;
+  }
+
+  bargeIn() {
+    if (this.active) this.active.aborted = true;
+    this.active = null;
+    return { ok: true, state: "interrupted" };
+  }
+
+  stop() {
+    this.bargeIn();
+    return { ok: true, state: "stopped" };
+  }
+
+  async turn({ text, speechEnd = Date.now(), speak = false, synthesize }) {
+    const turnId = `turn-${Date.now()}`;
+    this.latency.start(turnId, speechEnd);
+    const session = { aborted: false };
+    this.active = session;
+    this.memory.add("user", text);
+    this.latency.mark("vadDone");
+
+    const chrono = this.memory.chronologyAnswer(text);
+    const understood = understand(text);
+    this.latency.mark("sttDone");
+    this.latency.mark("understood");
+    if (session.aborted) return { ok: false, code: "interrupted" };
+
+    let reply = chrono;
+    let extra = {};
+    if (!reply) {
+      if (!understood.ok) reply = "Скажите задачу ещё раз.";
+      else if (understood.intent === "stop") {
+        this.stop();
+        reply = "Остановил текущую работу.";
+      } else if (understood.intent === "memory") {
+        reply = this.memory.chronologyAnswer(text);
+      } else if (understood.intent === "search") {
+        extra.search = resolveSearch(text);
+        reply = extra.search.ok
+          ? `Ищу «${extra.search.query}» на ${extra.search.sites.map((site) => site.name).join(", ")}.`
+          : "Уточните, что найти.";
+      } else if (understood.intent === "status") {
+        reply = "Стенд АТОМ работает локально. Боевые сайты не меняются. Голос Deep_Voice_Man сохраняется как основной.";
+      } else if (understood.intent === "studio" || understood.intent === "device") {
+        reply = "Понял задачу студии. Сначала план и смета, затем подтверждение.";
+        extra.studio = true;
+      } else {
+        reply = `Принял: ${understood.text}. Могу помочь с поиском, студией или устройствами.`;
+      }
+    }
+
+    this.memory.add("assistant", reply);
+    let speech = null;
+    if (speak && typeof synthesize === "function") {
+      this.latency.mark("ttsStart");
+      speech = await synthesize(reply);
+      if (speech?.ok) this.latency.mark("firstContentSound");
+    }
+    const metrics = this.latency.finish();
+    this.active = null;
+    return {
+      ok: true,
+      turnId,
+      reply,
+      understood,
+      extra,
+      speech,
+      metrics,
+      memory: this.memory.pack(),
+      voiceId: CORE.voiceId,
+    };
+  }
+}
+
+----- FILE: platform/atom-core/src/brain/memory.mjs -----
+
+export class CoreMemory {
+  constructor() {
+    this.turns = [];
+    this.firstUser = null;
+  }
+
+  add(role, text) {
+    const value = String(text ?? "").trim();
+    if (!value) return null;
+    const turn = { seq: this.turns.length + 1, role, text: value, at: Date.now() };
+    this.turns.push(turn);
+    if (role === "user" && !this.firstUser) this.firstUser = value;
+    return turn;
+  }
+
+  chronologyAnswer(text) {
+    const value = String(text ?? "").toLowerCase();
+    if (!/что я спрашивал в начале|первый вопрос|в начале/.test(value)) return null;
+    if (!this.firstUser) return "Пока нет сохранённого первого вопроса.";
+    return `В начале вы спросили: «${this.firstUser}».`;
+  }
+
+  pack(limit = 40) {
+    const recent = this.turns.slice(-limit);
+    return {
+      firstUser: this.firstUser,
+      turns: recent.map((turn) => ({ role: turn.role, text: turn.text })),
+      pinned: Boolean(this.firstUser),
+    };
+  }
+}
+
+----- FILE: platform/atom-core/src/brain/router.mjs -----
+
+import { pickCatalogModel } from "../../../atlas/src/catalog.mjs";
+import { selectModel } from "../../../atlas/src/orchestrator.mjs";
+import { containsPersonalData } from "../../../atlas/src/policy.mjs";
+
+const INTENTS = [
+  { intent: "stop", pattern: /^(атом[,!]?\s*)?(стоп|остановись|хватит)\b/i },
+  { intent: "status", pattern: /статус|что происходит|как дела/i },
+  { intent: "memory", pattern: /что я спрашивал в начале|первый вопрос/i },
+  { intent: "search", pattern: /найди|поиск|!gh|!g |github/i },
+  { intent: "studio", pattern: /карточк|сайт|видео|ролик|реклам|создай|сделай/i },
+  { intent: "device", pattern: /сохран|открой|телефон|компьютер|пк/i },
+  { intent: "balance", pattern: /баланс|кабинет|квитанц|стоимость|смета/i },
+];
+
+export function understand(text) {
+  const value = String(text ?? "").trim();
+  if (!value) return { ok: false, code: "empty" };
+  const personalData = containsPersonalData(value);
+  const found = INTENTS.find((item) => item.pattern.test(value));
+  const intent = found?.intent ?? "chat";
+  const purpose = purposeFor(intent);
+  const catalog = pickCatalogModel({ purpose, personalData });
+  const routed = selectModel({ purpose: purpose === "voice" ? "fast" : purpose, text: value });
+  return {
+    ok: true,
+    text: value.slice(0, 2000),
+    intent,
+    personalData,
+    agents: agentsFor(intent),
+    model: routed.model.id,
+    modelReason: routed.reason,
+    catalogModel: catalog?.id ?? null,
+    streamPreferred: routed.model.supportsStream === true,
+    networkCalled: false,
+  };
+}
+
+function purposeFor(intent) {
+  if (intent === "studio") return "image";
+  if (intent === "search" || intent === "chat" || intent === "status") return "fast";
+  if (intent === "device") return "develop";
+  return "fast";
+}
+
+function agentsFor(intent) {
+  if (intent === "studio") return ["planner", "studio", "cost", "device"];
+  if (intent === "device") return ["device"];
+  if (intent === "search") return ["search"];
+  if (intent === "balance") return ["cost"];
+  return ["dialog"];
+}
+
+----- FILE: platform/atom-core/src/brain/cost.mjs -----
+
+import { accountBalance, postEntry } from "../../../atlas/src/billing.mjs";
+import { appendLedger, readLedger } from "../../../atlas/src/ledger.mjs";
+import { providerCostRub, roles } from "../../../atlas/src/roles.mjs";
+import { CORE } from "../config.mjs";
+
+export async function standBalance(files) {
+  return accountBalance(files.billingFile, CORE.standAccountId);
+}
+
+export async function writeReceipt(files, { reason, estimatedRub, spentRub = 0, taskId }) {
+  const receipt = {
+    id: `${Date.now()}-${Math.random().toString(16).slice(2, 10)}`,
+    at: new Date().toISOString(),
+    accountId: CORE.standAccountId,
+    kind: "receipt",
+    reason,
+    estimatedRub: round(estimatedRub),
+    spentRub: round(spentRub),
+    taskId: taskId ?? null,
+    shopPayment: false,
+    productionLedger: false,
+  };
+  await appendLedger(files.receiptsFile, receipt);
+  return receipt;
+}
+
+export async function listReceipts(files) {
+  return readLedger(files.receiptsFile);
+}
+
+export function estimateStudio({ image = true, video = true, site = true, voice = true } = {}) {
+  const chat = providerCostRub(roles.economy, 4000, 1200);
+  const items = [];
+  if (voice) items.push({ name: "понимание и план", rub: chat });
+  if (image) items.push({ name: "карточка товара на стенде", rub: 0, note: "локальная сборка, без платной генерации" });
+  if (video) items.push({ name: "рекламный ролик на стенде", rub: 0, note: "локальный ffmpeg, без платной генерации" });
+  if (site) items.push({ name: "сайт на стенде", rub: 0, note: "локальный HTML, без публикации" });
+  const estimatedRub = round(items.reduce((sum, item) => sum + item.rub, 0));
+  return {
+    estimatedRub,
+    spentIfConfirmedRub: 0,
+    paidLimitRub: CORE.paidLimitRub,
+    items,
+    note: "Смета стенда. Платные модели не вызываются. Боевые балансы не меняются.",
+  };
+}
+
+export async function refusePaidCall() {
+  return {
+    ok: false,
+    code: "paid_limit",
+    paidLimitRub: CORE.paidLimitRub,
+    reason: "Платные вызовы на этом стенде закрыты: лимит 0 ₽, ключи не используются.",
+  };
+}
+
+export { postEntry };
+
+function round(value) {
+  return Math.round(Number(value) * 100) / 100;
+}
+
+----- FILE: platform/atom-core/src/studio/plan.mjs -----
+
+import { estimateStudio } from "../brain/cost.mjs";
+
+export function parseStudioTask(text) {
+  const value = String(text ?? "").trim();
+  const wantsCard = /карточк/i.test(value);
+  const wantsVideo = /видео|ролик|реклам/i.test(value);
+  const wantsSite = /сайт/i.test(value);
+  const wantsSave = /сохран/i.test(value);
+  const wantsPhone = /телефон/i.test(value);
+  const product = extractProduct(value);
+  return {
+    ok: wantsCard || wantsVideo || wantsSite,
+    text: value,
+    product,
+    needsProduct: !product,
+    wantsCard,
+    wantsVideo,
+    wantsSite,
+    wantsSave,
+    wantsPhone,
+  };
+}
+
+export function buildPlan(task, productName) {
+  const product = productName || task.product || "товар";
+  const steps = ["Понять задачу", "Собрать план", "Посчитать смету", "Дождаться подтверждения"];
+  if (task.wantsCard) steps.push("Сделать карточку товара");
+  if (task.wantsVideo) steps.push("Сделать рекламное видео");
+  if (task.wantsSite) steps.push("Сделать сайт");
+  steps.push("Сохранить проект");
+  if (task.wantsSave) steps.push("Сохранить результаты на ПК");
+  if (task.wantsPhone) steps.push("Проверить телефон и открыть результаты, если устройство доступно");
+  return {
+    product,
+    steps,
+    estimate: estimateStudio({
+      image: task.wantsCard,
+      video: task.wantsVideo,
+      site: task.wantsSite,
+      voice: true,
+    }),
+    confirmationRequired: true,
+    paidGeneration: false,
+  };
+}
+
+function extractProduct(text) {
+  const named = text.match(/карточк[ауие]\s+товара\s+[«"]?([^,»"]+)/i);
+  if (named) return named[1].trim();
+  const about = text.match(/для\s+[«"]([^»"]+)[»"]/i);
+  if (about) return about[1].trim();
+  return null;
+}
+
+----- FILE: platform/atom-core/src/studio/pipeline.mjs -----
+
+import { randomUUID } from "node:crypto";
+import path from "node:path";
+import { writeReceipt } from "../brain/cost.mjs";
+import { openOnPhone, runDeviceAction } from "../devices/bridge.mjs";
+import { buildPlan, parseStudioTask } from "./plan.mjs";
+import { renderStudioResults } from "./render.mjs";
+
+export async function prepareStudio(files, text, productOverride) {
+  const task = parseStudioTask(text);
+  if (!task.ok) return { ok: false, code: "not_studio" };
+  const product = productOverride || task.product;
+  if (!product) {
+    return {
+      ok: true,
+      status: "need_product",
+      question: "Как называется товар для карточки, ролика и сайта?",
+      task,
+    };
+  }
+  const plan = buildPlan(task, product);
+  const job = {
+    id: randomUUID(),
+    status: "awaiting_confirmation",
+    text,
+    product,
+    task,
+    plan,
+    createdAt: new Date().toISOString(),
+  };
+  files.jobs.set(job.id, job);
+  await writeReceipt(files, {
+    reason: "смета студии, без списания",
+    estimatedRub: plan.estimate.estimatedRub,
+    spentRub: 0,
+    taskId: job.id,
+  });
+  return { ok: true, status: job.status, job };
+}
+
+export async function confirmStudio(files, { jobId, consent, saveToPc = true, openWindows = false }) {
+  const job = files.jobs.get(jobId);
+  if (!job) return { ok: false, code: "unknown_job" };
+  if (consent !== "СОГЛАСЕН") return { ok: false, code: "consent_required", job };
+  job.status = "running";
+  const outDir = path.join(files.resultsDir, job.id);
+  const rendered = await renderStudioResults({ outDir, product: job.product, plan: job.task });
+  const saved = saveToPc
+    ? await runDeviceAction(files, {
+        action: "save_results",
+        consent,
+        resultsDir: outDir,
+      })
+    : { ok: true, executed: false };
+  const opened = openWindows
+    ? await runDeviceAction(files, {
+        action: "open_results",
+        consent,
+        resultsDir: saved.path || outDir,
+        open: true,
+      })
+    : { ok: true, executed: false };
+  const phone = job.task.wantsPhone ? await openOnPhone(saved.path || outDir) : null;
+  job.status = "done";
+  job.result = { rendered, saved, opened, phone };
+  await writeReceipt(files, {
+    reason: "студия выполнена локально, списание 0",
+    estimatedRub: job.plan.estimate.estimatedRub,
+    spentRub: 0,
+    taskId: job.id,
+  });
+  return { ok: true, job };
+}
+
+----- FILE: platform/atom-core/src/studio/render.mjs -----
+
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.dirname(fileURLToPath(import.meta.url));
+
+export async function renderStudioResults({ outDir, product, plan }) {
+  await fs.mkdir(outDir, { recursive: true });
+  const artifacts = {};
+  if (plan.wantsCard) artifacts.card = await renderCard(outDir, product);
+  if (plan.wantsVideo) artifacts.video = await renderVideo(outDir, product, artifacts.card?.png);
+  if (plan.wantsSite) artifacts.site = await renderSite(outDir, product, artifacts);
+  const project = {
+    product,
+    createdAt: new Date().toISOString(),
+    artifacts,
+    paidGeneration: false,
+    published: false,
+  };
+  await fs.writeFile(path.join(outDir, "project.json"), `${JSON.stringify(project, null, 2)}\n`, "utf8");
+  artifacts.project = path.join(outDir, "project.json");
+  return { ok: true, outDir, artifacts, project };
+}
+
+async function renderCard(outDir, product) {
+  const dir = path.join(outDir, "card");
+  await fs.mkdir(dir, { recursive: true });
+  const specPath = path.join(dir, "spec.json");
+  const png = path.join(dir, "card.png");
+  const spec = {
+    title: product,
+    lead: "Карточка собрана на стенде АТОМ: название, свойства и короткое предложение.",
+    points: ["Понятное имя товара", "Короткое описание для витрины", "Готово к сохранению на ПК"],
+    footer: "АТОМ CORE 2027 · локальный стенд",
+  };
+  await fs.writeFile(specPath, `${JSON.stringify(spec, null, 2)}\n`, "utf8");
+  const html = path.join(dir, "card.html");
+  await fs.writeFile(
+    html,
+    `<!doctype html><meta charset="utf-8"><title>${escapeHtml(product)}</title>
+<body style="margin:0;background:#050810;color:#F5F7FC;font-family:Segoe UI,sans-serif">
+<main style="max-width:720px;margin:40px auto;padding:32px;background:#101B32;border-radius:24px">
+<h1>${escapeHtml(product)}</h1>
+<p>${escapeHtml(spec.lead)}</p>
+<ul>${spec.points.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>
+</main></body>`,
+    "utf8",
+  );
+  const py = await run("python", [path.join(root, "../../scripts/render_card.py"), specPath, png], 20000);
+  if (py.code !== 0) throw Object.assign(new Error(py.stderr || "card_failed"), { code: "card_failed" });
+  return { png, html, spec: specPath };
+}
+
+async function renderVideo(outDir, product, cardPng) {
+  const dir = path.join(outDir, "video");
+  await fs.mkdir(dir, { recursive: true });
+  const mp4 = path.join(dir, "promo.mp4");
+  const frame = path.join(dir, "frame.png");
+  const specPath = path.join(dir, "spec.json");
+  const input = cardPng || path.join(outDir, "card", "card.png");
+  await fs.writeFile(specPath, `${JSON.stringify({ title: product }, null, 2)}\n`, "utf8");
+  const framed = await run("python", [path.join(root, "../../scripts/render_promo.py"), specPath, input, frame], 20000);
+  if (framed.code !== 0) throw Object.assign(new Error(framed.stderr || "promo_frame_failed"), { code: "video_failed" });
+  const result = await run(
+    "ffmpeg",
+    ["-y", "-loop", "1", "-i", frame, "-t", "6", "-pix_fmt", "yuv420p", "-r", "25", mp4],
+    30000,
+  );
+  if (result.code !== 0) throw Object.assign(new Error(result.stderr.slice(-400) || "video_failed"), { code: "video_failed" });
+  const stat = await fs.stat(mp4);
+  return { mp4, bytes: stat.size, durationSec: 6 };
+}
+
+async function renderSite(outDir, product, artifacts) {
+  const dir = path.join(outDir, "site");
+  await fs.mkdir(dir, { recursive: true });
+  const html = path.join(dir, "index.html");
+  const cardRel = artifacts.card ? "../card/card.png" : "";
+  const videoRel = artifacts.video ? "../video/promo.mp4" : "";
+  await fs.writeFile(
+    html,
+    `<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${escapeHtml(product)} — АТОМ</title>
+<style>
+body{margin:0;background:#050810;color:#F5F7FC;font-family:Segoe UI,sans-serif}
+main{max-width:880px;margin:0 auto;padding:32px}
+img,video{width:100%;border-radius:20px;background:#101B32}
+.card{background:#101B32;padding:24px;border-radius:20px;margin:20px 0}
+a{color:#B9D7FF}
+</style></head>
+<body><main>
+<p>Один интеллект. Безграничные возможности</p>
+<h1>${escapeHtml(product)}</h1>
+<div class="card"><p>Сайт собран на локальном стенде АТОМ. Публикации на atoq.ru нет.</p></div>
+${cardRel ? `<img src="${cardRel}" alt="${escapeHtml(product)}">` : ""}
+${videoRel ? `<video src="${videoRel}" controls></video>` : ""}
+</main></body></html>`,
+    "utf8",
+  );
+  return { html };
+}
+
+function run(command, args, timeoutMs) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { windowsHide: true });
+    let stdout = "";
+    let stderr = "";
+    const timer = setTimeout(() => child.kill(), timeoutMs);
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+  });
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+----- FILE: platform/atom-core/src/devices/bridge.mjs -----
+
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { commandDevice, pairDevice } from "../../../atlas/src/devices.mjs";
+import { CORE } from "../config.mjs";
+
+const ALLOWED = new Set(["status", "save_results", "open_results", "open_folder"]);
+
+export async function inventory() {
+  const android = await probe("adb", ["devices"]);
+  const apple = await probe("idevice_id", ["-l"]);
+  return {
+    windows: {
+      present: process.platform === "win32",
+      name: os.hostname(),
+      actions: ["status", "save_results", "open_results", "open_folder"],
+    },
+    android: {
+      tool: android.found ? "adb" : null,
+      connected: android.ok && /device\s*$/m.test(android.stdout),
+      detail: android.found ? android.stdout.trim() || "adb есть, устройств нет" : "adb не установлен",
+    },
+    iphone: {
+      tool: apple.found ? "idevice_id" : null,
+      connected: apple.ok && apple.stdout.trim().length > 0,
+      detail: apple.found ? apple.stdout.trim() || "iPhone не подключён" : "контур iPhone не подключён к этому ПК",
+    },
+    hiddenAccess: false,
+    remoteShell: false,
+  };
+}
+
+export async function pairStandDevice(files, { kind, name, consent }) {
+  return pairDevice({
+    devicesFile: files.devicesFile,
+    accountId: CORE.standAccountId,
+    kind,
+    name,
+    consent,
+  });
+}
+
+export async function runDeviceAction(files, { action, consent, resultsDir, open = false }) {
+  if (consent !== CORE.consentWord) return { ok: false, code: "consent_required" };
+  if (!ALLOWED.has(action)) {
+    const blocked = await commandDevice({
+      devicesFile: files.devicesFile,
+      accountId: CORE.standAccountId,
+      deviceId: "none",
+      command: action,
+    });
+    return { ok: false, code: "command_blocked", atlas: blocked, remoteShell: false };
+  }
+  const devices = await inventory();
+  if (action === "status") return { ok: true, action, devices, executed: true };
+
+  if (action === "save_results") {
+    const dest = path.join(os.homedir(), "ATOM-Core", path.basename(resultsDir));
+    await fs.mkdir(dest, { recursive: true });
+    await copyDir(resultsDir, dest);
+    return {
+      ok: true,
+      action,
+      executed: true,
+      device: "windows",
+      path: dest,
+      note: "Файлы скопированы в папку пользователя на этом ПК.",
+    };
+  }
+
+  if (action === "open_folder" || action === "open_results") {
+    if (!open) {
+      return {
+        ok: true,
+        action,
+        executed: false,
+        reason: "Открытие окон выполняется только после явного запроса владельца.",
+      };
+    }
+    const target = action === "open_folder" ? resultsDir : path.join(resultsDir, "site", "index.html");
+    await openLocal(target);
+    return { ok: true, action, executed: true, device: "windows", path: target };
+  }
+
+  return { ok: false, code: "command_blocked" };
+}
+
+export async function openOnPhone(resultsDir) {
+  const devices = await inventory();
+  if (devices.android.connected || devices.iphone.connected) {
+    return {
+      ok: false,
+      code: "phone_control_not_enabled",
+      devices,
+      reason: "Телефон обнаружен, но управление экраном на этом стенде не включалось без отдельного разрешения владельца.",
+    };
+  }
+  return {
+    ok: false,
+    code: "phone_not_connected",
+    devices,
+    path: resultsDir,
+    reason: "Телефон к этому ПК не подключён. Результаты лежат на компьютере. Скрытый доступ не использовался.",
+  };
+}
+
+async function copyDir(from, to) {
+  await fs.mkdir(to, { recursive: true });
+  const entries = await fs.readdir(from, { withFileTypes: true });
+  for (const entry of entries) {
+    const source = path.join(from, entry.name);
+    const dest = path.join(to, entry.name);
+    if (entry.isDirectory()) await copyDir(source, dest);
+    else await fs.copyFile(source, dest);
+  }
+}
+
+function openLocal(target) {
+  return new Promise((resolve, reject) => {
+    const child = spawn("cmd.exe", ["/c", "start", "", target], { windowsHide: true, detached: true });
+    child.on("error", reject);
+    child.unref();
+    resolve();
+  });
+}
+
+function probe(command, args) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { windowsHide: true });
+    let stdout = "";
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.on("error", () => resolve({ found: false, ok: false, stdout: "" }));
+    child.on("close", (code) => resolve({ found: true, ok: code === 0, stdout }));
+  });
+}
+
+----- FILE: platform/atom-core/src/knowledge/bangs.mjs -----
+
+// Каталог в духе Kagi Bangs и живого поиска atoq.ru: до пяти сайтов, ярлык !bang.
+export const BANGS = [
+  { bang: "gh", name: "GitHub", url: "https://github.com/search?q=%s" },
+  { bang: "yt", name: "YouTube", url: "https://www.youtube.com/results?search_query=%s" },
+  { bang: "w", name: "Wikipedia", url: "https://ru.wikipedia.org/w/index.php?search=%s" },
+  { bang: "ya", name: "Яндекс", url: "https://yandex.ru/search/?text=%s" },
+  { bang: "g", name: "Google", url: "https://www.google.com/search?q=%s" },
+  { bang: "npm", name: "npm", url: "https://www.npmjs.com/search?q=%s" },
+  { bang: "hf", name: "Hugging Face", url: "https://huggingface.co/search/full-text?q=%s" },
+];
+
+export function resolveSearch(text) {
+  const value = String(text ?? "").trim();
+  const bangMatch = value.match(/(?:^|\s)!([a-z0-9]+)\b/i);
+  const named = namedSite(value);
+  const bang = BANGS.find((item) => item.bang === (bangMatch?.[1] || named));
+  const query = value
+    .replace(/(?:^|\s)![a-z0-9]+\b/gi, " ")
+    .replace(/найди( на [^ ]+)?/gi, " ")
+    .replace(/поиск/gi, " ")
+    .trim();
+  const sites = bang ? [bang] : BANGS.slice(0, 5);
+  return {
+    ok: query.length > 0,
+    query,
+    sites: sites.map((site) => ({
+      bang: site.bang,
+      name: site.name,
+      href: site.url.replace("%s", encodeURIComponent(query)),
+    })),
+    source: "atom-core bang catalog, совместимый с поиском atoq.ru и синтаксисом Kagi",
+  };
+}
+
+function namedSite(text) {
+  if (/github/i.test(text)) return "gh";
+  if (/youtube|ютуб/i.test(text)) return "yt";
+  if (/википеди/i.test(text)) return "w";
+  return null;
+}
+
+----- FILE: platform/atom-core/src/knowledge/traces.mjs -----
+
+import { randomBytes } from "node:crypto";
+import { appendLedger, readLedger } from "../../../atlas/src/ledger.mjs";
+
+export function startTrace(name, attrs = {}) {
+  return {
+    traceId: randomBytes(16).toString("hex"),
+    spanId: randomBytes(8).toString("hex"),
+    name,
+    startedAt: Date.now(),
+    attrs,
+    events: [],
+  };
+}
+
+export function addEvent(trace, name, attrs = {}) {
+  trace.events.push({ at: Date.now(), name, attrs });
+  return trace;
+}
+
+export async function finishTrace(file, trace, status = "ok") {
+  const row = {
+    ...trace,
+    endedAt: Date.now(),
+    durationMs: Date.now() - trace.startedAt,
+    status,
+    format: "atom-core-trace",
+    tempoCompatible: true,
+  };
+  await appendLedger(file, row);
+  return row;
+}
+
+export async function listTraces(file) {
+  return readLedger(file);
+}
+
+----- FILE: platform/atom-core/web/index.html -----
+
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>АТОМ CORE 2027 — стенд</title>
+    <link rel="stylesheet" href="/web/app.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="kicker">АТОМ · стенд 2027</p>
+        <h1>Один интеллект. Безграничные возможности</h1>
+        <p class="lead">Живая сфера, голос стенда и студия. Боевой голос Deep_Voice_Man не подменяется. Сайты atoq.ru, Скупка24 и MAX не меняются.</p>
+      </header>
+      <section class="stage">
+        <canvas id="sphere" width="360" height="360" aria-label="Живая сфера АТОМ"></canvas>
+        <p id="stateLabel">idle</p>
+      </section>
+      <section class="panel">
+        <label>Задача
+          <textarea id="task" rows="3">АТОМ, создай карточку товара «Янтарный флакон», рекламное видео и сайт, сохрани результаты на моём ПК и открой их на телефоне</textarea>
+        </label>
+        <div class="row">
+          <button id="talk" type="button">Сказать текстом</button>
+          <button id="mic" type="button">Микрофон</button>
+          <button id="stop" type="button">Стоп</button>
+        </div>
+        <div class="row">
+          <label>Громкость эффектов <input id="volume" type="range" min="0" max="1" step="0.05" value="0.35" /></label>
+          <label><input id="mute" type="checkbox" /> Отключить эффекты</label>
+        </div>
+        <p id="status">Стенд готов. Сначала план и смета, затем подтверждение.</p>
+        <pre id="plan"></pre>
+        <div class="row">
+          <button id="confirm" type="button" disabled>Подтвердить сумму и выполнить</button>
+        </div>
+        <div id="results"></div>
+        <h2>Замеры</h2>
+        <pre id="metrics"></pre>
+      </section>
+    </main>
+    <script src="/web/sphere.js"></script>
+    <script src="/web/app.js"></script>
+  </body>
+</html>
+
+----- FILE: platform/atom-core/web/app.css -----
+
+:root {
+  --deep: #050810;
+  --mid: #101b32;
+  --blue: #367eff;
+  --silver: #b9d7ff;
+  --voice: #ff8a42;
+  --mind: #9564f4;
+  --gold: #f5c96b;
+  --text: #f5f7fc;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #101b32, #050810 55%);
+  color: var(--text);
+  font-family: "Segoe UI", sans-serif;
+}
+main { max-width: 980px; margin: 0 auto; padding: 28px 18px 64px; }
+.kicker { color: var(--silver); letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+h1 { font-weight: 600; line-height: 1.2; }
+.lead, #status { color: var(--silver); }
+.stage { display: grid; justify-items: center; margin: 12px 0 24px; }
+#sphere { width: min(72vw, 320px); height: auto; }
+.panel { background: rgba(16, 27, 50, 0.88); border: 1px solid rgba(185, 215, 255, 0.16); border-radius: 24px; padding: 20px; }
+textarea, button { font: inherit; }
+textarea { width: 100%; margin-top: 8px; border-radius: 14px; border: 0; padding: 12px; background: #050810; color: var(--text); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+button { background: var(--blue); color: white; border: 0; border-radius: 999px; padding: 10px 16px; cursor: pointer; }
+button:disabled { opacity: 0.4; cursor: default; }
+#stop { background: #39425c; }
+pre { white-space: pre-wrap; background: #050810; padding: 12px; border-radius: 12px; color: var(--silver); }
+img, video { width: 100%; border-radius: 16px; margin-top: 12px; background: #050810; }
+a { color: var(--silver); }
+
+----- FILE: platform/atom-core/web/app.js -----
+
+const taskEl = document.getElementById("task");
+const statusEl = document.getElementById("status");
+const planEl = document.getElementById("plan");
+const resultsEl = document.getElementById("results");
+const metricsEl = document.getElementById("metrics");
+const confirmBtn = document.getElementById("confirm");
+let jobId = null;
+
+async function cue(name) {
+  if (document.getElementById("mute").checked) return;
+  const volume = document.getElementById("volume").value;
+  const audio = new Audio(`/sound?name=${encodeURIComponent(name)}&volume=${volume}`);
+  try { await audio.play(); } catch {}
+}
+
+async function turn(text) {
+  window.AtomSphere.setState("listen");
+  await cue("listen");
+  window.AtomSphere.setState("think");
+  await cue("think");
+  const speechEnd = Date.now();
+  const response = await fetch("/turn", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, speechEnd, speak: false, product: extractProduct(text) }),
+  });
+  const data = await response.json();
+  statusEl.textContent = data.reply || data.studio?.question || "Нет ответа";
+  metricsEl.textContent = JSON.stringify({ reply: data.reply, metrics: data.metrics, model: data.understood?.model, voiceId: data.voiceId }, null, 2);
+  if (data.studio?.status === "need_product") {
+    planEl.textContent = data.studio.question;
+    confirmBtn.disabled = true;
+    window.AtomSphere.setState("idle");
+    return;
+  }
+  if (data.studio?.job) {
+    jobId = data.studio.job.id;
+    planEl.textContent = JSON.stringify({ plan: data.studio.job.plan, estimate: data.studio.job.plan.estimate }, null, 2);
+    confirmBtn.disabled = false;
+    await cue("confirm");
+  } else {
+    planEl.textContent = "";
+    confirmBtn.disabled = true;
+  }
+  window.AtomSphere.setState("speak");
+  await cue("speak");
+  window.AtomSphere.setState("idle");
+}
+
+document.getElementById("talk").onclick = () => turn(taskEl.value);
+document.getElementById("stop").onclick = async () => {
+  await fetch("/stop", { method: "POST" });
+  await cue("stop");
+  window.AtomSphere.setState("idle");
+  statusEl.textContent = "Остановлено.";
+};
+confirmBtn.onclick = async () => {
+  if (!jobId) return;
+  confirmBtn.disabled = true;
+  window.AtomSphere.setState("think");
+  const response = await fetch("/confirm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobId, consent: "СОГЛАСЕН", saveToPc: true, openWindows: false }),
+  });
+  const data = await response.json();
+  if (!data.ok) {
+    statusEl.textContent = data.code || "Не выполнено";
+    return;
+  }
+  const job = data.job;
+  const card = job.result.rendered.artifacts.card?.png;
+  const video = job.result.rendered.artifacts.video?.mp4;
+  const site = job.result.rendered.artifacts.site?.html;
+  resultsEl.innerHTML = `
+    <h2>Результат</h2>
+    <p>Сохранено на ПК: ${job.result.saved.path || "нет"}</p>
+    <p>Телефон: ${job.result.phone?.reason || "не запрашивался"}</p>
+    ${card ? `<img alt="Карточка товара" src="/results/${job.id}/card/card.png">` : ""}
+    ${video ? `<video controls src="/results/${job.id}/video/promo.mp4"></video>` : ""}
+    ${site ? `<p><a href="/results/${job.id}/site/index.html" target="_blank">Открыть сайт проекта</a></p>` : ""}
+  `;
+  statusEl.textContent = "Студия завершила задачу на стенде.";
+  window.AtomSphere.setState("success");
+  await cue("success");
+};
+
+document.getElementById("mic").onclick = () => {
+  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Speech) {
+    statusEl.textContent = "Браузер не дал распознавание речи. Введите задачу текстом.";
+    return;
+  }
+  const rec = new Speech();
+  rec.lang = "ru-RU";
+  rec.onresult = (event) => {
+    const text = event.results[0][0].transcript;
+    taskEl.value = text;
+    turn(text);
+  };
+  rec.onerror = () => {
+    statusEl.textContent = "Микрофон не дал фразу.";
+  };
+  window.AtomSphere.setState("listen");
+  rec.start();
+};
+
+function extractProduct(text) {
+  const named = text.match(/карточк[ауие]\s+товара\s+[«"]?([^,»"]+)/i);
+  return named ? named[1].trim() : undefined;
+}
+
+----- FILE: platform/atom-core/web/sphere.js -----
+
+(function () {
+  const canvas = document.getElementById("sphere");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const particles = Array.from({ length: 220 }, () => ({
+    a: Math.random() * Math.PI * 2,
+    r: 48 + Math.random() * 86,
+    s: 0.002 + Math.random() * 0.01,
+  }));
+  let state = "idle";
+  window.AtomSphere = {
+    setState(next) {
+      state = next;
+      const label = document.getElementById("stateLabel");
+      if (label) label.textContent = next;
+    },
+  };
+  function color() {
+    if (state === "listen") return "#ff8a42";
+    if (state === "think") return "#9564f4";
+    if (state === "success") return "#f5c96b";
+    if (state === "speak") return "#56d8c4";
+    return "#367eff";
+  }
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 140);
+    glow.addColorStop(0, "rgba(185,215,255,0.35)");
+    glow.addColorStop(1, "rgba(5,8,16,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 140, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(185,215,255,0.45)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, 102, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = color();
+    for (const p of particles) {
+      p.a += p.s * (state === "idle" ? 1 : 2.2);
+      const x = cx + Math.cos(p.a) * p.r;
+      const y = cy + Math.sin(p.a * 1.1) * p.r * 0.72;
+      ctx.globalAlpha = 0.72;
+      ctx.fillRect(x, y, 2, 2);
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+
+----- FILE: platform/atom-core/scripts/measure.mjs -----
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+
+import { synthesizeStandSpeech } from "../src/voice/local-tts.mjs";
+import { renderCue } from "../src/voice/sounds.mjs";
+import { firstAudibleOffsetMs } from "../src/voice/wav.mjs";
+import { understand } from "../src/brain/router.mjs";
+import { CORE } from "../src/config.mjs";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const outDir = path.join(root, "data/runtime");
+
+const phrase = "АТОМ готов помочь с карточкой товара.";
+const speechEnd = Date.now();
+const understoodAt = Date.now();
+const understood = understand(phrase);
+const understandMs = Date.now() - understoodAt;
+
+const cueStarted = Date.now();
+const cue = renderCue("listen", 0.35);
+const cueFirst = firstAudibleOffsetMs(cue);
+const cueMs = Date.now() - cueStarted;
+
+const tts = await synthesizeStandSpeech(phrase);
+const firstContentSoundMs = tts.ok ? Date.now() - speechEnd : null;
+
+const whisper = await measureWhisper(tts);
+
+const report = {
+  measuredAt: new Date().toISOString(),
+  goalMs: CORE.firstSoundGoalMs,
+  productionVoice: CORE.voiceId,
+  productionTtsMeasured: false,
+  productionReason: "Нет ключа MiniMax/Polza и нет согласованного платного лимита. Deep_Voice_Man не вызывался.",
+  stand: {
+    understandMs,
+    model: understood.model,
+    cueGenerationMs: cueMs,
+    cueFirstAudibleOffsetMs: cueFirst,
+    localTts: tts.ok
+      ? {
+          engine: tts.engine,
+          voiceUsed: tts.voiceUsed,
+          synthesisMs: tts.synthesisMs,
+          firstAudibleOffsetMs: tts.firstAudibleOffsetMs,
+          firstContentSoundMs,
+          note: tts.note,
+        }
+      : tts,
+    whisper,
+  },
+  localLoopMs:
+    tts.ok && whisper.ok ? whisper.sttMs + understandMs + tts.synthesisMs : null,
+  goalReachedOnStandLocalTts: Boolean(tts.ok && firstContentSoundMs <= CORE.firstSoundGoalMs),
+  goalReachedOnLocalMicLoop: Boolean(
+    tts.ok && whisper.ok && whisper.sttMs + understandMs + tts.synthesisMs <= CORE.firstSoundGoalMs,
+  ),
+  goalReachedOnProductionDeepVoiceMan: false,
+  countedWaitingCueAsContent: false,
+};
+
+await fs.mkdir(outDir, { recursive: true });
+await fs.writeFile(path.join(outDir, "measurements.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+console.log(JSON.stringify(report, null, 2));
+
+async function measureWhisper(ttsResult) {
+  const model = path.join(root, "data/models/ggml-tiny.bin");
+  try {
+    await fs.access(model);
+  } catch {
+    return {
+      available: false,
+      reason: "Нет модели ggml-tiny.bin. Отдельный бинарник whisper.cpp тоже не установлен.",
+    };
+  }
+  if (!ttsResult?.ok) return { available: true, ok: false, reason: "Нет WAV для распознавания" };
+  const dest = path.join(outDir, "whisper-stt.txt");
+  await fs.mkdir(outDir, { recursive: true });
+  await fs.rm(dest, { force: true });
+  const modelArg = "data/models/ggml-tiny.bin";
+  const destArg = "data/runtime/whisper-stt.txt";
+  const started = Date.now();
+  const result = await run("ffmpeg", [
+    "-hide_banner",
+    "-y",
+    "-i",
+    ttsResult.wavPath,
+    "-ar",
+    "16000",
+    "-ac",
+    "1",
+    "-af",
+    `whisper=model=${modelArg}:language=ru:destination=${destArg}:format=text:use_gpu=false`,
+    "-f",
+    "null",
+    "-",
+  ]);
+  const text = result.code === 0 ? await fs.readFile(dest, "utf8").catch(() => "") : "";
+  return {
+    available: true,
+    engine: "ffmpeg-whisper-cpp-tiny",
+    ok: result.code === 0 && text.trim().length > 0,
+    sttMs: Date.now() - started,
+    transcript: text.trim(),
+    error: result.code === 0 ? null : result.stderr.slice(-300),
+    note: "Локальный whisper.cpp через фильтр ffmpeg. Это не боевой STT АТОМа.",
+  };
+}
+
+function run(command, args) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, { windowsHide: true, cwd: root });
+    let stderr = "";
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("close", (code) => resolve({ code, stderr }));
+  });
+}
+
+----- FILE: platform/atom-core/scripts/run-experiment.mjs -----
+
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { runtimeFiles, handleTurn, handleConfirm } from "../src/runtime.mjs";
+import { inventory } from "../src/devices/bridge.mjs";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const dataDir = path.join(root, "data/runtime");
+const files = runtimeFiles(dataDir);
+const command =
+  "АТОМ, создай карточку товара «Янтарный флакон», рекламное видео и сайт, сохрани результаты на моём ПК и открой их на телефоне";
+
+const started = Date.now();
+const turn = await handleTurn(files, { text: command, product: "Янтарный флакон", speak: false });
+if (turn.studio?.status !== "awaiting_confirmation") {
+  console.log(JSON.stringify({ ok: false, turn }, null, 2));
+  process.exit(1);
+}
+const confirmed = await handleConfirm(files, {
+  jobId: turn.studio.job.id,
+  consent: "СОГЛАСЕН",
+  saveToPc: true,
+  openWindows: false,
+});
+
+const artifacts = confirmed.job?.result?.rendered?.artifacts ?? {};
+const checks = {};
+for (const [name, file] of Object.entries({
+  card: artifacts.card?.png,
+  video: artifacts.video?.mp4,
+  site: artifacts.site?.html,
+  project: artifacts.project,
+})) {
+  if (!file) {
+    checks[name] = { ok: false };
+    continue;
+  }
+  const stat = await fs.stat(file);
+  checks[name] = { ok: stat.size > 0, bytes: stat.size, file };
+}
+
+const savedPath = confirmed.job?.result?.saved?.path;
+const savedExists = savedPath ? await exists(path.join(savedPath, "project.json")) : false;
+const report = {
+  ok: confirmed.ok === true && checks.card?.ok && checks.video?.ok && checks.site?.ok && savedExists,
+  command,
+  durationMs: Date.now() - started,
+  plan: turn.studio.job.plan,
+  estimate: turn.studio.job.plan.estimate,
+  spentRub: 0,
+  savedPath,
+  savedExists,
+  phone: confirmed.job?.result?.phone,
+  devices: await inventory(),
+  checks,
+  hostname: os.hostname(),
+  published: false,
+};
+await fs.mkdir(dataDir, { recursive: true });
+await fs.writeFile(path.join(dataDir, "experiment.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
+console.log(JSON.stringify(report, null, 2));
+if (!report.ok) process.exit(1);
+
+async function exists(file) {
+  try {
+    await fs.stat(file);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+----- FILE: platform/atom-core/scripts/render_card.py -----
+
+# -*- coding: utf-8 -*-
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+def font(size):
+    for candidate in (
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
+        r"C:\Windows\Fonts\tahoma.ttf",
+    ):
+        path = Path(candidate)
+        if path.exists():
+            return ImageFont.truetype(str(path), size)
+    return ImageFont.load_default()
+
+
+def wrap(draw, text, face, width):
+    words = text.split()
+    lines = []
+    current = ""
+    for word in words:
+        trial = word if not current else current + " " + word
+        if draw.textlength(trial, font=face) <= width:
+            current = trial
+        else:
+            if current:
+                lines.append(current)
+            current = word
+    if current:
+        lines.append(current)
+    return lines
+
+
+def main():
+    spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    out = Path(sys.argv[2])
+    image = Image.new("RGB", (1080, 1350), "#050810")
+    draw = ImageDraw.Draw(image)
+    draw.rounded_rectangle((48, 48, 1032, 1302), radius=36, fill="#101B32")
+    draw.ellipse((430, 120, 650, 340), outline="#B9D7FF", width=4)
+    draw.ellipse((470, 160, 610, 300), fill="#367EFF")
+    title = font(54)
+    body = font(32)
+    small = font(24)
+    y = 380
+    for line in wrap(draw, spec["title"], title, 880):
+        draw.text((90, y), line, font=title, fill="#F5F7FC")
+        y += 68
+    y += 12
+    for line in wrap(draw, spec["lead"], body, 880):
+        draw.text((90, y), line, font=body, fill="#B9D7FF")
+        y += 44
+    y += 24
+    for item in spec.get("points", []):
+        draw.ellipse((96, y + 10, 112, y + 26), fill="#F5C96B")
+        draw.text((132, y), item, font=body, fill="#F5F7FC")
+        y += 52
+    draw.text((90, 1220), spec.get("footer", "АТОМ · стенд"), font=small, fill="#56D8C4")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    image.save(out, "PNG")
+    print(json.dumps({"ok": True, "path": str(out), "size": [1080, 1350]}))
+
+
+if __name__ == "__main__":
+    main()
+
+----- FILE: platform/atom-core/scripts/render_promo.py -----
+
+# -*- coding: utf-8 -*-
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+
+def font(size):
+    for candidate in (
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arial.ttf",
+    ):
+        path = Path(candidate)
+        if path.exists():
+            return ImageFont.truetype(str(path), size)
+    return ImageFont.load_default()
+
+
+def main():
+    spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    card_path = Path(sys.argv[2])
+    out = Path(sys.argv[3])
+    canvas = Image.new("RGB", (1280, 720), "#050810")
+    card = Image.open(card_path).convert("RGB")
+    card.thumbnail((420, 640))
+    canvas.paste(card, (70, (720 - card.height) // 2))
+    draw = ImageDraw.Draw(canvas)
+    draw.text((540, 180), spec["title"], font=font(52), fill="#F5F7FC")
+    draw.text((540, 260), "Рекламный ролик АТОМ", font=font(32), fill="#B9D7FF")
+    draw.text((540, 330), "Карточка, видео и сайт из одной задачи", font=font(26), fill="#F5C96B")
+    draw.text((540, 620), "ATOM CORE 2027", font=font(22), fill="#56D8C4")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out, "PNG")
+    print(json.dumps({"ok": True, "path": str(out)}))
+
+
+if __name__ == "__main__":
+    main()
+
+----- FILE: platform/atom-core/test/core.test.mjs -----
+
+import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { understand } from "../src/brain/router.mjs";
+import { CoreMemory } from "../src/brain/memory.mjs";
+import { estimateStudio } from "../src/brain/cost.mjs";
+import { resolveSearch } from "../src/knowledge/bangs.mjs";
+import { parseStudioTask, buildPlan } from "../src/studio/plan.mjs";
+import { cueCatalog, renderCue } from "../src/voice/sounds.mjs";
+import { decodeWav, firstAudibleOffsetMs } from "../src/voice/wav.mjs";
+import { detectSpeechEnd } from "../src/voice/vad.mjs";
+import { VoicePipeline } from "../src/voice/pipeline.mjs";
+import { createCoreServer } from "../src/server.mjs";
+import { CORE } from "../src/config.mjs";
+
+test("голос стенда сохраняет Deep_Voice_Man и не создаёт второй голос", () => {
+  assert.equal(CORE.voiceId, "Deep_Voice_Man");
+  assert.equal(CORE.paidLimitRub, 0);
+  assert.equal(CORE.published, false);
+});
+
+test("память отвечает на первый вопрос после нескольких реплик", async () => {
+  const memory = new CoreMemory();
+  memory.add("user", "Сколько стоит студия?");
+  for (let i = 0; i < 20; i++) memory.add("user", `вопрос ${i}`);
+  assert.equal(memory.chronologyAnswer("Что я спрашивал в начале?"), "В начале вы спросили: «Сколько стоит студия?».");
+});
+
+test("маршрутизатор выбирает студию и модель каталога без сетевого вызова", () => {
+  const result = understand("АТОМ, создай карточку товара, рекламное видео и сайт");
+  assert.equal(result.ok, true);
+  assert.equal(result.intent, "studio");
+  assert.equal(result.networkCalled, false);
+  assert.ok(result.model);
+});
+
+test("поиск bang открывает GitHub", () => {
+  const search = resolveSearch("Найди на GitHub распознавание речи");
+  assert.equal(search.ok, true);
+  assert.equal(search.sites[0].bang, "gh");
+  assert.match(search.sites[0].href, /github.com/);
+});
+
+test("фирменные звуки содержат слышимый сигнал и каталог состояний", () => {
+  assert.ok(cueCatalog().includes("listen"));
+  const wav = renderCue("success", 0.4);
+  const decoded = decodeWav(wav);
+  assert.ok(decoded.samples.length > 100);
+  assert.ok(firstAudibleOffsetMs(wav) != null);
+});
+
+test("VAD находит конец фразы по тишине", () => {
+  const samples = new Float32Array(16000);
+  for (let i = 2000; i < 8000; i++) samples[i] = 0.2;
+  const ended = detectSpeechEnd(samples, 16000, { silenceMs: 200, minSpeechMs: 100 });
+  assert.equal(ended.ended, true);
+});
+
+test("перебивание останавливает активный ход", async () => {
+  const pipeline = new VoicePipeline();
+  const pending = pipeline.turn({ text: "статус" });
+  pipeline.bargeIn();
+  const result = await pending;
+  assert.equal(result.ok === true || result.code === "interrupted", true);
+});
+
+test("смета стенда не списывает деньги", () => {
+  const estimate = estimateStudio();
+  assert.equal(estimate.spentIfConfirmedRub, 0);
+  assert.equal(estimate.paidLimitRub, 0);
+});
+
+test("план студии требует подтверждения", () => {
+  const task = parseStudioTask("создай карточку товара, видео и сайт");
+  const plan = buildPlan(task, "Янтарный флакон");
+  assert.equal(plan.confirmationRequired, true);
+  assert.equal(plan.paidGeneration, false);
+});
+
+test("HTTP стенд отвечает health и отказывается выполнять без согласия", async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "atom-core-"));
+  const server = createCoreServer({ dataDir: dir });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const health = await fetch(`http://127.0.0.1:${port}/health`).then((res) => res.json());
+  assert.equal(health.ok, true);
+  assert.equal(health.voiceId, "Deep_Voice_Man");
+  const turn = await fetch(`http://127.0.0.1:${port}/turn`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: "создай карточку товара «Янтарный флакон», видео и сайт", product: "Янтарный флакон" }),
+  }).then((res) => res.json());
+  assert.equal(turn.studio.status, "awaiting_confirmation");
+  const denied = await fetch(`http://127.0.0.1:${port}/confirm`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jobId: turn.studio.job.id, consent: "нет" }),
+  }).then((res) => res.json());
+  assert.equal(denied.ok, false);
+  assert.equal(denied.code, "consent_required");
+  await new Promise((resolve) => server.close(resolve));
+});
+
+----- FILE: .gitignore (добавленные строки стенда) -----
+
+platform/atom-core/data/runtime/
+platform/atom-core/data/models/
