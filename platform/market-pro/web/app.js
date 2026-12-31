@@ -24,7 +24,10 @@ const photoSrc = (src) => {
 
 const api = async (path, options = {}) => {
   const headers = { "content-type": "application/json", ...(options.headers || {}) };
-  if (state.session) headers.authorization = `Bearer ${state.session}`;
+  if (state.session) {
+    headers.authorization = `Bearer ${state.session}`;
+    headers["x-market-token"] = state.session;
+  }
   const res = await fetch(path, { ...options, headers });
   return res.json();
 };

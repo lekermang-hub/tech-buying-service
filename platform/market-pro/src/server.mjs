@@ -696,6 +696,8 @@ async function serveWeb(res, relative) {
 }
 
 function bearer(req) {
+  const custom = String(req.headers["x-market-token"] || "").trim();
+  if (custom) return custom;
   const header = req.headers.authorization ?? "";
   return header.startsWith("Bearer ") ? header.slice(7) : "";
 }
@@ -704,7 +706,7 @@ function send(res, status, body) {
   res.writeHead(status, {
     "content-type": "application/json; charset=utf-8",
     "access-control-allow-origin": "*",
-    "access-control-allow-headers": "content-type, authorization",
+    "access-control-allow-headers": "content-type, authorization, x-market-token",
     "access-control-allow-methods": "GET, POST, OPTIONS",
     ...securityHeaders(),
   });

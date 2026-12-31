@@ -6,7 +6,7 @@ async function api(path, options = {}) {
   const token = localStorage.getItem(tokenKey) || "";
   const res = await fetch(path, {
     ...options,
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, ...(options.headers || {}) },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token}`, "x-market-token": token, ...(options.headers || {}) },
   });
   return res.json();
 }

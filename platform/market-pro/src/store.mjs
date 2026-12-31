@@ -99,41 +99,92 @@ export function runtimeFile(dataDir) {
   return path.join(dataDir, "market-state.json");
 }
 
+function s3Bucket() {
+  return process.env.MARKET_S3_BUCKET || "";
+}
+
+function s3Key() {
+  return process.env.MARKET_S3_KEY || "market-state.json";
+}
+
+let cachedIam = { token: "", expiresAt: 0 };
+
+async function iamToken() {
+  if (process.env.MARKET_IAM_TOKEN) return process.env.MARKET_IAM_TOKEN;
+  if (cachedIam.token && Date.now() < cachedIam.expiresAt) return cachedIam.token;
+  const response = await fetch("http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token", {
+    headers: { "Metadata-Flavor": "Google" },
+  });
+  if (!response.ok) throw new Error("iam_token");
+  const payload = await response.json();
+  cachedIam = {
+    token: payload.access_token,
+    expiresAt: Date.now() + Math.max(30, Number(payload.expires_in || 60) - 60) * 1000,
+  };
+  return cachedIam.token;
+}
+
+async function s3Request(method, key, body) {
+  const token = await iamToken();
+  const response = await fetch(`https://storage.yandexcloud.net/${s3Bucket()}/${key}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
+    body,
+  });
+  return response;
+}
+
+function hydrateState(parsed) {
+  return {
+    ...emptyState(),
+    ...parsed,
+    settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+    knowledge: parsed.knowledge?.length ? parsed.knowledge : defaultKnowledge(),
+    notifications: parsed.notifications || [],
+    complaints: parsed.complaints || [],
+    staff: {
+      employees: parsed.staff?.employees || {},
+      assistants: parsed.staff?.assistants || {},
+      tasks: parsed.staff?.tasks || {},
+      sessions: parsed.staff?.sessions || {},
+    },
+    chats: parsed.chats || {},
+    requests: parsed.requests || {},
+    appeals: parsed.appeals || [],
+    communityMessages: parsed.communityMessages || [],
+    referralClicks: parsed.referralClicks || [],
+    quality: parsed.quality || [],
+    rate: parsed.rate || {},
+    expenses: parsed.expenses || [],
+    favorites: parsed.favorites || {},
+    priceWatches: parsed.priceWatches || {},
+    auctions: parsed.auctions || {},
+    exchanges: parsed.exchanges || {},
+    marketingLeads: parsed.marketingLeads || {},
+    pendingMax: parsed.pendingMax || {},
+    webhookSeen: parsed.webhookSeen || {},
+  };
+}
+
 export async function loadState(dataDir) {
+  if (s3Bucket()) {
+    const response = await s3Request("GET", s3Key());
+    if (response.status === 404) {
+      const state = emptyState();
+      await saveState(dataDir, state);
+      return state;
+    }
+    if (!response.ok) throw new Error(`s3_get_${response.status}`);
+    return hydrateState(JSON.parse(await response.text()));
+  }
   await fs.mkdir(dataDir, { recursive: true });
   const file = runtimeFile(dataDir);
   try {
     const raw = await fs.readFile(file, "utf8");
-    const parsed = JSON.parse(raw);
-    return {
-      ...emptyState(),
-      ...parsed,
-      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
-      knowledge: parsed.knowledge?.length ? parsed.knowledge : defaultKnowledge(),
-      notifications: parsed.notifications || [],
-      complaints: parsed.complaints || [],
-      staff: {
-        employees: parsed.staff?.employees || {},
-        assistants: parsed.staff?.assistants || {},
-        tasks: parsed.staff?.tasks || {},
-        sessions: parsed.staff?.sessions || {},
-      },
-      chats: parsed.chats || {},
-      requests: parsed.requests || {},
-      appeals: parsed.appeals || [],
-      communityMessages: parsed.communityMessages || [],
-      referralClicks: parsed.referralClicks || [],
-      quality: parsed.quality || [],
-      rate: parsed.rate || {},
-      expenses: parsed.expenses || [],
-      favorites: parsed.favorites || {},
-      priceWatches: parsed.priceWatches || {},
-      auctions: parsed.auctions || {},
-      exchanges: parsed.exchanges || {},
-      marketingLeads: parsed.marketingLeads || {},
-      pendingMax: parsed.pendingMax || {},
-      webhookSeen: parsed.webhookSeen || {},
-    };
+    return hydrateState(JSON.parse(raw));
   } catch (error) {
     if (error && error.code === "ENOENT") {
       const state = emptyState();
@@ -145,11 +196,28 @@ export async function loadState(dataDir) {
 }
 
 export async function saveState(dataDir, state) {
+  const raw = JSON.stringify(state, null, 2);
+  if (s3Bucket()) {
+    const response = await s3Request("PUT", s3Key(), raw);
+    if (!response.ok) throw new Error(`s3_put_${response.status}`);
+    return;
+  }
   await fs.mkdir(dataDir, { recursive: true });
   const file = runtimeFile(dataDir);
   const tmp = `${file}.${process.pid}.tmp`;
-  await fs.writeFile(tmp, JSON.stringify(state, null, 2), "utf8");
+  await fs.writeFile(tmp, raw, "utf8");
   await fs.rename(tmp, file);
+}
+
+export async function backupRemoteState() {
+  if (!s3Bucket()) return false;
+  const current = await s3Request("GET", s3Key());
+  if (current.status === 404) return false;
+  if (!current.ok) throw new Error(`s3_get_${current.status}`);
+  const stamp = new Date().toISOString().replaceAll(":", "").replaceAll(".", "");
+  const copied = await s3Request("PUT", `backups/market-state-${stamp}.json`, await current.text());
+  if (!copied.ok) throw new Error(`s3_backup_${copied.status}`);
+  return true;
 }
 
 export function audit(state, actorId, action, detail = {}) {
