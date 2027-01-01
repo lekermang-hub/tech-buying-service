@@ -353,7 +353,9 @@ html[data-theme="dark"] .trust-row span { background: var(--card); }
 .photo-pick { display: grid; gap: 8px; }
 .file-btn { display: inline-flex; align-items: center; justify-content: center; width: fit-content; }
 .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-.preview-hero img, .hero.preview-hero img { max-height: 120px; object-fit: cover; }
+.preview-hero img, .hero.preview-hero img { height: 88px; max-height: 88px; object-fit: cover; }
+.preview-hero .hero-copy { padding: 12px 16px 14px; }
+.preview-hero h1 { font-size: 24px; }
 .steps-plain { margin: 8px 0 12px 18px; padding: 0; color: var(--muted); }
 .steps-plain li { margin: 4px 0; }
 .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }

@@ -94,7 +94,7 @@ function listingTitle(text, modelTitle, storageGb, price) {
     return [modelTitle || String(text || "").slice(0, 80), storageGb ? `${storageGb} ГБ` : ""].filter(Boolean).join(" ");
   }
   let value = String(text || "")
-    .replace(/\b(продам|продаю|куплю|ищу)\b/gi, " ")
+    .replace(/(^|[^а-яёa-z])(продам|продаю|куплю|ищу)(?![а-яёa-z])/gi, "$1")
     .replace(/(новый|идеал[а-яё]*|хорош[а-яё]*|средн[а-яё]*|плох[а-яё]*|разбит[а-яё]*|потёрт[а-яё]*|потерт[а-яё]*)/gi, " ")
     .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
     .replace(/\b\d{2,4}\s*(?:гб|gb|тб|tb)\b/gi, " ")

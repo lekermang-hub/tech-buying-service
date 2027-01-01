@@ -137,7 +137,7 @@ function previewView() {
       <div class="hero-copy">
         <p class="eyebrow">MARKET PRO</p>
         <h1>Что вы хотите сделать?</h1>
-        <p>Продавец сам ставит цену. Телефон скрыт, пока вы его не откроете. Публикация для частного продавца бесплатная.</p>
+        <p>Цена ваша, телефон скрыт. Частная публикация бесплатная.</p>
       </div>
     </section>
     <div class="trust-row">
@@ -148,7 +148,7 @@ function previewView() {
     <div class="choice">
       <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>1. Продать технику</b><div class="muted">Фото, состояние и ваша цена. Покупатели предложат свою.</div></span></button>
       <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>2. Посмотреть биржу</b><div class="muted">Цены, фото и город без анкеты.</div></span></button>
-      <button class="card menu-card action-card pro" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>3. Я скупаю или перепродаю</b><div class="muted">Своя полка и 7 дней PRO один раз.</div></span></button>
+      <button class="card menu-card action-card pro" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>3. Скупаю и перепродаю</b><div class="muted">Своя полка и 7 дней PRO один раз.</div></span></button>
     </div>
     <div class="card">
       <div class="more-list">

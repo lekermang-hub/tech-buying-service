@@ -30,7 +30,7 @@ test("оптовая партия и количество читаются из 
 test("карточка сохраняет точную модель, а не только бренд", () => {
   assert.equal(parseListingLine("Редми 12").title, "Редми 12");
   assert.equal(parseListingLine("Редми 12").model, "Xiaomi");
-  assert.match(parseListingLine("Продам Samsung Z Fold 5 хорошее 70000").title, /Fold 5/);
+  assert.equal(parseListingLine("Продам Samsung Z Fold 5 хорошее 70000").title, "Samsung Z Fold 5");
   assert.equal(parseListingLine("iPhone 13 128").title, "iPhone 13 128 ГБ");
 });
 
