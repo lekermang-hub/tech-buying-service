@@ -78,6 +78,8 @@ html[data-theme="dark"] .top { background: #17181c; }
 .eyebrow { margin: 0 0 4px; color: var(--accent); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
 .hero.premium { background: var(--card); }
 .filter-card { background: var(--card); }
+.music-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 108px; }
+.music-ico { font-size: 13px; line-height: 1; min-width: 14px; text-align: center; }
 .filter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .filter-head h3 { margin: 0; }
 .filter-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
@@ -135,6 +137,8 @@ html[data-theme="dark"] .top { background: #17181c; }
 }
 .btn:active { background: var(--accent-press); }
 .btn.ghost { background: var(--fill); color: var(--text); }
+.btn.ghost.music-btn.on { background: var(--accent); color: #fff; }
+html[data-theme="dark"] .btn.ghost.music-btn.on { background: var(--accent); color: #fff; }
 .btn.ok { background: var(--ok); color: #fff; }
 .btn.ghost.ok { background: var(--accent); color: #fff; }
 .field { display: flex; flex-direction: column; gap: 6px; margin: 12px 0; font-weight: 500; font-size: 13px; color: var(--tertiary); }
@@ -387,6 +391,8 @@ a.menu-card { text-decoration: none; color: inherit; }
 .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
 @media (max-width: 420px) {
   .brand span { display: none; }
+  .music-word { display: none; }
+  .top .music-btn { min-width: 40px; width: 40px; padding-left: 0; padding-right: 0; justify-content: center; }
 }
 @media (min-width: 860px) {
   .retail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

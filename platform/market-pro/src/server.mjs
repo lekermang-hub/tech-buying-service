@@ -221,8 +221,8 @@ export function createMarketServer({
         res.writeHead(200, { "content-type": packed.type, "cache-control": "public, max-age=3600", ...securityHeaders() });
         return res.end(packed.buf);
       }
-      if (req.method === "GET" && (pages[url.pathname] || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html") || url.pathname.endsWith(".xml"))) {
-        return serveWeb(res, pages[url.pathname] || url.pathname);
+      if ((req.method === "GET" || req.method === "HEAD") && (pages[url.pathname] || url.pathname.startsWith("/assets/") || url.pathname.endsWith(".css") || url.pathname.endsWith(".js") || url.pathname.endsWith(".html") || url.pathname.endsWith(".xml"))) {
+        return serveWeb(res, pages[url.pathname] || url.pathname, req);
       }
       if (req.method === "GET" && url.pathname === "/health") {
         const sync = await withState((state) => {
@@ -1094,12 +1094,13 @@ export function createMarketServer({
   return server;
 }
 
-async function serveWeb(res, relative) {
+async function serveWeb(res, relative, req) {
   const safe = relative.replaceAll("\\", "/");
   if (safe.includes("..")) return send(res, 400, { ok: false, code: "bad_path" });
   const file = path.join(webDir, safe);
   try {
     const body = await fs.readFile(file);
+    if (safe.endsWith(".mp3")) return sendAudio(res, body, req);
     const type = safe.endsWith(".css")
       ? "text/css"
       : safe.endsWith(".js")
@@ -1114,10 +1115,44 @@ async function serveWeb(res, relative) {
                 ? "application/xml"
                 : "text/html";
     res.writeHead(200, { "content-type": `${type}; charset=utf-8`, ...securityHeaders() });
-    res.end(body);
+    res.end(req?.method === "HEAD" ? undefined : body);
   } catch {
     send(res, 404, { ok: false, code: "ui_missing" });
   }
+}
+
+function sendAudio(res, body, req) {
+  const size = body.length;
+  const headers = {
+    "content-type": "audio/mpeg",
+    "accept-ranges": "bytes",
+    "cache-control": "public, max-age=86400",
+    ...securityHeaders(),
+  };
+  const range = String(req?.headers?.range || "");
+  const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match) {
+    res.writeHead(200, { ...headers, "content-length": size });
+    return res.end(req?.method === "HEAD" ? undefined : body);
+  }
+  let start = match[1] ? Number(match[1]) : 0;
+  let end = match[2] ? Number(match[2]) : size - 1;
+  if (!match[1] && match[2]) {
+    start = Math.max(0, size - Number(match[2]));
+    end = size - 1;
+  }
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end < start || start >= size) {
+    res.writeHead(416, { ...headers, "content-range": `bytes */${size}` });
+    return res.end();
+  }
+  end = Math.min(end, size - 1);
+  const slice = body.subarray(start, end + 1);
+  res.writeHead(206, {
+    ...headers,
+    "content-range": `bytes ${start}-${end}/${size}`,
+    "content-length": slice.length,
+  });
+  return res.end(req?.method === "HEAD" ? undefined : slice);
 }
 
 function bearer(req) {

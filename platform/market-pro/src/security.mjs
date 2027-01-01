@@ -77,6 +77,6 @@ export function securityHeaders({ frameAncestors = "https://max.ru https://*.max
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
     "x-dns-prefetch-control": "off",
-    "content-security-policy": `default-src 'self'; img-src 'self' data: https://cdn.poehali.dev https://skypka24.com; script-src 'self' https://st.max.ru; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors ${frameAncestors}`,
+    "content-security-policy": `default-src 'self'; img-src 'self' data: https://cdn.poehali.dev https://skypka24.com; media-src 'self'; script-src 'self' https://st.max.ru; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors ${frameAncestors}`,
   };
 }
