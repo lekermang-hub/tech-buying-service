@@ -83,7 +83,7 @@ a { color: var(--accent-2); }
 .hero img { display: none; }
 .hero.photo img, .hero.preview img { display: block; width: 100%; height: 188px; object-fit: cover; }
 .preview-hero img { height: 220px; }
-.theme-btn { padding: 8px 12px; }
+.theme-btn { padding: 8px 10px; background: rgba(255,255,255,0.92); }
 .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
 .top .theme-btn { white-space: nowrap; padding: 8px 10px; font-size: 13px; }
 .brand { min-width: 0; }
@@ -206,6 +206,26 @@ html[data-theme="dark"] .notice {
   background: #3a2d16;
   color: #ffe9b8;
 }
+.lot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0 20px; }
+.lot-grid .empty { grid-column: 1 / -1; }
+.lot-tile {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  border: 1px solid #ffe1d2;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--text);
+  padding: 0 0 10px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.lot-tile img { width: 100%; height: 118px; object-fit: cover; background: #ffe8dc; }
+.lot-tile strong, .lot-tile b, .lot-tile span { display: block; padding: 0 10px; }
+.lot-tile strong { color: #e23d6a; font-size: 16px; margin-top: 8px; }
+.lot-tile b { font-size: 13px; line-height: 1.3; }
+.lot-tile span { color: var(--muted); font-size: 12px; }
+html[data-theme="dark"] .lot-tile { background: var(--card); border-color: var(--line); }
 .lot img.ph, .gallery img { width: 100%; height: 160px; object-fit: cover; border-radius: 14px; background: #ffe8dc; }
 .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
 .gallery img:first-child { grid-column: 1 / -1; height: 190px; }

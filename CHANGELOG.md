@@ -15,6 +15,12 @@
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - Live bot, shop site, and CRM are not switched by this change.
 
+## 2027-01-01 — MARKET PRO 0.9.0
+
+- The exchange shows listing photos and prices first. City, category, and price filters open from one control.
+- The sell form is shorter: photo, model, price, and condition chips are visible without a long instruction block.
+- Old listings saved as "хорош" are shown as "хорошее".
+
 ## 2027-01-01 — MARKET PRO 0.8.0
 
 - The first screen says the seller sets the price, the phone stays hidden, and a private listing is free.

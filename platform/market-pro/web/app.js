@@ -66,6 +66,11 @@ const ROLE_TITLE = {
 };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const showCondition = (value) => {
+  const text = String(value || "").trim();
+  if (text === "хорош") return "хорошее";
+  return text;
+};
 const readFormPrice = (value) => {
   const raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/(?:₽|руб\.?)$/i, "");
   if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) return Number(raw.replace(/[.,]/g, ""));
@@ -124,7 +129,7 @@ function nav() {
 
 function lotCards(items, emptyText) {
   if (!items?.length) return `<p class="muted">${emptyText}</p>`;
-  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : `${esc(lot.price)} ₽`}</span><i>${esc([lot.city, lot.condition].filter(Boolean).join(" · "))}</i></button>`).join("")}</div>`;
+  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : `${esc(lot.price)} ₽`}</span><i>${esc([lot.city, showCondition(lot.condition)].filter(Boolean).join(" · "))}</i></button>`).join("")}</div>`;
 }
 
 function previewView() {
@@ -449,14 +454,9 @@ function addView() {
     <div class="card">
       <p class="eyebrow">Продажа техники</p>
       <h3>Новое объявление</h3>
-      <p class="muted">Как на сильных площадках: сначала фото и состояние, потом ваша цена. Площадка цену не придумывает и деньги за товар не берёт.</p>
-      <ol class="steps-plain">
-        <li>Сфотографируйте экран, заднюю крышку и дефекты.</li>
-        <li>Напишите модель и свою цену.</li>
-        <li>Отметьте состояние, дефекты и комплект, затем проверьте карточку.</li>
-      </ol>
+      <p class="muted">Фото, модель, ваша цена и состояние. Публикация бесплатная.</p>
       <div class="field photo-pick"><b>Шаг 1. Фото</b>
-        <p class="muted">Нужно от 1 до 5 фото. Лучше: включённый экран, корпус сзади и крупно дефект, если он есть.</p>
+        <p class="muted">От 1 до 5 фото: экран, корпус и дефект, если он есть.</p>
         <label class="btn ghost file-btn">Выбрать фото<input id="lotPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" multiple/></label>
         <p class="notice" id="photoStatus">${esc(state.photoBusy ? "Загружаю фото…" : state.photoNote || (photoCount ? `Фото добавлено: ${photoCount} из 5.` : "Фото ещё не выбраны."))}</p>
         <div class="thumbs">${state.draftPhotos.map((src, i) => `<div class="thumb"><img src="${src}" alt=""/><button type="button" data-rmphoto="${i}">×</button></div>`).join("")}</div>
@@ -465,17 +465,19 @@ function addView() {
       <label class="field"><b>Шаг 3. Ваша цена, ₽</b><input id="lotPrice" inputmode="numeric" placeholder="35000" value="${esc(state.draftPrice)}"/></label>
       <div class="field"><b>Шаг 4. Состояние</b>
         ${chipRow(["как новое", "хорошее", "есть следы", "на запчасти"], state.draftCondition, "data-condition")}
-        <input id="lotCondition" placeholder="или напишите своё состояние" value="${esc(state.draftCondition)}"/>
       </div>
       <div class="field"><b>Дефекты</b>
-        <p class="muted">Отметьте только то, что есть. Если дефектов нет, так и напишите.</p>
         ${chipRow(["дефектов нет", "царапины", "трещина экрана", "не включается"], state.draftDefects, "data-defect")}
-        <input id="lotDefects" placeholder="дефектов нет" value="${esc(state.draftDefects)}"/>
       </div>
       <div class="field"><b>Комплект</b>
         ${chipRow(["только устройство", "коробка и зарядка", "полный комплект"], state.draftKit, "data-kit")}
-        <input id="lotKit" placeholder="что отдаёте вместе с техникой" value="${esc(state.draftKit)}"/>
       </div>
+      <details class="more-actions">
+        <summary>Уточнить своими словами</summary>
+        <label class="field">Состояние<input id="lotCondition" placeholder="или напишите своё состояние" value="${esc(state.draftCondition)}"/></label>
+        <label class="field">Дефекты<input id="lotDefects" placeholder="дефектов нет" value="${esc(state.draftDefects)}"/></label>
+        <label class="field">Комплект<input id="lotKit" placeholder="что отдаёте вместе с техникой" value="${esc(state.draftKit)}"/></label>
+      </details>
       <div class="row">
         <button class="btn" id="draftBtn">Проверить объявление</button>
         <button class="btn ghost" id="voiceBtn">Сказать голосом</button>
@@ -489,48 +491,55 @@ function addView() {
 
 function buyView() {
   const sectionTitle = state.section === "wholesale" ? "Оптовые партии" : state.section === "urgentBuy" ? "Срочный выкуп" : "Объявления";
+  const activeFilters = [state.filters.city, state.filters.category, state.filters.minPrice, state.filters.maxPrice, state.filters.inStock ? "в наличии" : "", state.filters.urgent ? "срочные" : ""].filter(Boolean);
   const lots = state.exchange
     .map(
-      (lot) => `<article class="card lot">
-        ${gallery(lot.photos)}
-        <h3>${esc(lot.title)}</h3>
-        <div class="price">${esc(lot.price)} ₽</div>
-        <div class="muted">${esc(lot.city || "город не указан")} · ${esc(lot.condition || "состояние не указано")} · ${esc(lot.sellerName)}</div>
-        <button class="btn" data-open="${lot.id}">Открыть карточку</button>
-      </article>`,
+      (lot) => `<button class="lot-tile" data-open="${esc(lot.id)}">
+        <img src="${photoSrc(lot.photos?.[0])}" alt=""/>
+        <strong>${esc(lot.price)} ₽</strong>
+        <b>${esc(lot.title)}</b>
+        <span>${esc(lot.city || "город не указан")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</span>
+      </button>`,
     )
     .join("");
   return `
     ${state.notice ? `<p class="notice">${state.notice}</p>` : ""}
     ${state.me ? "" : `<p class="notice">Смотрите объявления. Чтобы продать вещь или предложить цену, откройте «Главная» и выберите действие.</p>`}
-    <div class="card">
-      <h3>${sectionTitle}</h3>
+    <div class="card search-card">
+      <div class="filter-head">
+        <h3>${sectionTitle}</h3>
+        <span class="muted">${state.exchange.length}</span>
+      </div>
+      <label class="field">Поиск<input id="q" value="${esc(state.filters.q)}" placeholder="Например, iPhone 15"/></label>
       <div class="chips">
-        <button class="btn ghost ${!state.section ? "ok" : ""}" data-section="">Все лоты</button>
+        <button class="btn ghost ${!state.section ? "ok" : ""}" data-section="">Все</button>
         <button class="btn ghost ${state.section === "wholesale" ? "ok" : ""}" data-section="wholesale">Опт</button>
         <button class="btn ghost ${state.section === "urgentBuy" ? "ok" : ""}" data-section="urgentBuy">Срочный выкуп</button>
         <button class="btn ghost" data-view="auctions">Аукционы</button>
       </div>
-      <label class="field">Поиск<input id="q" value="${state.filters.q}" placeholder="Например, iPhone 15"/></label>
-      <label class="field">Город<input id="fCity" placeholder="Калуга" value="${state.filters.city}"/></label>
-      <label class="field">Категория
-        <select id="fCat"><option value="">Все</option>${CATS.map(([id, title]) => `<option value="${id}" ${state.filters.category === id ? "selected" : ""}>${title}</option>`).join("")}</select>
-      </label>
-      <div class="filter-grid">
-        <label class="field">Цена от<input id="fMin" inputmode="numeric" value="${esc(state.filters.minPrice)}" placeholder="0"/></label>
-        <label class="field">Цена до<input id="fMax" inputmode="numeric" value="${esc(state.filters.maxPrice)}" placeholder="Любая"/></label>
-      </div>
-      <div class="chips">
-        <button class="btn ghost ${state.filters.inStock ? "ok" : ""}" id="fStock">В наличии</button>
-        <button class="btn ghost ${state.filters.urgent ? "ok" : ""}" id="fUrgent">Срочные</button>
-      </div>
-      <input type="hidden" id="fIntent" value="${state.filters.intent}"/>
+      ${activeFilters.length ? `<p class="muted">Фильтр: ${esc(activeFilters.join(" · "))}</p>` : ""}
+      <details class="more-actions" ${activeFilters.length ? "open" : ""}>
+        <summary>Фильтры</summary>
+        <label class="field">Город<input id="fCity" placeholder="Калуга" value="${esc(state.filters.city)}"/></label>
+        <label class="field">Категория
+          <select id="fCat"><option value="">Все</option>${CATS.map(([id, title]) => `<option value="${id}" ${state.filters.category === id ? "selected" : ""}>${title}</option>`).join("")}</select>
+        </label>
+        <div class="filter-grid">
+          <label class="field">Цена от<input id="fMin" inputmode="numeric" value="${esc(state.filters.minPrice)}" placeholder="0"/></label>
+          <label class="field">Цена до<input id="fMax" inputmode="numeric" value="${esc(state.filters.maxPrice)}" placeholder="Любая"/></label>
+        </div>
+        <div class="chips">
+          <button class="btn ghost ${state.filters.inStock ? "ok" : ""}" id="fStock">В наличии</button>
+          <button class="btn ghost ${state.filters.urgent ? "ok" : ""}" id="fUrgent">Срочные</button>
+        </div>
+      </details>
+      <input type="hidden" id="fIntent" value="${esc(state.filters.intent)}"/>
       <div class="row">
         <button class="btn" id="searchBtn">Найти</button>
         <button class="btn ghost" id="allLotsBtn">Сбросить</button>
       </div>
     </div>
-    <div class="grid">${lots || `<div class="card empty"><h3>Пока нет объявлений</h3><p class="muted">Когда продавец выложит вещь, она появится здесь.</p>${state.me ? "" : `<button class="btn" id="entrySeller">Продать вещь</button>`}</div>`}</div>`;
+    <div class="lot-grid">${lots || `<div class="card empty"><h3>${activeFilters.length || state.filters.q ? "По этому запросу ничего нет" : "Пока нет объявлений"}</h3><p class="muted">${activeFilters.length || state.filters.q ? "Сбросьте фильтр или измените поиск." : "Когда продавец выложит вещь, она появится здесь."}</p>${state.me ? "" : `<button class="btn" id="entrySeller">Продать вещь</button>`}</div>`}</div>`;
 }
 
 async function lotView() {
@@ -548,7 +557,7 @@ async function lotView() {
       ${gallery(lot.photos)}
       <h3>${esc(lot.title)}</h3>
       <div class="price">${esc(lot.price)} ₽</div>
-      <p class="muted">${esc(lot.city || "")} · ${esc(lot.condition || "состояние не указано")}</p>
+      <p class="muted">${esc(lot.city || "")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</p>
       <p>Дефекты: ${esc(lot.defects || "продавец не указал")}</p>
       <p>Комплект: ${esc(lot.kit || "продавец не указал")}</p>
       ${lot.example ? `<p class="notice">Это пример карточки, не товар в продаже.</p>` : lot.own ? `<p>Это ваше объявление. Телефон другим не показывается, пока вы сами не откроете его выбранному покупателю.</p>` : `<p>${lot.phoneHidden ? "Телефон скрыт. Продавец откроет его только выбранному покупателю." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>`}
