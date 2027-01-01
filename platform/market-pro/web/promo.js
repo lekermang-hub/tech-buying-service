@@ -1,4 +1,5 @@
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+document.documentElement.dataset.theme = localStorage.getItem("mp_theme") === "dark" ? "dark" : "light";
 
 async function copyText(text) {
   try {

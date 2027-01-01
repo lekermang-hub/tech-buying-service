@@ -6,6 +6,7 @@
 - Listing cards show the price in dark type, and the bottom menu sits above the phone edge.
 - Light and dark themes keep the selected section visible.
 - A long heading on a photo stays fully visible, and links in the dark theme stay light enough to read.
+- Button links keep white text, the photo banner stays cropped, and the selected filter stays visible in the dark theme.
 
 ## 2027-01-01 — MARKET PRO and MAX safety
 
