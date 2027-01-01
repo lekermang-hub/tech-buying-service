@@ -71,11 +71,12 @@ export function priceGuide(state, text = "") {
   }
   const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
   const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb"]);
-  const tokens = String(text || "")
-    .toLowerCase()
+  const modelWords = new Set(["air", "pro", "max", "plus", "ultra", "mini", "se", "fold", "flip", "note", "lite", "fe", "edge", "lenovo", "thinkpad", "xbox", "playstation", "nintendo", "switch", "pixel"]);
+  const normalizeModel = (value) => String(value || "").toLowerCase().replace(/\b([a-zа-яё])\s+(\d{1,4})\b/g, "$1$2");
+  const tokens = normalizeModel(text)
     .replace(/[^a-zа-яё0-9]+/gi, " ")
     .split(" ")
-    .filter((token) => token.length >= 2 && !ignored.has(token) && !/^\d{3,7}$/.test(token) && (/\d/.test(token) || ["air", "pro", "max", "plus", "ultra", "mini", "se"].includes(token)));
+    .filter((token) => (token.length >= 2 || /^\d$/.test(token)) && !ignored.has(token) && !/^(32|64|128|256|512|1024)$/.test(token) && !/^\d{5,7}$/.test(token) && (/\d/.test(token) || modelWords.has(token)));
   if (coarse.has(model) && !tokens.length) {
     return {
       ok: true,
@@ -93,7 +94,7 @@ export function priceGuide(state, text = "") {
   if (model) listings = listings.filter((item) => item.model === model);
   if (coarse.has(model)) {
     listings = listings.filter((item) => {
-      const hay = `${item.title} ${item.raw || ""} ${item.model}`.toLowerCase();
+      const hay = normalizeModel(`${item.title} ${item.raw || ""} ${item.model}`);
       return tokens.every((token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i").test(hay));
     });
   }

@@ -489,7 +489,8 @@ function addView() {
 
 function buyView() {
   const sectionTitle = state.section === "wholesale" ? "Оптовые партии" : state.section === "urgentBuy" ? "Срочный выкуп" : "Объявления";
-  const activeFilters = [state.filters.city, state.filters.category, state.filters.minPrice, state.filters.maxPrice, state.filters.inStock ? "в наличии" : "", state.filters.urgent ? "срочные" : ""].filter(Boolean);
+  const categoryTitle = CATS.find(([id]) => id === state.filters.category)?.[1] || "";
+  const activeFilters = [state.filters.city, categoryTitle, state.filters.minPrice, state.filters.maxPrice, state.filters.inStock ? "в наличии" : "", state.filters.urgent ? "срочные" : ""].filter(Boolean);
   const lots = state.exchange
     .map(
       (lot) => `<button class="lot-tile" data-open="${esc(lot.id)}">

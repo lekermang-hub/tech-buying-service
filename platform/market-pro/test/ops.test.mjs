@@ -91,6 +91,19 @@ test("ориентир цены берёт только живые объявл�
   assert.equal(a5.minPrice, 9000);
   const ipad = priceGuide(state, "iPad");
   assert.equal(ipad.count, 0);
+  const fold = createDraftFromText(state, seller, "Продам Samsung Z Fold 5 хорошее 70000");
+  confirmDrafts(state, seller, [fold.drafts[0].id], { priorityBuyout: false });
+  const flip = createDraftFromText(state, seller, "Продам Samsung Z Flip 5 хорошее 45000");
+  confirmDrafts(state, seller, [flip.drafts[0].id], { priorityBuyout: false });
+  const foldGuide = priceGuide(state, "Samsung Z Fold 5");
+  assert.equal(foldGuide.count, 1);
+  assert.equal(foldGuide.minPrice, 70000);
+  const spaced = createDraftFromText(state, seller, "Продам Samsung S23 128 хорошее 39000");
+  confirmDrafts(state, seller, [spaced.drafts[0].id], { priorityBuyout: false });
+  const spacedGuide = priceGuide(state, "Samsung S 23");
+  assert.equal(spacedGuide.count, 2);
+  assert.equal(spacedGuide.minPrice, 39000);
+  assert.equal(spacedGuide.maxPrice, 42000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
