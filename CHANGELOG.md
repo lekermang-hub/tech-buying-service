@@ -1,5 +1,16 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO premium entry
+
+- The first screen says what a person can do: sell at their own price or find a device.
+- Add and Profile no longer drop a guest back to the first screen. Selling asks for name and city, and Profile explains how to save it in MAX.
+- The sell form shows the card buyers will see. An empty exchange invites the first listing.
+- The deal is shown in three steps. Dark theme keeps the hero text readable.
+- The MAX welcome opens with free selling and the exchange.
+- Leaving the seller questionnaire opens the chosen tab. A failed form keeps the entered name, city, role and categories. An empty wholesale or urgent section no longer looks like an empty exchange.
+- A seller or PRO launch link opens the questionnaire even if another screen is already open.
+- The MAX catalog starts with iPhones, newest models first, the same way as the Скупка24 catalog. The full catalog page still includes later categories, while the short home lists keep the leading iPhone models.
+
 ## 2027-01-01 — MARKET PRO and MAX safety
 
 - MARKET PRO webhook stays closed without the MAX secret, and a repeated event is ignored.

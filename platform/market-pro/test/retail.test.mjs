@@ -52,11 +52,26 @@ test("наценка +3000 применяется один раз от заку�
 test("публичный каталог скрывает закупку и не показывает пустые категории как заполненные", () => {
   const state = emptyState();
   applyRetailImport(state, [
-    parsePriceLine("🇪🇺 13 128 Midnight - 43000 ✅", { category: "iPhone 11/12/13/14", updatedAt: new Date().toISOString() }),
     parsePriceLine("🇪🇺 HD07 Fuchsia/Nickel (без кейса) - 40000 🚗", { category: "Dyson", updatedAt: new Date().toISOString() }),
+    parsePriceLine("🇪🇺 13 128 Midnight - 43000 ✅", { category: "iPhone 11/12/13/14", updatedAt: new Date().toISOString() }),
+    parsePriceLine("iPhone 17 Pro 256 Black - 110000 ✅", { category: "iPhone 17/AIR/PRO/MAX", updatedAt: new Date().toISOString() }),
+    parsePriceLine("iPhone 17 Pro 512 White - 120000 ✅", { category: "iPhone 17/AIR/PRO/MAX", updatedAt: new Date().toISOString() }),
+    parsePriceLine("iPhone 17 256 Blue - 90000 ✅", { category: "iPhone 17/AIR/PRO/MAX", updatedAt: new Date().toISOString() }),
   ], { latestAt: new Date().toISOString() });
   const catalog = listRetailCatalog(state);
-  assert.equal(catalog.total, 2);
+  assert.equal(catalog.total, 5);
+  assert.equal(catalog.categories[0].id, "iphone-17");
+  assert.equal(catalog.categories[1].id, "iphone-11-14");
+  assert.equal(catalog.items[0].category, "iphone-17");
+  assert.equal(String(catalog.items[0].title).includes("17"), true);
+  const leading = listRetailCatalog(state, { limit: 3 });
+  assert.equal(leading.items.length, 3);
+  assert.equal(leading.items.every((item) => item.category === "iphone-17"), true);
+  const shortPage = listRetailCatalog(state, { limit: 3, spread: "1" });
+  assert.equal(shortPage.items.length, 3);
+  assert.equal(shortPage.items[0].category, "iphone-17");
+  assert.equal(shortPage.items.some((item) => item.brand === "Dyson"), true);
+  assert.equal(shortPage.total, 5);
   assert.ok(catalog.categories.every((item) => item.count > 0));
   assert.ok(catalog.categories.every((item) => item.cover));
   assert.notEqual(catalog.categories.find((item) => item.id === "iphone-11-14").cover, catalog.categories.find((item) => item.id === "dyson").cover);
