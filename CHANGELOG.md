@@ -9,7 +9,7 @@
 - The MAX welcome opens with free selling and the exchange.
 - Leaving the seller questionnaire opens the chosen tab. A failed form keeps the entered name, city, role and categories. An empty wholesale or urgent section no longer looks like an empty exchange.
 - A seller or PRO launch link opens the questionnaire even if another screen is already open.
-- The MAX catalog starts with iPhones, newest models first, the same way as the Скупка24 catalog.
+- The MAX catalog starts with iPhones, newest models first, the same way as the Скупка24 catalog. A short catalog page still includes later categories.
 
 ## 2027-01-01 — MARKET PRO and MAX safety
 

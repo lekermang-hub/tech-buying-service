@@ -1038,7 +1038,7 @@ async function render() {
       sim: state.retail.sim,
       minPrice: state.retail.minPrice,
       maxPrice: state.retail.maxPrice,
-      limit: "240",
+      limit: "500",
     })}`);
     $(retailView());
     return;

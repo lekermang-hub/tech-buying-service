@@ -73,6 +73,29 @@ function catalogRank(category) {
   return CATEGORY_RANK.has(category) ? CATEGORY_RANK.get(category) : RETAIL_CATEGORIES.length;
 }
 
+function catalogPage(items, limit) {
+  if (items.length <= limit) return items;
+  const groups = [];
+  for (const item of items) {
+    const last = groups.at(-1);
+    if (!last || last.category !== item.category) groups.push({ category: item.category, items: [item] });
+    else last.items.push(item);
+  }
+  const picked = [];
+  for (let index = 0; picked.length < limit; index += 1) {
+    let added = false;
+    for (const group of groups) {
+      const item = group.items[index];
+      if (!item) continue;
+      picked.push(item);
+      added = true;
+      if (picked.length >= limit) break;
+    }
+    if (!added) break;
+  }
+  return picked.sort((a, b) => catalogRank(a.category) - catalogRank(b.category) || (STOCK_ORDER[a.stock] || 9) - (STOCK_ORDER[b.stock] || 9) || String(a.title).localeCompare(b.title, "ru"));
+}
+
 function fail(code, message) {
   return { ok: false, code, message };
 }
@@ -270,7 +293,7 @@ export function listRetailCatalog(state, query = {}) {
     brands: facets.brands,
     facets,
     total: items.length,
-    items: items.slice(0, Math.min(500, Number(query.limit || 200))),
+    items: catalogPage(items, Math.min(500, Number(query.limit || 200))),
   };
 }
 
