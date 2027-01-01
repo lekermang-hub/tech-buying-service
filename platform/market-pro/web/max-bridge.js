@@ -35,7 +35,7 @@
   function isShareCancel(error) {
     const name = String(error?.name || error?.error?.code || error?.code || "");
     const message = String(error?.message || error?.error?.message || error || "");
-    return name === "AbortError" || /abort|cancel|отмен/i.test(`${name} ${message}`);
+    return name === "AbortError" || /abort|cancel|dismiss|отмен/i.test(`${name} ${message}`);
   }
 
   async function shareInMax(text, link) {
@@ -65,8 +65,8 @@
       try {
         await navigator.share({ title: "Скупка24 MARKET PRO", text, url: link });
         return "shared";
-      } catch {
-        return "cancelled";
+      } catch (error) {
+        if (isShareCancel(error)) return "cancelled";
       }
     }
     try {

@@ -35,6 +35,10 @@ SCHEMA = 't_p31606708_tech_buying_service'
 MAX_API_URLS = ('https://platform-api2.max.ru', 'https://botapi.max.ru')
 MAX_API_URL = MAX_API_URLS[0]
 BOT_USERNAME = 'id402810962699_bot'
+BOT_UPDATE_TYPES = [
+    'message_created', 'bot_started', 'message_callback',
+    'bot_added', 'message_chat_created',
+]
 BOT_COMMANDS = [
     {'name': 'start', 'description': 'Меню услуг Скупка24'},
     {'name': 'market', 'description': 'Открыть биржу MARKET PRO'},
@@ -1210,7 +1214,11 @@ def handle_lead_callback(cb: dict, payload: str) -> dict:
     except (TypeError, ValueError):
         actor_id = 0
     staff_chat = get_staff_channel_id()
-    from_staff_chat = bool(staff_chat and callback_chat_id and int(staff_chat) == int(callback_chat_id))
+    leads_chat = _leads_chat_id()
+    from_staff_chat = bool(callback_chat_id and (
+        (staff_chat and int(staff_chat) == int(callback_chat_id))
+        or (leads_chat and int(leads_chat) == int(callback_chat_id))
+    ))
     if not (_is_owner_user(actor_id) or from_staff_chat):
         if callback_id:
             answer_callback(callback_id, notification='Недостаточно прав')
@@ -1331,11 +1339,17 @@ def handle_callback(cb: dict) -> dict:
 
 # ─────────────── привязка сотруднического канала/группы ───────────
 
-def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> None:
-    """Сохраняет ID staff-группы. Уже привязанную группу чужой чат не заменяет."""
-    current = get_staff_channel_id()
+def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> bool:
+    """Привязывает staff-группу только если чтение удалось и канал ещё свободен.
+
+    Уже привязанную группу чужой чат не заменяет. Возвращает True, если этот чат стал staff-группой
+    или уже был ею.
+    """
+    ok, current = _read_staff_channel_id()
+    if not ok:
+        return False
     if current and int(current) != int(chat_id):
-        return
+        return False
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(
@@ -1347,21 +1361,41 @@ def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> None:
             f"ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value"
         )
         conn.commit(); cur.close(); conn.close()
+        return True
     except Exception as e:
         print(f'[MAX] save_staff_channel error: {e}')
+        return False
 
 
-def get_staff_channel_id() -> int | None:
-    """Читает сохранённый ID staff-канала из settings."""
+def _read_staff_channel_id() -> tuple[bool, int | None]:
+    """(True, id) если чтение удалось. (False, None) если база недоступна."""
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(f"SELECT value FROM {SCHEMA}.settings WHERE key='max_staff_channel_id' LIMIT 1")
         r = cur.fetchone(); cur.close(); conn.close()
         if r and r[0]:
             v = int(r[0])
-            return v if v != 0 else None
+            return True, (v if v != 0 else None)
+        return True, None
     except Exception:
-        pass
+        return False, None
+
+
+def get_staff_channel_id() -> int | None:
+    """Читает сохранённый ID staff-канала из settings."""
+    ok, value = _read_staff_channel_id()
+    return value if ok else None
+
+
+def _leads_chat_id() -> int | None:
+    try:
+        conn = _conn(); cur = conn.cursor()
+        cur.execute(f"SELECT value FROM {SCHEMA}.settings WHERE key='max_leads_chat_id' LIMIT 1")
+        r = cur.fetchone(); cur.close(); conn.close()
+        if r and r[0] and int(r[0]) != 0:
+            return int(r[0])
+    except Exception:
+        return None
     return None
 
 
@@ -1420,11 +1454,16 @@ def action_webhook(body: dict) -> dict:
                         f"✅ Бот *Скупка24* подключён к каналу «{title or 'канал'}».\n"
                         f"Сюда будут публиковаться новости автоматически (раз в 5 часов).")
                 else:
-                    save_staff_channel(int(chat_id), chat_type, title)
+                    bound = save_staff_channel(int(chat_id), chat_type, title)
                     _log('in', f'bot_added:{chat_type}', title, max_chat_id=int(chat_id), payload=body)
-                    send_max_message(int(chat_id),
-                        f"✅ Бот *Скупка24* подключён к группе «{title or chat_type}».\n"
-                        f"Сюда будут приходить заявки и сообщения клиентов.")
+                    if bound:
+                        send_max_message(int(chat_id),
+                            f"✅ Бот *Скупка24* подключён к группе «{title or chat_type}».\n"
+                            f"Сюда будут приходить заявки и сообщения клиентов.")
+                    else:
+                        send_max_message(int(chat_id),
+                            "Эта группа не стала рабочей группой сотрудников. "
+                            "Заявки сюда не приходят, пока владелец не привяжет другую группу отдельно.")
             except Exception as e:
                 _log('in', update_type, '', payload=body, error=str(e))
         return _ok({'ok': True})
@@ -1647,7 +1686,7 @@ def action_setup_webhook(body: dict, headers: dict) -> dict:
     url = (body.get('url') or '').strip()
     if not url:
         return _err(400, 'url (адрес webhook) обязателен')
-    payload = _subscription_payload(url, ['message_created', 'bot_started', 'message_callback'])
+    payload = _subscription_payload(url, BOT_UPDATE_TYPES)
     if not payload:
         return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
     ok, d = max_call('subscriptions', payload=payload)
@@ -1745,8 +1784,18 @@ def _claim_update(body: dict) -> bool:
     conn.commit(); cur.close(); conn.close()
     if status == 'done':
         return False
-    # Пока первая обработка не завершилась и не сняла ключ, повтор не запускаем.
-    # Иначе долгий ответ или сбой записи статуса отправили бы то же сообщение ещё раз.
+    # Свежий pending значит, что первая обработка ещё идёт: повтор не запускаем.
+    # Если функция оборвалась и ключ не сняли, через 60 секунд событие можно взять снова.
+    conn = _conn(); cur = conn.cursor()
+    cur.execute(
+        f"UPDATE {SCHEMA}.max_webhook_seen SET seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '60 seconds'",
+        (key,),
+    )
+    taken = cur.rowcount == 1
+    conn.commit(); cur.close(); conn.close()
+    if taken:
+        return True
     raise _WebhookBusy()
 
 
@@ -1862,7 +1911,7 @@ def action_auto_setup_webhook(qp: dict) -> dict:
     url = (qp.get('url') or '').strip()
     if not url:
         return _err(400, 'url query parameter required')
-    payload = _subscription_payload(url, ['message_created', 'bot_started', 'message_callback'])
+    payload = _subscription_payload(url, BOT_UPDATE_TYPES)
     if not payload:
         return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
     ok, d = max_call('subscriptions', payload=payload)
@@ -1902,7 +1951,7 @@ def handler(event: dict, context) -> dict:
     # Одноразовая регистрация webhook. URL хардкоден.
     if action == 'selfbind':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        payload = _subscription_payload(own_url, ['message_created', 'bot_started', 'message_callback'])
+        payload = _subscription_payload(own_url, BOT_UPDATE_TYPES)
         if not payload:
             return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
         ok, d = max_call('subscriptions', payload=payload)
@@ -2013,10 +2062,7 @@ def handler(event: dict, context) -> dict:
     # Обновить webhook на расширенный список update_types
     if action == 'resubscribe':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        payload = _subscription_payload(own_url, [
-            'message_created', 'bot_started', 'message_callback',
-            'bot_added', 'message_chat_created',
-        ])
+        payload = _subscription_payload(own_url, BOT_UPDATE_TYPES)
         if not payload:
             return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
         ok, d = max_call('subscriptions', payload=payload)

@@ -11,6 +11,7 @@
 - A client reply from a manager is accepted in the bound staff group. Another group cannot take over that channel.
 - A button press does not create a second MARKET PRO draft from the original message, and a webhook that is still being handled is not started again.
 - An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
+- The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO review fixes

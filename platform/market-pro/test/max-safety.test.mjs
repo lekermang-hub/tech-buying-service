@@ -85,6 +85,20 @@ test("отмена окна «Поделиться» не копирует сс�
   assert.equal(dismissedWithoutAbortName, "cancelled");
   assert.equal(copied, 0);
 
+  const failedShare = await shareMarket({
+    text: "текст",
+    link: "https://example.test",
+    shareInMax: async () => "fallback",
+    nativeShare: async () => {
+      const error = new Error("Share is not allowed");
+      error.name = "NotAllowedError";
+      throw error;
+    },
+    copy: async () => { copied += 1; },
+  });
+  assert.equal(failedShare, "copied");
+  assert.equal(copied, 1);
+
   const copiedAfterMiss = await shareMarket({
     text: "текст",
     link: "https://example.test",
@@ -92,7 +106,7 @@ test("отмена окна «Поделиться» не копирует сс�
     copy: async () => { copied += 1; },
   });
   assert.equal(copiedAfterMiss, "copied");
-  assert.equal(copied, 1);
+  assert.equal(copied, 2);
 });
 
 test("сбой отправки MAX не повторяется на втором хосте", async () => {

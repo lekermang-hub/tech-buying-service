@@ -1,7 +1,7 @@
 export function isShareCancel(error) {
   const name = String(error?.name || "");
   const message = String(error?.message || error || "");
-  return name === "AbortError" || /abort|cancel|отмен/i.test(message);
+  return name === "AbortError" || /abort|cancel|dismiss|отмен/i.test(`${name} ${message}`);
 }
 
 export async function shareMarket({ text, link, shareInMax, nativeShare, copy }) {
@@ -18,8 +18,8 @@ export async function shareMarket({ text, link, shareInMax, nativeShare, copy })
     try {
       await nativeShare({ title: "Скупка24 MARKET PRO", text, url: link });
       return "shared";
-    } catch {
-      return "cancelled";
+    } catch (error) {
+      if (isShareCancel(error)) return "cancelled";
     }
   }
   if (copy) await copy(`${text}\n${link}`);

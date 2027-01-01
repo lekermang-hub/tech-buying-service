@@ -69,6 +69,14 @@ class FakeCursor:
                 else:
                     self.rowcount = 0
                 return
+            if sql_n.startswith('UPDATE') and "status='pending'" in sql_n:
+                row = self.store.get(params[0])
+                if row and row.get('status') == 'pending' and row.get('stale'):
+                    row['stale'] = False
+                    self.rowcount = 1
+                else:
+                    self.rowcount = 0
+                return
             if sql_n.startswith('UPDATE'):
                 self.rowcount = 0
                 return
@@ -244,6 +252,7 @@ class MaxSecurityTest(unittest.TestCase):
 
     def test_lead_button_requires_owner_or_staff_chat(self):
         with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
+             mock.patch.object(bot, '_leads_chat_id', return_value=None), \
              mock.patch.object(bot, 'answer_callback') as answered, \
              mock.patch.object(bot, '_log'), \
              mock.patch.object(bot, '_conn') as conn:
@@ -255,6 +264,42 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(denied.get('reason'), 'forbidden')
         answered.assert_called()
         conn.assert_not_called()
+
+    def test_lead_button_works_in_leads_chat(self):
+        with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
+             mock.patch.object(bot, '_leads_chat_id', return_value=77), \
+             mock.patch.object(bot, '_conn', side_effect=RuntimeError('db')) as conn, \
+             mock.patch.object(bot, 'answer_callback'), \
+             mock.patch.object(bot, 'max_call', return_value=(False, {'error': 'offline'})), \
+             mock.patch.object(bot, '_log'):
+            result = bot.handle_lead_callback({
+                'callback_id': 'cb-leads',
+                'user': {'user_id': 99, 'name': 'Менеджер'},
+                'message': {'recipient': {'chat_id': 77}},
+            }, 'lead:take:3')
+        self.assertNotEqual(result.get('reason'), 'forbidden')
+        conn.assert_called()
+
+    def test_staff_channel_binds_only_when_read_succeeds(self):
+        with mock.patch.object(bot, '_read_staff_channel_id', return_value=(False, None)), \
+             mock.patch.object(bot, '_conn') as conn:
+            self.assertFalse(bot.save_staff_channel(10, 'chat', 'Группа'))
+        conn.assert_not_called()
+        with mock.patch.object(bot, '_read_staff_channel_id', return_value=(True, 10)), \
+             mock.patch.object(bot, '_conn') as conn:
+            conn.return_value.cursor.return_value = mock.MagicMock()
+            self.assertTrue(bot.save_staff_channel(10, 'chat', 'Группа'))
+
+    def test_webhook_subscription_includes_bind_events(self):
+        payload = bot._subscription_payload('https://example.test/hook', bot.BOT_UPDATE_TYPES)
+        self.assertIn('bot_added', payload['update_types'])
+        self.assertIn('message_chat_created', payload['update_types'])
+
+    def test_stale_pending_webhook_can_be_claimed_again(self):
+        seen = {'id:m-stale': {'status': 'pending', 'stale': True}}
+        body = {'update_type': 'message_created', 'message': {'body': {'mid': 'm-stale'}, 'sender': {'user_id': 3}}}
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
+            self.assertTrue(bot._claim_update(body))
 
     def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
