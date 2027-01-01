@@ -44,14 +44,42 @@ class FakeCursor:
             phone, user_id = params
             self._row = (1,) if any(row['phone'] == phone and row['max_user_id'] != user_id for row in self.store) else None
             return
-        if 'max_webhook_seen' in sql_n and sql_n.startswith('INSERT'):
-            key = params[0]
-            if key in self.store:
+        if isinstance(self.store, dict) and 'max_webhook_seen' in sql_n:
+            if sql_n.startswith('CREATE') or sql_n.startswith('ALTER'):
                 self.rowcount = 0
-            else:
-                self.store.add(key)
-                self.rowcount = 1
-            return
+                return
+            if sql_n.startswith('INSERT'):
+                key = params[0]
+                if key in self.store:
+                    self.rowcount = 0
+                else:
+                    self.store[key] = {'status': 'pending'}
+                    self.rowcount = 1
+                return
+            if sql_n.startswith('SELECT status'):
+                row = self.store.get(params[0])
+                self._row = (row['status'],) if row else None
+                self.rowcount = 1 if row else 0
+                return
+            if sql_n.startswith('UPDATE') and "status='done'" in sql_n:
+                row = self.store.get(params[0])
+                if row:
+                    row['status'] = 'done'
+                    self.rowcount = 1
+                else:
+                    self.rowcount = 0
+                return
+            if sql_n.startswith('UPDATE'):
+                self.rowcount = 0
+                return
+            if sql_n.startswith('DELETE'):
+                row = self.store.get(params[0])
+                if row and row.get('status') == 'pending':
+                    del self.store[params[0]]
+                    self.rowcount = 1
+                else:
+                    self.rowcount = 0
+                return
         self.rowcount = 0
 
     def fetchone(self):
@@ -153,16 +181,47 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(header_only['statusCode'], 400)
 
     def test_repeated_webhook_is_claimed_once(self):
-        seen = set()
+        seen = {}
         body = {'update_type': 'message_created', 'timestamp': 5, 'message': {'body': {'mid': 'm1'}, 'sender': {'user_id': 3}}}
         with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
             self.assertTrue(bot._claim_update(body))
+            bot._finish_update(body)
             self.assertFalse(bot._claim_update(body))
+
+    def test_failed_webhook_can_be_retried(self):
+        seen = {}
+        body = {'update_type': 'message_created', 'timestamp': 8, 'message': {'body': {'mid': 'm-fail'}, 'sender': {'user_id': 3}}}
+        event = {
+            'httpMethod': 'POST',
+            'headers': {'X-Max-Bot-Api-Secret': 'hook-secret'},
+            'body': __import__('json').dumps(body),
+        }
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)), mock.patch.object(bot, 'action_webhook', side_effect=RuntimeError('boom')):
+            failed = bot.handler(event, None)
+        self.assertEqual(failed['statusCode'], 500)
+        self.assertEqual(seen, {})
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)), mock.patch.object(bot, 'action_webhook', return_value=bot._ok({'ok': True})):
+            retried = bot.handler(event, None)
+        self.assertEqual(retried['statusCode'], 200)
+        self.assertEqual(seen['id:m-fail']['status'], 'done')
 
     def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
         self.assertFalse(bot._is_owner_user(99))
         self.assertTrue(bot._is_owner_user(7))
+        saved = []
+        with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
+             mock.patch.object(bot, 'save_staff_channel', side_effect=lambda *args, **kwargs: saved.append(args)), \
+             mock.patch.object(bot, '_handle_staff_reply', return_value=False) as reply, \
+             mock.patch.object(bot, '_ai_enabled', return_value=False), \
+             mock.patch.object(bot, '_log'):
+            bot.handle_message({
+                'sender': {'user_id': 99, 'name': 'Гость'},
+                'recipient': {'chat_id': 77, 'chat_type': 'chat'},
+                'body': {'text': '>12 привет'},
+            })
+        self.assertEqual(saved, [])
+        self.assertFalse(reply.call_args.kwargs.get('from_staff_chat'))
         self.assertEqual(bot._update_key({
             'update_type': 'message_callback',
             'callback': {'callback_id': 'cb-2'},

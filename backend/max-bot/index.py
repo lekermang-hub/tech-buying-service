@@ -1001,13 +1001,17 @@ def handle_message(msg: dict) -> dict:
 
     # Если это сообщение из ГРУППЫ/КАНАЛА
     if chat_type in ('chat', 'channel', 'group'):
+        staff_chat = None
         try:
-            save_staff_channel(max_chat_id, chat_type, recipient.get('title') or chat.get('title') or '')
+            staff_chat = get_staff_channel_id()
+            # Сообщение из чужой группы не перепривязывает staff-канал.
+            if not staff_chat:
+                save_staff_channel(max_chat_id, chat_type, recipient.get('title') or chat.get('title') or '')
+                staff_chat = max_chat_id
         except Exception:
             pass
 
         # Ответ сотрудника клиенту: формат ">N текст" или "!N текст" (N = room_id)
-        staff_chat = get_staff_channel_id()
         if text and _handle_staff_reply(text, name, max_chat_id, max_user_id, from_staff_chat=bool(staff_chat and int(staff_chat) == int(max_chat_id))):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
@@ -1668,7 +1672,7 @@ def _check_admin(headers: dict, qp: dict | None = None, body: dict | None = None
 
 
 def _webhook_secret_ok(headers: dict) -> bool:
-    expected = os.environ.get('MAX_WEBHOOK_SECRET', '')
+    expected = (os.environ.get('MAX_WEBHOOK_SECRET') or '').strip()
     got = headers.get('x-max-bot-api-secret') or ''
     return _same_secret(str(got), expected)
 
@@ -1690,32 +1694,79 @@ def _update_key(body: dict) -> str:
     return 'raw:' + hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
+class _WebhookBusy(Exception):
+    """Событие уже обрабатывается. MAX должен прислать его ещё раз."""
+
+
+def _ensure_webhook_table(cur) -> None:
+    cur.execute(
+        f"CREATE TABLE IF NOT EXISTS {SCHEMA}.max_webhook_seen ("
+        f"update_key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+        f"status TEXT NOT NULL DEFAULT 'done')"
+    )
+    cur.execute(
+        f"ALTER TABLE {SCHEMA}.max_webhook_seen "
+        f"ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'done'"
+    )
+
+
 def _claim_update(body: dict) -> bool:
-    """True, если это событие ещё не обрабатывали. Повтор MAX не должен слать ответ снова."""
+    """True, если событие можно обрабатывать. Уже завершённый повтор возвращает False."""
+    key = _update_key(body)
+    conn = _conn(); cur = conn.cursor()
+    _ensure_webhook_table(cur)
+    cur.execute(
+        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key, status) VALUES (%s, 'pending') "
+        f"ON CONFLICT DO NOTHING",
+        (key,),
+    )
+    if cur.rowcount == 1:
+        conn.commit(); cur.close(); conn.close()
+        return True
+    cur.execute(
+        f"SELECT status FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s",
+        (key,),
+    )
+    row = cur.fetchone()
+    status = (row[0] if row else 'done') or 'done'
+    if status == 'done':
+        conn.commit(); cur.close(); conn.close()
+        return False
+    # MAX ждёт ответ 30 секунд. Зависшая обработка старше 45 секунд берётся заново.
+    cur.execute(
+        f"UPDATE {SCHEMA}.max_webhook_seen SET seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '45 seconds'",
+        (key,),
+    )
+    taken = cur.rowcount == 1
+    conn.commit(); cur.close(); conn.close()
+    if taken:
+        return True
+    raise _WebhookBusy()
+
+
+def _finish_update(body: dict) -> None:
     key = _update_key(body)
     conn = _conn(); cur = conn.cursor()
     cur.execute(
-        f"CREATE TABLE IF NOT EXISTS {SCHEMA}.max_webhook_seen ("
-        f"update_key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
-    )
-    cur.execute(
-        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key) VALUES (%s) ON CONFLICT DO NOTHING",
+        f"UPDATE {SCHEMA}.max_webhook_seen SET status='done', seen_at=NOW() WHERE update_key=%s",
         (key,),
     )
-    claimed = cur.rowcount == 1
     conn.commit(); cur.close(); conn.close()
-    return claimed
 
 
 def _release_update(body: dict) -> None:
     key = _update_key(body)
     conn = _conn(); cur = conn.cursor()
-    cur.execute(f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s", (key,))
+    cur.execute(
+        f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s AND status='pending'",
+        (key,),
+    )
     conn.commit(); cur.close(); conn.close()
 
 
 def _subscription_payload(url: str, update_types: list) -> dict | None:
-    secret = os.environ.get('MAX_WEBHOOK_SECRET', '')
+    secret = (os.environ.get('MAX_WEBHOOK_SECRET') or '').strip()
     if not re.fullmatch(r'[A-Za-z0-9_-]{5,256}', secret or ''):
         return None
     return {'url': url, 'update_types': update_types, 'secret': secret}
@@ -1998,17 +2049,31 @@ def handler(event: dict, context) -> dict:
             return _err(401, 'webhook secret required')
         event_body = body if isinstance(body, dict) else {}
         try:
-            if not _claim_update(event_body):
-                return _ok({'ok': True, 'duplicate': True})
+            claimed = _claim_update(event_body)
+        except _WebhookBusy:
+            return _err(503, 'webhook busy')
         except Exception:
             return _err(500, 'webhook store unavailable')
+        if not claimed:
+            return _ok({'ok': True, 'duplicate': True})
         try:
-            return action_webhook(event_body)
+            result = action_webhook(event_body)
         except Exception:
             try:
                 _release_update(event_body)
             except Exception:
                 pass
             return _err(500, 'webhook handler failed')
+        if int((result or {}).get('statusCode') or 200) >= 500:
+            try:
+                _release_update(event_body)
+            except Exception:
+                pass
+            return result
+        try:
+            _finish_update(event_body)
+        except Exception:
+            return _err(500, 'webhook store unavailable')
+        return result
 
     return _err(405, 'Method not allowed')
