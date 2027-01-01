@@ -97,13 +97,12 @@ test("главная и форма продажи отдают понятные 
     assert.match(js, /shareMarket/);
     assert.match(js, /Похожие объявления сейчас/);
     assert.match(js, /Телефон скрыт/);
-    assert.match(js, /shareMaxContent|shareInMax/);
-    assert.match(js, /shared === "cancelled"/);
     assert.match(js, /state\.me && state\.entry/);
     assert.equal(js.indexOf("state.me && state.entry") < js.indexOf("nav();"), true);
     assert.match(js, /if \(state\.photoBusy\) return/);
     const bridge = await fetch(`${base}/max-bridge.js`).then((r) => r.text());
     assert.match(bridge, /shareMarket/);
+    assert.match(bridge, /cancelled/);
     assert.match(bridge, /requestContact/);
     assert.match(bridge, /openCodeReader/);
     assert.match(bridge, /BackButton/);

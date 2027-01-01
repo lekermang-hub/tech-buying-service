@@ -120,6 +120,28 @@ test("ориентир цены берёт только живые объявл�
   const ram = priceGuide(state, "Samsung A54 8/128");
   assert.equal(ram.count, 1);
   assert.equal(ram.minPrice, 18000);
+  const air = createDraftFromText(state, seller, "Продам MacBook Air, 13 хорошее 62000");
+  confirmDrafts(state, seller, [air.drafts[0].id], { priorityBuyout: false });
+  const airGuide = priceGuide(state, "MacBook Air 13");
+  assert.equal(airGuide.count, 1);
+  assert.equal(airGuide.minPrice, 62000);
+  const proStorage = priceGuide(state, "MacBook Pro 256");
+  assert.equal(proStorage.count, 0);
+  const redmi = createDraftFromText(state, seller, "Продам Redmi 12 хорошее 11000");
+  confirmDrafts(state, seller, [redmi.drafts[0].id], { priorityBuyout: false });
+  const redmiGuide = priceGuide(state, "Редми 12");
+  assert.equal(redmiGuide.count, 1);
+  assert.equal(redmiGuide.minPrice, 11000);
+  const ipad10 = createDraftFromText(state, seller, "Продам iPad 10 хорошее 24000");
+  confirmDrafts(state, seller, [ipad10.drafts[0].id], { priorityBuyout: false });
+  const ipadPro = createDraftFromText(state, seller, "Продам iPad Pro 11 хорошее 48000");
+  confirmDrafts(state, seller, [ipadPro.drafts[0].id], { priorityBuyout: false });
+  const ipadGuide = priceGuide(state, "Айпад 10");
+  assert.equal(ipadGuide.count, 1);
+  assert.equal(ipadGuide.minPrice, 24000);
+  const ipadProGuide = priceGuide(state, "Айпад про 11");
+  assert.equal(ipadProGuide.count, 1);
+  assert.equal(ipadProGuide.minPrice, 48000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {

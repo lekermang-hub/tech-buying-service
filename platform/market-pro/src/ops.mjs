@@ -77,12 +77,23 @@ export function priceGuide(state, text = "") {
     .replace(/playstation|плейстейшн|плэйстейшн/g, "ps")
     .replace(/фолд/g, "fold")
     .replace(/флип/g, "flip")
+    .replace(/редми/g, "redmi")
+    .replace(/поко/g, "poco")
+    .replace(/айпад/g, "ipad")
+    .replace(/айфон/g, "iphone")
+    .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
     .replace(/(^|[^а-яё])нот(?![а-яё])/g, "$1note")
-    .replace(/\b([a-z]{1,12})\s+(\d{1,4})\b/g, "$1$2");
+    .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
+    .replace(/\b(fold|flip|note|ps|iphone|ipad|redmi|poco|pixel|galaxy)\s+(\d{1,4})\b/g, "$1$2")
+    .replace(/\b([a-z])\s+(\d{1,4})\b/g, "$1$2");
   const tokens = normalizeModel(text)
     .replace(/[^a-zа-яё0-9]+/gi, " ")
     .split(" ")
-    .filter((token) => token && !ignored.has(token) && ((/[a-zа-яё]/.test(token) && /\d/.test(token)) || modelWords.has(token)));
+    .filter((token) => token && !ignored.has(token) && (
+      (/[a-zа-яё]/.test(token) && /\d/.test(token))
+      || modelWords.has(token)
+      || /^\d{1,2}$/.test(token)
+    ));
   if (coarse.has(model) && !tokens.length) {
     return {
       ok: true,
