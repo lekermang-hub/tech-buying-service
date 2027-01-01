@@ -1,5 +1,27 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO and MAX safety
+
+- MARKET PRO webhook stays closed without the MAX secret, and a repeated event is ignored.
+- A confirmed phone is saved only for the MAX account that signed it, and not if another account already has that number.
+- A send to MAX is not repeated on the second host after an uncertain network failure.
+- Cancelling share on MAX or in the browser does not copy the link.
+- The CRM MAX bot rejects a webhook without `MAX_WEBHOOK_SECRET`, accepts admin commands only with `X-Admin-Token`, and does not write the phone into the journal.
+- A confirmed MAX contact is stored only when the contact card belongs to the sender. A failed webhook can be retried, and a later button press is not treated as a repeat of the same message.
+- A client reply from a manager is accepted in the bound staff group. Another group cannot take over that channel.
+- A button press does not create a second MARKET PRO draft from the original message, and a webhook that is still being handled is not started again.
+- Closing share does not copy the link. If the share window cannot open, the link is copied. A stuck webhook can be retried after the first attempt is no longer running, and only the current attempt can finish or release that event.
+- An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
+- The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
+- Live bot, shop site, and CRM are not switched by this change.
+
+## 2027-01-01 — MARKET PRO review fixes
+
+- A signed-in seller who taps sell again opens the listing form.
+- Cancelling the MAX share sheet no longer copies the link.
+- A MAX API timeout is not retried on the second host, so a reply is not sent twice.
+- A verified phone from MAX is stored on the client card when that number is free.
+
 ## 2027-01-01 — MARKET PRO 0.7.0 and MAX entry
 
 - The Mini App starts with three actions: sell, browse the exchange, or open a shelf.

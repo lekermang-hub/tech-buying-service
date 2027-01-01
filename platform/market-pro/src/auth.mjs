@@ -58,17 +58,19 @@ export function validateMaxInitData(initData, botToken, { now = Date.now(), maxA
   return { ok: true, user, startParam: map.start_param || "", chat: map.chat ? JSON.parse(map.chat) : null };
 }
 
-export function verifyMaxContact({ phone, authDate, hash, userId }, botToken) {
+export function verifyMaxContact({ phone, authDate, hash, userId }, botToken, { now = Date.now(), maxAgeSec = 86400 } = {}) {
   const cleanPhone = String(phone || "").replace(/^\+/, "").trim();
   const cleanDate = String(authDate || "").trim();
   const cleanUser = String(userId || "").trim();
   const got = String(hash || "").trim().toLowerCase();
   if (!botToken || !cleanPhone || !cleanDate || !cleanUser || !got) return { ok: false, code: "missing_contact" };
   if (!/^\d{10,15}$/.test(cleanPhone)) return { ok: false, code: "bad_phone" };
+  const authUnix = Number(cleanDate);
+  if (!authUnix || now / 1000 - authUnix > maxAgeSec || authUnix - now / 1000 > 300) return { ok: false, code: "expired_contact" };
   const launch = [`authDate=${cleanDate}`, `phone=${cleanPhone}`, `userId=${cleanUser}`].join("\n");
   const expected = hmac(botToken, launch).toString("hex");
   if (!safeEqual(expected, got)) return { ok: false, code: "bad_hash" };
-  return { ok: true, phone: cleanPhone };
+  return { ok: true, phone: cleanPhone, userId: cleanUser };
 }
 
 export function publicUser(user) {

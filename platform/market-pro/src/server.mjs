@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { publicUser, validateMaxInitData, verifyMaxContact } from "./auth.mjs";
 import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
+import { createHash } from "node:crypto";
 import { makeId } from "./ids.mjs";
 import {
   ROLES,
@@ -283,6 +284,9 @@ export function createMarketServer({
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
           if (!user?.maxUserId) return { ok: false, code: "max_auth", message: "Сначала войдите через MAX." };
+          if (body.userId && String(body.userId) !== String(user.maxUserId)) {
+            return { ok: false, code: "phone_account", message: "Этот номер подтверждён для другого аккаунта MAX." };
+          }
           const checked = verifyMaxContact({
             phone: body.phone,
             authDate: body.authDate,
@@ -290,6 +294,8 @@ export function createMarketServer({
             userId: user.maxUserId,
           }, botToken);
           if (!checked.ok) return { ok: false, code: checked.code, message: "MAX не подтвердил этот номер. Запросите телефон ещё раз." };
+          const taken = Object.values(state.users).find((item) => item.id !== user.id && item.phoneVerified && item.contacts === checked.phone);
+          if (taken) return { ok: false, code: "phone_taken", message: "Этот номер уже подтверждён в другом аккаунте." };
           user.contacts = checked.phone;
           user.phoneVerified = true;
           const shop = state.shops[user.shopId];
@@ -879,15 +885,13 @@ export function createMarketServer({
         if (!webhookSecret) return send(res, 403, { ok: false, code: "webhook_secret", message: "Webhook MARKET PRO закрыт, пока не задан секрет. Живой бот не переключается." });
         if (!safeEqual(req.headers["x-max-bot-api-secret"] || "", webhookSecret)) return send(res, 401, { ok: false, code: "webhook_auth" });
         const body = await readBody(req);
-        const result = await withState((state) => {
-          const stamp = String(body.timestamp || body.update_id || `${body.update_type || ""}:${body.chat_id || ""}:${body.payload || body.message?.body?.mid || ""}`);
+        const result = await withState(async (state) => {
+          const stamp = webhookStamp(body);
           state.webhookSeen = state.webhookSeen || {};
-          if (stamp && state.webhookSeen[stamp]) return { ok: true, duplicate: true };
-          if (stamp) {
-            state.webhookSeen[stamp] = Date.now();
-            const ids = Object.keys(state.webhookSeen);
-            if (ids.length > 2000) ids.slice(0, ids.length - 1500).forEach((id) => delete state.webhookSeen[id]);
-          }
+          if (state.webhookSeen[stamp]) return { ok: true, duplicate: true };
+          state.webhookSeen[stamp] = Date.now();
+          const ids = Object.keys(state.webhookSeen);
+          if (ids.length > 2000) ids.slice(0, ids.length - 1500).forEach((id) => delete state.webhookSeen[id]);
           return handleMarketUpdate(state, body, { token: botToken, publicBaseUrl });
         });
         return send(res, 200, { ok: true, ...result });
@@ -1101,6 +1105,15 @@ function bearer(req) {
   if (custom) return custom;
   const header = req.headers.authorization ?? "";
   return header.startsWith("Bearer ") ? header.slice(7) : "";
+}
+
+function webhookStamp(body) {
+  const callbackId = body?.callback?.callback_id || body?.callback_id;
+  if (callbackId) return `cb:${callbackId}`;
+  const mid = body?.message?.body?.mid || body?.update_id;
+  if (mid) return `id:${mid}`;
+  if (body?.timestamp) return `ts:${body.update_type || ""}:${body.timestamp}:${body.user?.user_id || body.chat_id || body.message?.sender?.user_id || ""}`;
+  return `raw:${createHash("sha256").update(JSON.stringify(body || {})).digest("hex")}`;
 }
 
 function send(res, status, body) {

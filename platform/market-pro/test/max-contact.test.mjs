@@ -16,12 +16,15 @@ function signContact({ phone, authDate, userId }, botToken) {
 
 test("телефон из MAX принимается только с верной подписью", () => {
   const token = "bot-token-test";
-  const hash = signContact({ phone: "79990001122", authDate: "1700000000", userId: "42" }, token);
-  const ok = verifyMaxContact({ phone: "+79990001122", authDate: "1700000000", hash, userId: 42 }, token);
+  const authDate = String(Math.floor(Date.now() / 1000));
+  const hash = signContact({ phone: "79990001122", authDate, userId: "42" }, token);
+  const ok = verifyMaxContact({ phone: "+79990001122", authDate, hash, userId: 42 }, token);
   assert.equal(ok.ok, true);
   assert.equal(ok.phone, "79990001122");
-  const forged = verifyMaxContact({ phone: "79990001122", authDate: "1700000000", hash: "00", userId: 42 }, token);
+  const forged = verifyMaxContact({ phone: "79990001122", authDate, hash: "00", userId: 42 }, token);
   assert.equal(forged.ok, false);
+  const stale = verifyMaxContact({ phone: "+79990001122", authDate: "1700000000", hash: signContact({ phone: "79990001122", authDate: "1700000000", userId: "42" }, token), userId: 42 }, token);
+  assert.equal(stale.ok, false);
 });
 
 function signInitData(fields, botToken) {
@@ -44,11 +47,12 @@ test("подтверждённый телефон MAX сохраняется в 
     assert.equal(denied.ok, false);
 
     const local = await json("/api/register", { method: "POST", body: JSON.stringify({ name: "Иван", accountType: "seller", role: "private", city: "Калуга" }) });
-    const hash = signContact({ phone: "79990001122", authDate: "1700000000", userId: "42" }, token);
+    const authDate = String(Math.floor(Date.now() / 1000));
+    const hash = signContact({ phone: "79990001122", authDate, userId: "42" }, token);
     const rejected = await json("/api/max-contact", {
       method: "POST",
       headers: { authorization: `Bearer ${local.sessionId}` },
-      body: JSON.stringify({ phone: "79990001122", authDate: "1700000000", hash }),
+      body: JSON.stringify({ phone: "79990001122", authDate, hash }),
     });
     assert.equal(rejected.code, "max_auth");
 
@@ -66,7 +70,7 @@ test("подтверждённый телефон MAX сохраняется в 
     const saved = await json("/api/max-contact", {
       method: "POST",
       headers: { authorization: `Bearer ${registered.sessionId}` },
-      body: JSON.stringify({ phone: "+79990001122", authDate: "1700000000", hash }),
+      body: JSON.stringify({ phone: "+79990001122", authDate, hash }),
     });
     assert.equal(saved.ok, true);
     assert.equal(saved.phone, "79990001122");
@@ -90,8 +94,12 @@ test("главная и форма продажи отдают понятные 
     assert.match(js, /Что вы хотите сделать/);
     assert.match(js, /Фото добавлено/);
     assert.match(js, /Проверить объявление/);
-    assert.match(js, /shareMaxContent|shareInMax/);
+    assert.match(js, /shareMarket/);
+    assert.match(js, /state\.me && state\.entry/);
+    assert.equal(js.indexOf("state.me && state.entry") < js.indexOf("nav();"), true);
+    assert.match(js, /if \(state\.photoBusy\) return/);
     const bridge = await fetch(`${base}/max-bridge.js`).then((r) => r.text());
+    assert.match(bridge, /shareMarket/);
     assert.match(bridge, /requestContact/);
     assert.match(bridge, /openCodeReader/);
     assert.match(bridge, /BackButton/);

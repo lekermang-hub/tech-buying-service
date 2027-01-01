@@ -32,11 +32,24 @@
     }
   }
 
+  function isShareCancel(error) {
+    const name = String(error?.name || error?.error?.code || error?.code || "");
+    const message = String(error?.message || error?.error?.message || error || "");
+    if (name === "NotAllowedError" || name === "DataError" || name === "InvalidStateError") return false;
+    return name === "AbortError" || /abort|cancel|dismiss|отмен/i.test(`${name} ${message}`);
+  }
+
   async function shareInMax(text, link) {
     const app = maxApp();
     if (app?.shareMaxContent) {
-      const result = await app.shareMaxContent({ text, link });
-      return result?.status || "shared";
+      try {
+        const result = await app.shareMaxContent({ text, link });
+        const status = String(result?.status || "").toLowerCase();
+        if (status === "cancelled" || status === "canceled" || status === "cancel") return "cancelled";
+        return status || "shared";
+      } catch (error) {
+        return isShareCancel(error) ? "cancelled" : "fallback";
+      }
     }
     const shareUrl = `https://max.ru/:share?text=${encodeURIComponent(`${text}\n${link}`)}`;
     if (app?.openMaxLink) {
@@ -44,6 +57,25 @@
       return "opened";
     }
     return "fallback";
+  }
+
+  async function shareMarket(text, link) {
+    const status = await shareInMax(text, link);
+    if (status === "shared" || status === "opened" || status === "cancelled") return status;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Скупка24 MARKET PRO", text, url: link });
+        return "shared";
+      } catch (error) {
+        if (isShareCancel(error)) return "cancelled";
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${link}`);
+      return "copied";
+    } catch {
+      return "failed";
+    }
   }
 
   async function requestMaxPhone() {
@@ -85,6 +117,7 @@
     syncBackButton,
     setClosingGuard,
     shareInMax,
+    shareMarket,
     requestMaxPhone,
     scanMaxCode,
     startParamFromScan,
