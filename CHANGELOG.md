@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO premium entry
+
+- The first screen says what a person can do: sell at their own price or find a device.
+- Add and Profile no longer drop a guest back to the first screen. Selling asks for name and city, and Profile explains how to save it in MAX.
+- The sell form shows the card buyers will see. An empty exchange invites the first listing.
+- The deal is shown in three steps. Dark theme keeps the hero text readable.
+- The MAX welcome opens with free selling and the exchange.
+
 ## 2027-01-01 — MARKET PRO and MAX safety
 
 - MARKET PRO webhook stays closed without the MAX secret, and a repeated event is ignored.

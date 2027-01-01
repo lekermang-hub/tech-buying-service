@@ -523,17 +523,14 @@ def notify_staff_telegram(author: str, text: str, source: str = 'MAX'):
 SITE_URL = 'https://skypka24.com'
 
 WELCOME_TEXT = (
-    "👋 *Скупка24 — техника, ремонт, золото*\n\n"
-    "Выбирайте — что нужно:\n\n"
-    "📱 *Оценить технику* — пришлём цену за 5 минут\n"
-    "🔧 *Сдать в ремонт* — починим за 1 день, гарантия 90 дней\n"
-        "🛒 *Каталог Б/У* — проверенные iPhone и Android\n"
-        "📦 *MARKET PRO* — продать технику бесплатно или открыть биржу\n"
-        "💰 *Цена золота* — актуальный курс приёма\n"
-    "📋 *Мои заявки* — статус ремонтов и оценок\n"
-    "📍 *Филиалы* — адреса, часы работы\n"
-    "💬 *Написать менеджеру* — ответим за минуту\n\n"
-    "_Подсказка: для статуса ремонта отправьте *#номер* (например #10)_"
+    "👋 *Скупка24*\n\n"
+    "В MARKET PRO можно бесплатно выложить технику со своей ценой или посмотреть биржу.\n"
+    "Телефон скрыт, пока вы сами его не откроете.\n\n"
+    "Ещё в этом боте:\n"
+    "📱 оценка техники за 5 минут\n"
+    "🔧 ремонт за 1 день, гарантия 90 дней\n"
+    "🛒 каталог б/у, цена золота, филиалы и статус заявки\n\n"
+    "_Для статуса ремонта отправьте *#номер*, например #10_"
 )
 
 
@@ -541,12 +538,12 @@ def main_keyboard() -> dict:
     """Главное меню — двумя колонками для компактности."""
     return {
         'buttons': [
+            [{'type': 'open_app', 'text': 'Продать технику', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
+            [{'type': 'open_app', 'text': 'Смотреть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
             [{'type': 'callback', 'text': '📱 Оценить технику', 'payload': 'menu:buy'},
              {'type': 'callback', 'text': '🔧 Ремонт', 'payload': 'menu:repair'}],
             [{'type': 'callback', 'text': '🛒 Каталог', 'payload': 'menu:catalog'},
              {'type': 'callback', 'text': '💰 Цена золота', 'payload': 'menu:gold'}],
-            [{'type': 'open_app', 'text': 'Продать в MARKET PRO', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
-            [{'type': 'open_app', 'text': 'Открыть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
             [{'type': 'callback', 'text': '📋 Мои заявки', 'payload': 'menu:my_orders'},
              {'type': 'callback', 'text': '📍 Филиалы', 'payload': 'menu:branches'}],
             [{'type': 'callback', 'text': '💬 Связаться с менеджером', 'payload': 'menu:contact'}],

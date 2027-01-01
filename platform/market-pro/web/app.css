@@ -13,6 +13,7 @@
   --sun: #ffb703;
 }
 html[data-theme="dark"] {
+  background: #12141c;
   --bg: #12141c;
   --card: #1b1f2b;
   --line: #32384a;
@@ -82,6 +83,7 @@ a { color: var(--accent-2); }
 }
 .hero img { display: none; }
 .hero.photo img, .hero.preview img { display: block; width: 100%; height: 188px; object-fit: cover; }
+.hero.entry-hero img { height: 112px; }
 .preview-hero img { height: 220px; }
 .theme-btn { padding: 8px 10px; background: rgba(255,255,255,0.92); }
 .top-actions { display: flex; gap: 6px; flex-shrink: 0; }
@@ -114,6 +116,20 @@ html[data-theme="dark"] .lot-mini { background: #232838; }
 .hero.premium { background: linear-gradient(135deg, #fff 0%, #fff1e8 55%, #efe9ff 100%); }
 .hero-copy { padding: 18px 18px 20px; background: none; }
 .hero.photo .hero-copy { background: linear-gradient(180deg, rgba(27,20,48,0.02), #fff); }
+html[data-theme="dark"] .hero.photo .hero-copy { background: #1b1f2b; color: var(--text); }
+html[data-theme="dark"] .hero.photo .hero-copy p { color: #d5dced; }
+html[data-theme="dark"] .action-card.sell,
+html[data-theme="dark"] .action-card.shelf,
+html[data-theme="dark"] .action-card.pro,
+html[data-theme="dark"] .hero.premium { background: var(--card); }
+html[data-theme="dark"] .draft-preview-row img { background: #2a3144; }
+.deal-steps { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 8px; }
+.deal-steps li { line-height: 1.4; }
+.draft-preview-row { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: center; }
+.draft-preview-row img { width: 88px; height: 88px; object-fit: cover; border-radius: 16px; background: #ffe8dc; }
+.draft-preview-row strong, .draft-preview-row b, .draft-preview-row span { display: block; }
+.draft-preview-row strong { color: #e23d6a; font-size: 18px; }
+.draft-preview-row span { color: var(--muted); font-size: 13px; margin-top: 4px; }
 .hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; }
 .hero p { margin: 0; color: var(--muted); line-height: 1.45; }
 .eyebrow { margin: 0 0 6px; color: #ff4d6d; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }

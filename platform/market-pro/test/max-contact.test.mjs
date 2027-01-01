@@ -91,12 +91,17 @@ test("главная и форма продажи отдают понятные 
     const html = await fetch(`${base}/`).then((r) => r.text());
     assert.match(html, /max-bridge\.js/);
     const js = await fetch(`${base}/app.js`).then((r) => r.text());
-    assert.match(js, /Что вы хотите сделать/);
+    assert.match(js, /Продать технику или найти свою/);
+    assert.match(js, /Так увидят покупатели/);
+    assert.match(js, /Сохраните профиль в MAX/);
+    assert.match(js, /Биржа только открывается/);
     assert.match(js, /Фото добавлено/);
     assert.match(js, /Проверить объявление/);
     assert.match(js, /shareMarket/);
     assert.match(js, /Похожие объявления сейчас/);
     assert.match(js, /Телефон скрыт/);
+    assert.match(js, /state\.view === "add"/);
+    assert.match(js, /state\.entry = "seller"/);
     assert.match(js, /state\.me && state\.entry/);
     assert.equal(js.indexOf("state.me && state.entry") < js.indexOf("nav();"), true);
     assert.match(js, /if \(state\.photoBusy\) return/);
