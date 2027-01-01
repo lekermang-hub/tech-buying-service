@@ -70,11 +70,12 @@ export function priceGuide(state, text = "") {
     };
   }
   const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
+  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb"]);
   const tokens = String(text || "")
     .toLowerCase()
     .replace(/[^a-zа-яё0-9]+/gi, " ")
     .split(" ")
-    .filter((token) => token.length >= 2 && !["продам", "продаю", "samsung", "самсунг", "galaxy", "xiaomi", "ксиоми", "macbook", "макбук", "ноутбук", "хорошее", "калуга"].includes(token) && !/^\d{3,7}$/.test(token));
+    .filter((token) => token.length >= 2 && !ignored.has(token) && !/^\d{3,7}$/.test(token) && (/\d/.test(token) || ["air", "pro", "max", "plus", "ultra", "mini", "se"].includes(token)));
   if (coarse.has(model) && !tokens.length) {
     return {
       ok: true,
@@ -93,7 +94,7 @@ export function priceGuide(state, text = "") {
   if (coarse.has(model)) {
     listings = listings.filter((item) => {
       const hay = `${item.title} ${item.raw || ""} ${item.model}`.toLowerCase();
-      return tokens.every((token) => hay.includes(token));
+      return tokens.every((token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i").test(hay));
     });
   }
   if (parsed.storageGb) {

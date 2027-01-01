@@ -73,12 +73,10 @@ const showCondition = (value) => {
 };
 const readFormPrice = (value) => {
   const raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/(?:₽|руб\.?)$/i, "");
-  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) return Number(raw.replace(/[.,]/g, ""));
-  if (/^\d+$/.test(raw)) {
-    const price = Number(raw);
-    return price >= 100 && price <= 2000000 ? price : null;
-  }
-  return null;
+  const grouped = /^\d{1,3}([.,]\d{3})+$/.test(raw);
+  if (!grouped && !/^\d+$/.test(raw)) return null;
+  const price = Number(grouped ? raw.replace(/[.,]/g, "") : raw);
+  return price >= 100 && price <= 2000000 ? price : null;
 };
 const photoSrc = (src) => {
   const value = String(src || "");

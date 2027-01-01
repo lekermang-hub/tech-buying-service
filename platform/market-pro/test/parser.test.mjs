@@ -38,6 +38,8 @@ test("цена с разделителем тысяч читается цели�
   assert.equal(readListingPrice("35 000"), 35000);
   assert.equal(readListingPrice("35000"), 35000);
   assert.equal(readListingPrice("35"), null);
+  assert.equal(readListingPrice("2.500.000"), null);
+  assert.equal(readListingPrice("0.099"), null);
 });
 
 test("команда снижения цен требует подтверждения", () => {

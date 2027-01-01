@@ -84,6 +84,13 @@ test("ориентир цены берёт только живые объявл�
   const wide = priceGuide(state, "Samsung");
   assert.equal(wide.count, 0);
   assert.equal(wide.minPrice, null);
+  const nearby = createDraftFromText(state, seller, "Продам Samsung A5 128 хорошее 9000");
+  confirmDrafts(state, seller, [nearby.drafts[0].id], { priorityBuyout: false });
+  const a5 = priceGuide(state, "Samsung A5 Тула среднее 128 GB");
+  assert.equal(a5.count, 1);
+  assert.equal(a5.minPrice, 9000);
+  const ipad = priceGuide(state, "iPad");
+  assert.equal(ipad.count, 0);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
