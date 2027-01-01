@@ -46,6 +46,19 @@ test("Samsung Ultra разных написаний получает одно п
 test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {
   assert.equal(parseListingLine("iPhone 12 Pro 128").model, "iPhone 12 Pro");
   assert.equal(parseListingLine("iPhone 12 128").model, "iPhone 12");
+  assert.equal(parseListingLine("айфон 12 просто").model, "iPhone 12");
+  assert.equal(parseListingLine("iPhone 12 problem").model, "iPhone 12");
+});
+
+test("название карточки не повторяет память, город и цену", () => {
+  assert.equal(parseListingLine("Redmi 12 128 хорошее 11000").title, "Redmi 12 128 ГБ");
+  assert.equal(parseListingLine("Samsung A54 128 гб Калуга хорошее 18000").title, "Samsung A54 128 ГБ");
+  assert.equal(parseListingLine("Samsung A54 35.000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35.000 хорошее").price, 35000);
+  assert.equal(parseListingLine("Samsung A54 35 000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35,000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35 000 хорошее").price, 35000);
+  assert.equal(parseListingLine("MacBook Air новое 62000").title, "MacBook Air");
 });
 
 test("цена с разделителем тысяч читается целиком", () => {

@@ -335,7 +335,18 @@ export function createMarketServer({
             const rows = parseXlsx(Buffer.from(body.xlsxBase64, "base64"));
             return createDraftsFromTable(state, user, "", "xlsx", rows);
           }
-          return createDraftsFromTable(state, user, body.text, body.source || "csv");
+          const created = createDraftsFromTable(state, user, body.text, body.source || "csv");
+          if (!created.ok || created.drafts?.length !== 1) return created;
+          const draft = created.drafts[0];
+          const price = draft.price || readListingPrice(body.price);
+          if (price) {
+            draft.price = price;
+            draft.missing = (draft.missing || []).filter((field) => field !== "price");
+          }
+          if (!draft.condition && body.condition) draft.condition = body.condition;
+          if (!draft.defects && body.defects) draft.defects = body.defects;
+          if (!draft.kit && body.kit) draft.kit = body.kit;
+          return created;
         });
         return send(res, result.ok ? 200 : 400, result);
       }

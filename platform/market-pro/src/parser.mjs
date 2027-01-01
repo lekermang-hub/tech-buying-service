@@ -1,19 +1,19 @@
 const MODEL_ALIASES = [
   { re: /(?:iphone|айфон|iph|айф)\s*15\s*(?:pro\s*max|про\s*макс|промакс|pm)/i, title: "iPhone 15 Pro Max", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*15\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 15 Pro", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*15(?!\s*pro|\s*про)/i, title: "iPhone 15", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*15\s*(?:pro|про)(?![a-zа-яё])/i, title: "iPhone 15 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*15(?!\s*(?:pro|про)(?![a-zа-яё]))/i, title: "iPhone 15", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*14\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 14 Pro Max", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*14\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 14 Pro", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*14(?!\s*pro|\s*про)/i, title: "iPhone 14", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*14\s*(?:pro|про)(?![a-zа-яё])/i, title: "iPhone 14 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*14(?!\s*(?:pro|про)(?![a-zа-яё]))/i, title: "iPhone 14", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*13\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 13 Pro Max", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*13\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 13 Pro", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*13(?!\s*pro|\s*про)/i, title: "iPhone 13", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*13\s*(?:pro|про)(?![a-zа-яё])/i, title: "iPhone 13 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*13(?!\s*(?:pro|про)(?![a-zа-яё]))/i, title: "iPhone 13", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*12\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 12 Pro Max", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*12\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 12 Pro", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*12(?!\s*pro|\s*про)/i, title: "iPhone 12", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*12\s*(?:pro|про)(?![a-zа-яё])/i, title: "iPhone 12 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*12(?!\s*(?:pro|про)(?![a-zа-яё]))/i, title: "iPhone 12", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*11\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 11 Pro Max", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*11\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 11 Pro", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*11(?!\s*pro|\s*про)/i, title: "iPhone 11", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*11\s*(?:pro|про)(?![a-zа-яё])/i, title: "iPhone 11 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*11(?!\s*(?:pro|про)(?![a-zа-яё]))/i, title: "iPhone 11", category: "apple" },
   { re: /(?:^|[^\d])15\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 15 Pro Max", category: "apple" },
   { re: /(?:^|[^\d])14\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 14 Pro Max", category: "apple" },
   { re: /(?:^|[^\d])13\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 13 Pro Max", category: "apple" },
@@ -40,7 +40,7 @@ function detectModel(text) {
 }
 
 function detectStorage(text) {
-  const tb = text.match(/(\d)\s*(?:тб|tb)\b/i);
+  const tb = text.match(/(\d)\s*(?:тб|tb)(?![a-zа-яё])/i);
   if (tb) return Number(tb[1]) * 1024;
   const matches = [...text.matchAll(/(\d{2,4})\s*(?:гб|gb|гиг)?/gi)];
   for (const match of matches) {
@@ -58,7 +58,17 @@ function detectBattery(text) {
 }
 
 function detectPrice(text) {
-  const cleaned = text.replace(/\s+/g, " ");
+  const source = String(text || "");
+  const grouped = [...source.matchAll(/(?:^|[^\d])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^\d])/g)]
+    .filter((match) => {
+      const parts = match[1].split(/[.\s,]/);
+      const spaced = /\d\s+\d/.test(match[1]);
+      return !spaced || !parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part)));
+    })
+    .map((match) => Number(match[1].replace(/[.\s,]/g, "")))
+    .filter((price) => price >= 1000 && price <= 2000000);
+  if (grouped.length) return grouped[grouped.length - 1];
+  const cleaned = source.replace(/\s+/g, " ");
   const withCurrency = cleaned.match(/(\d[\d\s]{2,8})\s*(?:₽|руб|р)(?:\s|$)/i);
   if (withCurrency) return Number(withCurrency[1].replace(/\s/g, ""));
   const nums = [...cleaned.matchAll(/(?:^|[^\d])(\d{4,7})(?:[^\d]|$)/g)].map((m) => Number(m[1]));
@@ -97,15 +107,23 @@ function listingTitle(text, modelTitle, storageGb, price) {
   if (!COARSE_TITLES.has(modelTitle)) {
     return [modelTitle || String(text || "").slice(0, 80), storageGb ? `${storageGb} ГБ` : ""].filter(Boolean).join(" ");
   }
-  let value = String(text || "")
+  const edge = "(^|[^0-9A-Za-zА-Яа-яЁё])";
+  const end = "(?=$|[^0-9A-Za-zА-Яа-яЁё])";
+  let value = String(text || "");
+  if (price) {
+    const grouped = String(price).replace(/\B(?=(\d{3})+(?!\d))/g, "[.\\s,]");
+    value = value.replace(new RegExp(`${edge}${grouped}${end}`, "g"), "$1 ");
+    value = value.replace(new RegExp(`${edge}${price}${end}`, "g"), "$1 ");
+  }
+  value = value
     .replace(/(^|[^а-яёa-z])(продам|продаю|куплю|ищу)(?![а-яёa-z])/gi, "$1")
-    .replace(/(новый|идеал[а-яё]*|хорош[а-яё]*|средн[а-яё]*|плох[а-яё]*|разбит[а-яё]*|потёрт[а-яё]*|потерт[а-яё]*)/gi, " ")
-    .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
-    .replace(/\b\d{2,4}\s*(?:гб|gb|тб|tb)\b/gi, " ")
-    .replace(/\b(калуга|москва|тула)\b/gi, " ")
+    .replace(new RegExp(`${edge}(новый|новая|новое|новые|идеал[а-яё]*|хорош[а-яё]*|средн[а-яё]*|плох[а-яё]*|разбит[а-яё]*|потёрт[а-яё]*|потерт[а-яё]*)${end}`, "gi"), "$1 ")
+    .replace(/\d{1,2}\s*[\/]\s*\d{2,4}/g, " ")
+    .replace(new RegExp(`${edge}\\d{2,4}\\s*(?:гб|gb|тб|tb)${end}`, "gi"), "$1 ")
+    .replace(new RegExp(`${edge}(калуга|москва|тула)${end}`, "gi"), "$1 ")
     .replace(/[₽]|руб\.?/gi, " ")
     .replace(/,/g, " ");
-  if (price) value = value.replace(new RegExp(`\\b${price}\\b`, "g"), " ");
+  if (storageGb) value = value.replace(new RegExp(`${edge}${storageGb}${end}`, "g"), "$1 ");
   value = value.replace(/\s+/g, " ").trim();
   if (storageGb && value) value = `${value} ${storageGb} ГБ`;
   return (value || modelTitle || String(text || "").slice(0, 80)).slice(0, 80);
