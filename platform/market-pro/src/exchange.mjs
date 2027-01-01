@@ -100,7 +100,7 @@ export function shareListingPack(state, user, listingId, publicBaseUrl) {
   const listing = state.listings[listingId];
   if (!listing) return fail("not_found", "Объявление не найдено.");
   const web = publicBaseUrl ? `${publicBaseUrl.replace(/\/$/, "")}/#/lot/${listing.id}` : "";
-  const startapp = `${state.settings.botLink}?startapp=lot_${listing.number}`;
+  const startapp = `${state.settings.botLink}?startapp=lot_${listing.id}`;
   return {
     ok: true,
     start: startapp,
