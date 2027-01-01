@@ -93,13 +93,15 @@ export function priceGuide(state, text = "") {
     .replace(/ультра/g, "ultra")
     .replace(/(\d)\s*плюс(?![а-яё])/g, "$1 plus")
     .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
-    .replace(/(^|[^a-zа-яё0-9])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^0-9%])/g, (match, edge, grouped, offset, source) => {
+    .replace(/(^|[^a-zа-яё0-9])((?:\d{1,3}[.\s,])+\d{3})(?=$|[^0-9%])/g, (match, edge, grouped, offset, source) => {
       const before = source.slice(0, offset + edge.length);
-      const parts = grouped.split(/[.\s,]/);
       const spaced = /\s/.test(grouped);
+      const parts = grouped.split(/[.\s,]/);
       if (source[offset + match.length] === "%") return match;
-      if (spaced && parts[0].length <= 2 && /(?:fold|flip|note|redmi|poco|air|pro|max|iphone|ipad|s|a)\s*$/i.test(before)) return `${edge}${parts[0]} `;
       if (spaced && parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part)))) return match;
+      const modelBefore = /(?:^|[^a-zа-яё])(?:fold|flip|note|redmi|poco|iphone|ipad|galaxy|ultra|plus)\s*$/i.test(before)
+        || /(?:^|[^a-z])(?:s|a)\s*$/i.test(before);
+      if (spaced && modelBefore && parts[0].length <= 2 && parts.length >= 3) return `${edge}${parts[0]} `;
       return `${edge} `;
     })
     .replace(/\d{1,3}\s*%/g, " ")

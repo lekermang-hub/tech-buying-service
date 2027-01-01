@@ -279,6 +279,12 @@ test("ориентир цены берёт только живые объявл�
   const notePrice = priceGuide(state, "Redmi Note 12 100%");
   assert.equal(notePrice.count, 1);
   assert.equal(notePrice.minPrice, 14000);
+  const airPrice = priceGuide(state, "MacBook Air 90 000");
+  assert.equal(airPrice.count, 1);
+  assert.equal(airPrice.minPrice, 62000);
+  const brandPrice = priceGuide(state, "Samsung 35 000");
+  assert.equal(brandPrice.count, 0);
+  assert.match(brandPrice.message, /слишком широко/);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {

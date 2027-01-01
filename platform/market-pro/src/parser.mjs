@@ -58,7 +58,7 @@ function detectBattery(text) {
 }
 
 function detectPrice(text) {
-  const source = String(text || "").replace(/(fold|flip|note|redmi|poco|air|pro|max|iphone|ipad|galaxy|s|a)\s+\d{1,2}(?=\s+\d{1,3}(?:[.\s,]\d{3})+)/gi, "$1 ");
+  const source = String(text || "").replace(/(^|[^a-zа-яё])(fold|flip|note|redmi|poco|iphone|ipad|galaxy|s|a)\s+\d{1,2}(?=\s+\d{3}(?:[.\s,]\d{3})+)/gi, "$1$2 ");
   const grouped = [...source.matchAll(/(?:^|[^\d])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^\d])/g)]
     .filter((match) => {
       const parts = match[1].split(/[.\s,]/);
