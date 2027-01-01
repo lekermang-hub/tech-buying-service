@@ -244,6 +244,15 @@ test("ориентир цены берёт только живые объявл�
   const batteryWord = priceGuide(state, "Samsung A54 аккумулятор 89");
   assert.equal(batteryWord.count, 1);
   assert.equal(batteryWord.minPrice, 18000);
+  const modelBattery = priceGuide(state, "Samsung A54 АКБ");
+  assert.equal(modelBattery.count, 1);
+  assert.equal(modelBattery.minPrice, 18000);
+  const honorBattery = priceGuide(state, "Honor 90 АКБ");
+  assert.equal(honorBattery.count, 1);
+  assert.equal(honorBattery.minPrice, 22000);
+  const airBattery = priceGuide(state, "MacBook Air 13 АКБ");
+  assert.equal(airBattery.count, 1);
+  assert.equal(airBattery.minPrice, 62000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {

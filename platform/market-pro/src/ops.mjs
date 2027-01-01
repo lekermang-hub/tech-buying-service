@@ -94,7 +94,11 @@ export function priceGuide(state, text = "") {
     .replace(/(^|[^а-яё])плюс(?![а-яё])/g, "$1plus")
     .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
     .replace(/(?:аккумулятор|аккум|акб|battery|бат)[^\d]{0,16}\d{2,3}\s*%?/g, " ")
-    .replace(/\d{2,3}\s*%?\s*(?:аккумулятор|аккум|акб|battery|бат)/g, " ")
+    .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|battery|бат)/g, "$1 ")
+    .replace(/(^|[^a-zа-яё0-9])(\d{2,3})\s*(?:аккумулятор|аккум|акб|battery|бат)/g, (match, edge, num, offset, source) => {
+      const rest = `${source.slice(0, offset)} ${source.slice(offset + match.length)}`;
+      return /[a-zа-яё]\d|\d/.test(rest) ? `${edge} ` : match;
+    })
     .replace(/([a-zа-яё]\d{1,2})(ultra|plus|fe)\b/g, "$1 $2")
     .replace(/не\s+про(?![а-яё])/g, " ")
     .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
