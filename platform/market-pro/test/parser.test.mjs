@@ -24,6 +24,7 @@ test("оптовая партия и количество читаются из 
   const item = parseListingLine("Продам iPhone 13 128 хорошее 10 шт 35000 опт");
   assert.equal(item.qty, 10);
   assert.equal(item.wholesale, true);
+  assert.equal(item.condition, "хорошее");
 });
 
 test("команда снижения цен требует подтверждения", () => {

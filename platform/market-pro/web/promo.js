@@ -38,7 +38,8 @@ async function render() {
       <p class="muted">${esc(market.startapp || "")}</p>
       <div class="qr-box">${kit.qr?.market || ""}</div>
       <div class="row">
-        <a class="btn" href="${esc(market.startapp || "#")}">Открыть приложение</a>
+        <a class="btn" href="${esc(market.startapp || "#")}">Открыть в MAX</a>
+        <a class="btn ghost" href="https://max.ru/:share?text=${encodeURIComponent(`Скупка24 MARKET PRO\n${market.startapp || ""}`)}">Поделиться в MAX</a>
         <button class="btn ghost" data-copy="${esc(market.startapp || "")}">Скопировать ссылку</button>
       </div>
     </div>

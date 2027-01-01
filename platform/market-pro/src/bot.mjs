@@ -3,11 +3,12 @@ import { sendMaxMessage } from "./maxapi.mjs";
 
 function marketKeyboard(baseUrl) {
   const rows = [
-    [{ type: "callback", text: "MARKET PRO", payload: "mp:home" }],
+    [{ type: "open_app", text: "Продать технику", web_app: "id402810962699_bot", payload: "sellers" }],
+    [{ type: "open_app", text: "Открыть биржу", web_app: "id402810962699_bot", payload: "market" }],
     [{ type: "callback", text: "Добавить товар", payload: "mp:add" }, { type: "callback", text: "Биржа", payload: "mp:buy" }],
     [{ type: "callback", text: "Моя витрина", payload: "mp:shop" }, { type: "callback", text: "PRO 500 ₽", payload: "mp:pay" }],
   ];
-  if (baseUrl) rows.push([{ type: "link", text: "Открыть приложение", url: baseUrl }]);
+  if (baseUrl) rows.push([{ type: "link", text: "Открыть в браузере", url: baseUrl }]);
   rows.push([{ type: "callback", text: "Услуги Скупка24", payload: "menu:home" }]);
   return rows;
 }
@@ -21,7 +22,7 @@ export async function handleMarketUpdate(state, update, { token, publicBaseUrl }
       await sendMaxMessage(
         token,
         chatId,
-        "СКУПКА24 MARKET PRO\n\nПлощадка для скупщиков, перекупщиков и магазинов. Регистрация занимает несколько действий. Существующее меню услуг Скупка24 сохраняется командой /start.",
+        "СКУПКА24 MARKET PRO\n\n1. Продать технику — бесплатная карточка и фото.\n2. Открыть биржу — цены, фото и город.\n3. Услуги магазина остаются в команде /start.",
         marketKeyboard(publicBaseUrl),
       );
       return { handled: true, referralCode: payload.startsWith("ref_") ? payload.slice(4) : "" };
