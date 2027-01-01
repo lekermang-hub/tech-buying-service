@@ -93,12 +93,17 @@ export function priceGuide(state, text = "") {
     .replace(/ультра/g, "ultra")
     .replace(/(\d)\s*плюс(?![а-яё])/g, "$1 plus")
     .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
-    .replace(/(^|[^a-zа-яё0-9])\d{1,3}(?:[.\s,]\d{3})+(?=$|[^0-9])/g, (match, edge) => {
-      const parts = match.slice(edge.length).split(/[.\s,]/);
-      const spaced = /\d\s+\d/.test(match);
-      return spaced && parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part))) ? match : `${edge} `;
+    .replace(/(^|[^a-zа-яё0-9])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^0-9%])/g, (match, edge, grouped, offset, source) => {
+      const before = source.slice(0, offset + edge.length);
+      const parts = grouped.split(/[.\s,]/);
+      const spaced = /\s/.test(grouped);
+      if (source[offset + match.length] === "%") return match;
+      if (spaced && parts[0].length <= 2 && /(?:fold|flip|note|redmi|poco|air|pro|max|iphone|ipad|s|a)\s*$/i.test(before)) return `${edge}${parts[0]} `;
+      if (spaced && parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part)))) return match;
+      return `${edge} `;
     })
-    .replace(/(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)[\s:]*\d{2,3}\s*%?/g, " ")
+    .replace(/\d{1,3}\s*%/g, " ")
+    .replace(/(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)[\s:,\-–—]*\d{2,3}\s*%?/g, " ")
     .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, "$1 ")
     .replace(/(^|[^a-zа-яё0-9])(\d{2,3})\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, (match, edge, num, offset, source) => {
       const rest = `${source.slice(0, offset)} ${source.slice(offset + match.length)}`;

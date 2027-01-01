@@ -266,6 +266,19 @@ test("ориентир цены берёт только живые объявл�
   plainWithKit.raw = `${plainWithKit.raw || plainWithKit.title} коробка плюс зарядка`;
   const plainKitGuide = priceGuide(state, "Samsung S23");
   assert.equal(plainKitGuide.count, 2);
+  const punctBattery = priceGuide(state, "Samsung A54 АКБ - 89%");
+  assert.equal(punctBattery.count, 1);
+  assert.equal(punctBattery.minPrice, 18000);
+  const commaBattery = priceGuide(state, "Samsung A54 АКБ, 89");
+  assert.equal(commaBattery.count, 1);
+  const foldPrice = priceGuide(state, "Samsung Z Fold 5 100 000");
+  assert.equal(foldPrice.count, 1);
+  assert.equal(foldPrice.minPrice, 70000);
+  const note = createDraftFromText(state, seller, "Продам Redmi Note 12 хорошее 14000");
+  confirmDrafts(state, seller, [note.drafts[0].id], { priorityBuyout: false });
+  const notePrice = priceGuide(state, "Redmi Note 12 100%");
+  assert.equal(notePrice.count, 1);
+  assert.equal(notePrice.minPrice, 14000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
