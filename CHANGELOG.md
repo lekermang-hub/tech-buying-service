@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO look inside MAX
+
+- The mini app uses one typeface, a dark header, and a photo-first home screen.
+- Listing cards show the price in dark type, and the bottom menu sits above the phone edge.
+- Light and dark themes keep the selected section visible.
+- A long heading on a photo stays fully visible, and links in the dark theme stay light enough to read.
+- Button links keep white text, the photo banner stays cropped, and the selected filter stays visible in the dark theme.
+- The storefront keeps the clear first screen, the buyer preview, and the empty-exchange invitation.
+
 ## 2027-01-01 — MARKET PRO premium entry
 
 - The first screen says what a person can do: sell at their own price or find a device.

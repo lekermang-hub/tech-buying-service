@@ -118,7 +118,10 @@ const $ = (html) => {
 };
 
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme === "dark" ? "dark" : "light";
+  const dark = state.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute("content", dark ? "#101218" : "#17151c");
 }
 
 function nav() {
