@@ -8,6 +8,7 @@
 - The deal is shown in three steps. Dark theme keeps the hero text readable.
 - The MAX welcome opens with free selling and the exchange.
 - Leaving the seller questionnaire opens the chosen tab. A failed form keeps the entered name, city, role and categories. An empty wholesale or urgent section no longer looks like an empty exchange.
+- A seller or PRO launch link opens the questionnaire even if another screen is already open.
 
 ## 2027-01-01 — MARKET PRO and MAX safety
 

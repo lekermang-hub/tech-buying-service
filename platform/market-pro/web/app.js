@@ -1719,6 +1719,7 @@ function applyLaunch(payload) {
   if (join === "sellers" || join === "customers") state.entry = "seller";
   if (join === "buyers" || join === "suppliers" || join === "pro") state.entry = "pro";
   if (join === "market") {
+    state.entry = "";
     state.guestBrowse = true;
     state.previewSeen = true;
     state.section = "";
@@ -1726,6 +1727,8 @@ function applyLaunch(payload) {
   }
   if (join === "sellers" || join === "customers" || join === "buyers" || join === "suppliers" || join === "pro") {
     state.previewSeen = true;
+    state.view = "home";
+    state.formError = "";
   }
   if (String(payload || "").startsWith("shop")) {
     state.previewSeen = true;
@@ -1740,10 +1743,10 @@ function applyLaunch(payload) {
 }
 
 function launchFromLocation() {
-  applyLaunch((location.hash.match(/join\/([a-z]+)/) || [])[1] || "");
   const query = new URLSearchParams(location.search);
-  applyLaunch(query.get("WebAppStartParam") || query.get("startapp") || "");
   applyLaunch(window.WebApp?.initDataUnsafe?.start_param || "");
+  applyLaunch(query.get("WebAppStartParam") || query.get("startapp") || "");
+  applyLaunch((location.hash.match(/join\/([a-z]+)/) || [])[1] || "");
 }
 
 applyTheme();
