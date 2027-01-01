@@ -53,7 +53,7 @@ class FakeCursor:
                 if key in self.store:
                     self.rowcount = 0
                 else:
-                    self.store[key] = {'status': 'pending'}
+                    self.store[key] = {'status': 'pending', 'attempt': params[1] if len(params) > 1 else ''}
                     self.rowcount = 1
                 return
             if sql_n.startswith('SELECT status'):
@@ -63,15 +63,17 @@ class FakeCursor:
                 return
             if sql_n.startswith('UPDATE') and "status='done'" in sql_n:
                 row = self.store.get(params[0])
-                if row:
+                attempt = params[1] if len(params) > 1 else None
+                if row and row.get('status') == 'pending' and (attempt is None or row.get('attempt') == attempt):
                     row['status'] = 'done'
                     self.rowcount = 1
                 else:
                     self.rowcount = 0
                 return
             if sql_n.startswith('UPDATE') and "status='pending'" in sql_n:
-                row = self.store.get(params[0])
+                row = self.store.get(params[1] if len(params) > 1 else params[0])
                 if row and row.get('status') == 'pending' and row.get('stale'):
+                    row['attempt'] = params[0]
                     row['stale'] = False
                     self.rowcount = 1
                 else:
@@ -82,7 +84,8 @@ class FakeCursor:
                 return
             if sql_n.startswith('DELETE'):
                 row = self.store.get(params[0])
-                if row and row.get('status') == 'pending':
+                attempt = params[1] if len(params) > 1 else None
+                if row and row.get('status') == 'pending' and (attempt is None or row.get('attempt') == attempt):
                     del self.store[params[0]]
                     self.rowcount = 1
                 else:
@@ -214,8 +217,9 @@ class MaxSecurityTest(unittest.TestCase):
         seen = {}
         body = {'update_type': 'message_created', 'timestamp': 5, 'message': {'body': {'mid': 'm1'}, 'sender': {'user_id': 3}}}
         with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
-            self.assertTrue(bot._claim_update(body))
-            bot._finish_update(body)
+            attempt = bot._claim_update(body)
+            self.assertTrue(attempt)
+            bot._finish_update(body, attempt)
             self.assertFalse(bot._claim_update(body))
 
     def test_failed_webhook_can_be_retried(self):
@@ -300,6 +304,7 @@ class MaxSecurityTest(unittest.TestCase):
         body = {'update_type': 'message_created', 'message': {'body': {'mid': 'm-stale'}, 'sender': {'user_id': 3}}}
         with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
             self.assertTrue(bot._claim_update(body))
+            self.assertNotEqual(seen['id:m-stale'].get('attempt'), None)
 
     def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))

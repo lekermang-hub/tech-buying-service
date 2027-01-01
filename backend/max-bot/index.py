@@ -1754,67 +1754,72 @@ def _ensure_webhook_table(cur) -> None:
     cur.execute(
         f"CREATE TABLE IF NOT EXISTS {SCHEMA}.max_webhook_seen ("
         f"update_key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
-        f"status TEXT NOT NULL DEFAULT 'done')"
+        f"status TEXT NOT NULL DEFAULT 'done', attempt TEXT NOT NULL DEFAULT '')"
     )
     cur.execute(
         f"ALTER TABLE {SCHEMA}.max_webhook_seen "
         f"ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'done'"
     )
+    cur.execute(
+        f"ALTER TABLE {SCHEMA}.max_webhook_seen "
+        f"ADD COLUMN IF NOT EXISTS attempt TEXT NOT NULL DEFAULT ''"
+    )
 
 
-def _claim_update(body: dict) -> bool:
-    """True, если событие можно обрабатывать. Уже завершённый повтор возвращает False."""
+def _claim_update(body: dict):
+    """Возвращает метку попытки. Уже завершённый повтор возвращает False."""
     key = _update_key(body)
+    attempt = secrets.token_hex(8)
     conn = _conn(); cur = conn.cursor()
     _ensure_webhook_table(cur)
     cur.execute(
-        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key, status) VALUES (%s, 'pending') "
+        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key, status, attempt) VALUES (%s, 'pending', %s) "
         f"ON CONFLICT DO NOTHING",
-        (key,),
+        (key, attempt),
     )
     if cur.rowcount == 1:
         conn.commit(); cur.close(); conn.close()
-        return True
+        return attempt
     cur.execute(
         f"SELECT status FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s",
         (key,),
     )
     row = cur.fetchone()
     status = (row[0] if row else 'done') or 'done'
-    conn.commit(); cur.close(); conn.close()
     if status == 'done':
+        conn.commit(); cur.close(); conn.close()
         return False
-    # Свежий pending значит, что первая обработка ещё идёт: повтор не запускаем.
-    # Если функция оборвалась и ключ не сняли, через 60 секунд событие можно взять снова.
-    conn = _conn(); cur = conn.cursor()
+    # Ответ модели может идти дольше минуты. Брошенную обработку берём снова через 3 минуты
+    # и только новой меткой, чтобы старая попытка не сняла уже новый ключ.
     cur.execute(
-        f"UPDATE {SCHEMA}.max_webhook_seen SET seen_at=NOW() "
-        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '60 seconds'",
-        (key,),
+        f"UPDATE {SCHEMA}.max_webhook_seen SET attempt=%s, seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '3 minutes'",
+        (attempt, key),
     )
     taken = cur.rowcount == 1
     conn.commit(); cur.close(); conn.close()
     if taken:
-        return True
+        return attempt
     raise _WebhookBusy()
 
 
-def _finish_update(body: dict) -> None:
+def _finish_update(body: dict, attempt: str) -> None:
     key = _update_key(body)
     conn = _conn(); cur = conn.cursor()
     cur.execute(
-        f"UPDATE {SCHEMA}.max_webhook_seen SET status='done', seen_at=NOW() WHERE update_key=%s",
-        (key,),
+        f"UPDATE {SCHEMA}.max_webhook_seen SET status='done', seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND attempt=%s",
+        (key, attempt),
     )
     conn.commit(); cur.close(); conn.close()
 
 
-def _release_update(body: dict) -> None:
+def _release_update(body: dict, attempt: str) -> None:
     key = _update_key(body)
     conn = _conn(); cur = conn.cursor()
     cur.execute(
-        f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s AND status='pending'",
-        (key,),
+        f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s AND status='pending' AND attempt=%s",
+        (key, attempt),
     )
     conn.commit(); cur.close(); conn.close()
 
@@ -2111,18 +2116,18 @@ def handler(event: dict, context) -> dict:
             result = action_webhook(event_body)
         except Exception:
             try:
-                _release_update(event_body)
+                _release_update(event_body, claimed)
             except Exception:
                 pass
             return _err(500, 'webhook handler failed')
         if int((result or {}).get('statusCode') or 200) >= 500:
             try:
-                _release_update(event_body)
+                _release_update(event_body, claimed)
             except Exception:
                 pass
             return result
         try:
-            _finish_update(event_body)
+            _finish_update(event_body, claimed)
         except Exception:
             # Ответ уже отправлен. Повтор не должен обработать событие снова.
             pass
