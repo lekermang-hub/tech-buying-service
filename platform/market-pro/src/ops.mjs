@@ -84,6 +84,9 @@ export function priceGuide(state, text = "") {
     .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
     .replace(/(^|[^а-яё])нот(?![а-яё])/g, "$1note")
     .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
+    .replace(/\bxbox\s+series\s+([xs])\b/g, "xboxseries$1")
+    .replace(/\bseries\s+([xs])\b/g, "series$1")
+    .replace(/\bxbox\s+one\b/g, "xboxone")
     .replace(/\b(fold|flip|note|ps|iphone|ipad|redmi|poco|pixel|galaxy)\s+(\d{1,4})\b/g, "$1$2")
     .replace(/\b([a-z])\s+(\d{1,4})\b/g, "$1$2");
   const tokens = normalizeModel(text)
@@ -92,6 +95,7 @@ export function priceGuide(state, text = "") {
     .filter((token) => token && !ignored.has(token) && (
       (/[a-zа-яё]/.test(token) && /\d/.test(token))
       || modelWords.has(token)
+      || /^(xboxseries[xs]|series[xs]|xboxone)$/.test(token)
       || /^\d{1,2}$/.test(token)
     ));
   if (coarse.has(model) && !tokens.length) {
@@ -107,13 +111,32 @@ export function priceGuide(state, text = "") {
       message: "Модель распознана слишком широко. Допишите точную модель, и я покажу цены только похожих объявлений.",
     };
   }
-  let listings = searchListings(state, model ? {} : { q: query }).filter((item) => item.price && !item.example);
-  if (model) listings = listings.filter((item) => item.model === model);
-  if (coarse.has(model)) {
-    listings = listings.filter((item) => {
-      const hay = normalizeModel(`${item.title} ${item.raw || ""} ${item.model}`);
-      return tokens.every((token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i").test(hay));
-    });
+  const listingHay = (item) => normalizeModel(`${item.title} ${item.raw || ""} ${item.model}`);
+  const hasTokens = (item) => tokens.every((token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i").test(listingHay(item)));
+  const sameModel = (item) => {
+    if (!model) return true;
+    if (item.model === model) return true;
+    const ultraQuery = /^Samsung S2[0-9] Ultra$/.test(model);
+    const ultraStored = item.model === "Samsung Galaxy S Ultra" || item.model === "Samsung";
+    return ultraQuery && ultraStored;
+  };
+  if (!model && !tokens.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: "",
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Напишите модель. Цены покажу только по похожим объявлениям биржи.",
+    };
+  }
+  let listings = searchListings(state, {}).filter((item) => item.price && !item.example);
+  listings = listings.filter(sameModel);
+  if (coarse.has(model) || !model || /^Samsung S2[0-9] Ultra$/.test(model)) {
+    listings = listings.filter(hasTokens);
   }
   if (parsed.storageGb) {
     const sameStorage = listings.filter((item) => item.storageGb === parsed.storageGb);

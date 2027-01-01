@@ -34,6 +34,13 @@ test("карточка сохраняет точную модель, а не т�
   assert.equal(parseListingLine("iPhone 13 128").title, "iPhone 13 128 ГБ");
 });
 
+test("Samsung Ultra разных написаний получает одно поколение", () => {
+  assert.equal(parseListingLine("Samsung S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Galaxy S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Самсунг S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Samsung S24 Ultra").model, "Samsung S24 Ultra");
+});
+
 test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {
   assert.equal(parseListingLine("iPhone 12 Pro 128").model, "iPhone 12 Pro");
   assert.equal(parseListingLine("iPhone 12 128").model, "iPhone 12");

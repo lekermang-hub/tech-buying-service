@@ -13,6 +13,8 @@
 - Closing share does not copy the link. If the share window cannot open, the link is copied. A stuck webhook can be retried after the first attempt is no longer running, and only the current attempt can finish or release that event.
 - An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
+- A webhook retry cannot release or finish an event that a later attempt already took.
+- Price guide keeps Samsung Ultra generations apart, Xbox Series X apart from Series S, and unknown models by their model words.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO 0.9.0

@@ -142,6 +142,42 @@ test("ориентир цены берёт только живые объявл�
   const ipadProGuide = priceGuide(state, "Айпад про 11");
   assert.equal(ipadProGuide.count, 1);
   assert.equal(ipadProGuide.minPrice, 48000);
+  const xboxX = createDraftFromText(state, seller, "Продам Xbox Series X хорошее 42000");
+  confirmDrafts(state, seller, [xboxX.drafts[0].id], { priorityBuyout: false });
+  const xboxS = createDraftFromText(state, seller, "Продам Xbox Series S хорошее 28000");
+  confirmDrafts(state, seller, [xboxS.drafts[0].id], { priorityBuyout: false });
+  const xboxGuide = priceGuide(state, "Xbox Series X");
+  assert.equal(xboxGuide.count, 1);
+  assert.equal(xboxGuide.minPrice, 42000);
+  const ultra23 = createDraftFromText(state, seller, "Продам Samsung S23 Ultra хорошее 61000");
+  confirmDrafts(state, seller, [ultra23.drafts[0].id], { priorityBuyout: false });
+  const ultra24 = createDraftFromText(state, seller, "Galaxy S24 Ultra хорошее 78000");
+  confirmDrafts(state, seller, [ultra24.drafts[0].id], { priorityBuyout: false });
+  const ultraGuide = priceGuide(state, "Самсунг S23 Ultra");
+  assert.equal(ultraGuide.count, 1);
+  assert.equal(ultraGuide.minPrice, 61000);
+  const galaxyGuide = priceGuide(state, "Galaxy S23 Ultra");
+  assert.equal(galaxyGuide.count, 1);
+  assert.equal(galaxyGuide.minPrice, 61000);
+  state.listings.pixel = {
+    id: "pixel",
+    title: "Pixel 8",
+    raw: "Pixel 8 хорошее 39000",
+    model: "",
+    price: 39000,
+    status: "exchange",
+    city: "Калуга",
+    createdAt: new Date().toISOString(),
+  };
+  const pixelGuide = priceGuide(state, "Продам Pixel 8");
+  assert.equal(pixelGuide.count, 1);
+  assert.equal(pixelGuide.minPrice, 39000);
+  const oldSamsung = Object.values(state.listings).find((item) => item.price === 18000 && /a54/i.test(`${item.title} ${item.raw}`));
+  oldSamsung.raw = "";
+  oldSamsung.title = "Samsung A54 128 ГБ";
+  const oldGuide = priceGuide(state, "Samsung A54");
+  assert.equal(oldGuide.count, 1);
+  assert.equal(oldGuide.minPrice, 18000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
