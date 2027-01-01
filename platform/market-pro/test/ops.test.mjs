@@ -298,6 +298,21 @@ test("ориентир цены берёт только живые объявл�
   assert.equal(stillNote.count, 1);
   assert.equal(stillNote.minPrice, 14000);
   assert.ok(Date.now() - started < 500);
+  state.listings.honorPrice = {
+    id: "honorPrice",
+    title: "Honor 8",
+    raw: "Продам Honor 8 хорошее 12 000",
+    model: "",
+    price: 12000,
+    status: "exchange",
+    city: "Калуга",
+    createdAt: new Date().toISOString(),
+  };
+  const honorEight = priceGuide(state, "Honor 8");
+  assert.equal(honorEight.count, 1);
+  assert.equal(honorEight.minPrice, 12000);
+  const honorTwelve = priceGuide(state, "Honor 12");
+  assert.equal(honorTwelve.count, 0);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {

@@ -438,7 +438,7 @@ function chipRow(items, current, attr) {
 function priceGuideCard() {
   const guide = state.priceGuide;
   if (!guide) return "";
-  if (!guide.count) return `<div class="card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
+  if (!guide.count) return `<div class="card guide-card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
   const priceLine = guide.count === 1
     ? money(guide.minPrice)
     : guide.minPrice === guide.maxPrice
@@ -1308,8 +1308,9 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.id === "draftBtn" || t.id === "bulkBtn") {
     rememberDraftForm();
-    if (t.id === "draftBtn" && String(state.draftText || "").trim()) {
-      state.priceGuide = await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`);
+    if (t.id === "draftBtn") {
+      const modelText = String(state.draftText || "").trim();
+      state.priceGuide = modelText ? await api(`/api/price-guide?q=${encodeURIComponent(modelText)}`) : null;
     }
     const showGuide = async () => {
       await render();

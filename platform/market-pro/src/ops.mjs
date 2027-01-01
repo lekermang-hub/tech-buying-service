@@ -142,7 +142,15 @@ export function priceGuide(state, text = "") {
       message: "Модель распознана слишком широко. Допишите точную модель, и я покажу цены только похожих объявлений.",
     };
   }
-  const listingHay = (item) => normalizeModel(`${item.title || ""} ${String(item.raw || "").slice(0, 240)} ${item.model || ""}`);
+  const withoutListingPrice = (item, value) => {
+    let textValue = String(value || "");
+    const price = Number(item.price);
+    if (!Number.isFinite(price) || price <= 0) return textValue;
+    const grouped = String(price).replace(/\B(?=(\d{3})+(?!\d))/g, "[\\s.,]");
+    textValue = textValue.replace(new RegExp(`(^|[^0-9])${grouped}(?=$|[^0-9])`, "g"), "$1 ");
+    return textValue.replace(new RegExp(`(^|[^0-9])${price}(?=$|[^0-9])`, "g"), "$1 ");
+  };
+  const listingHay = (item) => normalizeModel(withoutListingPrice(item, `${item.title || ""} ${String(item.raw || "").slice(0, 240)} ${item.model || ""}`));
   const tokenPattern = (token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i");
   const variants = ["plus", "ultra", "fe", "pro", "max", "lite", "edge", "mini"];
   const hasTokens = (item) => {

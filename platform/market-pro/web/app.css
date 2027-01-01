@@ -228,6 +228,8 @@ html[data-theme="dark"] .notice {
 html[data-theme="dark"] .lot-tile { background: var(--card); border-color: var(--line); }
 html[data-theme="dark"] .nav button { color: #d7deee; }
 html[data-theme="dark"] .nav button .ico { background: #2a3144; color: #f4f6fb; }
+html[data-theme="dark"] .nav button.active { color: #ff4d6d; }
+html[data-theme="dark"] .nav button.active .ico { background: linear-gradient(135deg, #ff4d6d, #7a5cff); color: #fff; }
 html[data-theme="dark"] .draft-facts span { background: #232838; border-color: var(--line); }
 .draft-card b { display: block; font-size: 20px; margin-bottom: 4px; }
 .draft-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }

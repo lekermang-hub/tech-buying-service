@@ -57,17 +57,22 @@ function detectBattery(text) {
   return value >= 50 && value <= 100 ? value : null;
 }
 
+const STORAGE_SIZES = new Set([32, 64, 128, 256, 512, 1024]);
+
 function detectPrice(text) {
+  const priceThenStorage = String.raw`\s+\d{2,3}(?:[.\s,]\d{3})+(?:\s+(?:32|64|128|256|512|1024)(?!\d))?`;
   const source = String(text || "")
-    .replace(/(^|[^a-zа-яё])(fold|flip|note|redmi|poco|galaxy|s|a)\s+\d{1,2}(?=\s+\d{2,3}(?:[.\s,]\d{3})(?![.\s,]\d|\s+\d{3}))/gi, "$1$2 ")
-    .replace(/(^|[^a-zа-яё])(iphone|ipad|air|pro|max)\s+\d{2}(?=\s+\d{2,3}(?:[.\s,]\d{3})(?![.\s,]\d|\s+\d{3}))/gi, "$1$2 ");
+    .replace(new RegExp(String.raw`(^|[^a-zа-яё])(fold|flip|note|redmi|poco|galaxy|s|a)\s+\d{1,2}(?=${priceThenStorage})`, "gi"), "$1$2 ")
+    .replace(new RegExp(String.raw`(^|[^a-zа-яё])(iphone|ipad|air|pro|max)\s+\d{2}(?=${priceThenStorage})`, "gi"), "$1$2 ");
   const grouped = [...source.matchAll(/(?:^|[^0-9a-zа-яё])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^0-9%])/gi)]
-    .filter((match) => {
-      const parts = match[1].split(/[.\s,]/);
+    .map((match) => {
       const spaced = /\d\s+\d/.test(match[1]);
-      return !spaced || !parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part)));
+      const parts = match[1].split(/[.\s,]/);
+      while (spaced && parts.length > 2 && STORAGE_SIZES.has(Number(parts[parts.length - 1]))) parts.pop();
+      return { spaced, parts };
     })
-    .map((match) => Number(match[1].replace(/[.\s,]/g, "")))
+    .filter((match) => !match.spaced || !match.parts.slice(1).some((part) => STORAGE_SIZES.has(Number(part))))
+    .map((match) => Number(match.parts.join("")))
     .filter((price) => price >= 1000 && price <= 2000000);
   if (grouped.length) return grouped[grouped.length - 1];
   const cleaned = source.replace(/\s+/g, " ");
@@ -107,7 +112,17 @@ const COARSE_TITLES = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук",
 
 function listingTitle(text, modelTitle, storageGb, price) {
   if (!COARSE_TITLES.has(modelTitle)) {
-    return [modelTitle || String(text || "").slice(0, 80), storageGb ? `${storageGb} ГБ` : ""].filter(Boolean).join(" ");
+    let value = modelTitle || String(text || "");
+    if (!modelTitle && price) {
+      const edge = "(^|[^0-9A-Za-zА-Яа-яЁё])";
+      const end = "(?=$|[^0-9A-Za-zА-Яа-яЁё])";
+      const grouped = String(price).replace(/\B(?=(\d{3})+(?!\d))/g, "[.\\s,]");
+      value = value.replace(new RegExp(`${edge}${grouped}${end}`, "g"), "$1 ");
+      value = value.replace(new RegExp(`${edge}${price}${end}`, "g"), "$1 ");
+      if (storageGb) value = value.replace(new RegExp(`${edge}${storageGb}${end}`, "g"), "$1 ");
+      value = value.replace(/\s+/g, " ").trim();
+    }
+    return [value.slice(0, 80) || modelTitle || String(text || "").slice(0, 80), storageGb ? `${storageGb} ГБ` : ""].filter(Boolean).join(" ");
   }
   const edge = "(^|[^0-9A-Za-zА-Яа-яЁё])";
   const end = "(?=$|[^0-9A-Za-zА-Яа-яЁё])";

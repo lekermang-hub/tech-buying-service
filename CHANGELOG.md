@@ -18,6 +18,7 @@
 - Russian «Ультра», compact S23Ultra, S23+, and a battery percent no longer mix or hide the matching live prices.
 - Listing titles keep the model once, and «Список или CSV» keeps the price typed in the sell form.
 - The sell form shows live similar prices as soon as the model is written, and prices are shown with a thousands space.
+- A price written before memory, such as «200 000 128», stays the price. A spaced listing price is not treated as another model number.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO 0.9.0

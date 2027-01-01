@@ -71,6 +71,13 @@ test("название карточки не повторяет память, г
   assert.equal(parseListingLine("iPad Pro 11 80 000").price, 80000);
   assert.equal(parseListingLine("Redmi Note 12 100%").price, null);
   assert.equal(parseListingLine("Redmi Note 12 100%").title, "Redmi Note 12");
+  assert.equal(parseListingLine("Samsung Z Fold 5 200 000 128").price, 200000);
+  assert.equal(parseListingLine("Samsung Z Fold 5 200 000 128").title, "Samsung Z Fold 5 128 ГБ");
+  assert.equal(parseListingLine("Fold 1 200 000 128").price, 200000);
+  assert.equal(parseListingLine("Fold 1 200 000 128").title, "Fold 1 128 ГБ");
+  assert.equal(parseListingLine("Honor 8 12 000").title, "Honor 8");
+  assert.equal(parseListingLine("MacBook Air 13 90 000 256").price, 90000);
+  assert.equal(parseListingLine("MacBook Pro 1 500 000").price, 1500000);
 });
 
 test("цена с разделителем тысяч читается целиком", () => {
