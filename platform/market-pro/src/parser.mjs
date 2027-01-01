@@ -58,8 +58,10 @@ function detectBattery(text) {
 }
 
 function detectPrice(text) {
-  const source = String(text || "").replace(/(^|[^a-zа-яё])(fold|flip|note|redmi|poco|iphone|ipad|galaxy|s|a)\s+\d{1,2}(?=\s+\d{3}(?:[.\s,]\d{3})+)/gi, "$1$2 ");
-  const grouped = [...source.matchAll(/(?:^|[^\d])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^\d])/g)]
+  const source = String(text || "")
+    .replace(/(^|[^a-zа-яё])(fold|flip|note|redmi|poco|galaxy|s|a)\s+\d{1,2}(?=\s+\d{2,3}(?:[.\s,]\d{3})(?![.\s,]\d|\s+\d{3}))/gi, "$1$2 ")
+    .replace(/(^|[^a-zа-яё])(iphone|ipad|air|pro|max)\s+\d{2}(?=\s+\d{2,3}(?:[.\s,]\d{3})(?![.\s,]\d|\s+\d{3}))/gi, "$1$2 ");
+  const grouped = [...source.matchAll(/(?:^|[^0-9a-zа-яё])(\d{1,3}(?:[.\s,]\d{3})+)(?=$|[^0-9%])/gi)]
     .filter((match) => {
       const parts = match[1].split(/[.\s,]/);
       const spaced = /\d\s+\d/.test(match[1]);
@@ -136,8 +138,10 @@ function listingTitle(text, modelTitle, storageGb, price) {
   return (value || modelTitle || String(text || "").slice(0, 80)).slice(0, 80);
 }
 
+export const LISTING_TEXT_LIMIT = 500;
+
 export function parseListingLine(raw, defaults = {}) {
-  const text = String(raw || "").trim();
+  const text = String(raw || "").trim().slice(0, LISTING_TEXT_LIMIT);
   const model = detectModel(text);
   const storageGb = detectStorage(text);
   const battery = detectBattery(text);

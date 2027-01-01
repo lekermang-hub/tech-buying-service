@@ -14,9 +14,10 @@
 - An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - A webhook retry cannot release or finish an event that a later attempt already took.
-- Price guide keeps Samsung Ultra generations apart, Xbox Series X apart from Series S, and unknown models by their model words.
+- Price guide keeps Samsung Ultra generations apart, Xbox Series X apart from Series S, and unknown models by their model words. A spaced million price stays with its model, and a battery percent is not read as a price. Listing text used for matching is capped, so one long description cannot stall the exchange.
 - Russian «Ультра», compact S23Ultra, S23+, and a battery percent no longer mix or hide the matching live prices.
 - Listing titles keep the model once, and «Список или CSV» keeps the price typed in the sell form.
+- The sell form shows live similar prices as soon as the model is written, and prices are shown with a thousands space.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO 0.9.0

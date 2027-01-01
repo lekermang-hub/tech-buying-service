@@ -54,7 +54,7 @@ html, body {
     radial-gradient(circle at top right, #d9f7ff 0, transparent 32%),
     linear-gradient(180deg, #fff7f1 0%, #f4f0ff 100%);
 }
-body { padding-bottom: 148px; }
+body { padding-bottom: 176px; }
 img { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent-2); }
@@ -226,6 +226,19 @@ html[data-theme="dark"] .notice {
 .lot-tile b { font-size: 13px; line-height: 1.3; }
 .lot-tile span { color: var(--muted); font-size: 12px; }
 html[data-theme="dark"] .lot-tile { background: var(--card); border-color: var(--line); }
+html[data-theme="dark"] .nav button { color: #d7deee; }
+html[data-theme="dark"] .nav button .ico { background: #2a3144; color: #f4f6fb; }
+html[data-theme="dark"] .draft-facts span { background: #232838; border-color: var(--line); }
+.draft-card b { display: block; font-size: 20px; margin-bottom: 4px; }
+.draft-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.draft-facts span { background: #fff7f2; border: 1px solid #ffd0bc; border-radius: 999px; padding: 5px 9px; font-size: 12px; font-weight: 700; }
+.draft-ready { margin: 0; color: var(--ok); font-weight: 700; }
+.guide-card .guide-price { margin: 4px 0 6px; color: #e23d6a; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.guide-sample { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-top: 1px solid #ffe1d2; }
+.guide-sample b, .guide-sample i { display: block; }
+.guide-sample i { color: var(--muted); font-style: normal; font-size: 12px; margin-top: 2px; }
+.guide-sample strong { color: #e23d6a; white-space: nowrap; }
+html[data-theme="dark"] .guide-sample { border-top-color: var(--line); }
 .lot img.ph, .gallery img { width: 100%; height: 160px; object-fit: cover; border-radius: 14px; background: #ffe8dc; }
 .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
 .gallery img:first-child { grid-column: 1 / -1; height: 190px; }

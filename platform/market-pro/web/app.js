@@ -66,6 +66,11 @@ const ROLE_TITLE = {
 };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const money = (value) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return `${esc(value)}&nbsp;₽`;
+  return `${esc(number.toLocaleString("ru-RU"))}&nbsp;₽`;
+};
 const showCondition = (value) => {
   const text = String(value || "").trim();
   if (text === "хорош") return "хорошее";
@@ -127,7 +132,7 @@ function nav() {
 
 function lotCards(items, emptyText) {
   if (!items?.length) return `<p class="muted">${emptyText}</p>`;
-  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : `${esc(lot.price)} ₽`}</span><i>${esc([lot.city, showCondition(lot.condition)].filter(Boolean).join(" · "))}</i></button>`).join("")}</div>`;
+  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : money(lot.price)}</span><i>${esc([lot.city, showCondition(lot.condition)].filter(Boolean).join(" · "))}</i></button>`).join("")}</div>`;
 }
 
 function previewView() {
@@ -434,25 +439,29 @@ function priceGuideCard() {
   const guide = state.priceGuide;
   if (!guide) return "";
   if (!guide.count) return `<div class="card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
-  const rub = (value) => `${esc(value)}&nbsp;₽`;
   const priceLine = guide.count === 1
-    ? `Похожее объявление сейчас стоит ${rub(guide.minPrice)}.`
+    ? money(guide.minPrice)
     : guide.minPrice === guide.maxPrice
-      ? `Похожие объявления сейчас стоят ${rub(guide.minPrice)}.`
-      : `От ${rub(guide.minPrice)} до ${rub(guide.maxPrice)}. Обычная цена: ${rub(guide.medianPrice)}.`;
+      ? money(guide.minPrice)
+      : `${money(guide.minPrice)} – ${money(guide.maxPrice)}`;
+  const caption = guide.count === 1
+    ? "Похожее объявление сейчас"
+    : guide.minPrice === guide.maxPrice
+      ? "Похожие объявления сейчас"
+      : `Обычная цена ${money(guide.medianPrice)}`;
   const more = guide.count > guide.samples.length ? `<p class="muted">Показаны ${guide.samples.length} из ${guide.count}.</p>` : "";
-  return `<div class="card">
+  return `<div class="card guide-card">
     <h3>Похожие объявления сейчас</h3>
-    <p>${priceLine}</p>
-    <p class="muted">${esc(guide.message)}</p>
-    ${guide.samples.map((item) => `<p>${esc(item.title)} · ${rub(item.price)} · ${esc(item.city || "город не указан")}</p>`).join("")}
+    <p class="guide-price">${priceLine}</p>
+    <p class="muted">${caption}. Цену ставите вы, площадка её не назначает.</p>
+    ${guide.samples.map((item) => `<div class="guide-sample"><span><b>${esc(item.title)}</b><i>${esc(item.city || "город не указан")}</i></span><strong>${money(item.price)}</strong></div>`).join("")}
     ${more}
   </div>`;
 }
 
 function addView() {
   const drafts = state.drafts
-    .map((d) => `<div class="card"><p class="eyebrow">Проверьте карточку</p><b>${esc(d.title || d.raw || "Черновик")}</b><div class="price">${d.price ? `${esc(d.price)} ₽` : "Цена не указана"}</div><div class="muted">${esc(d.condition || "состояние не указано")} · дефекты: ${esc(d.defects || "не указаны")} · комплект: ${esc(d.kit || "не указан")} · фото: ${(d.photos || state.draftPhotos).length}</div><div class="muted">${d.missing?.length ? "Уточнить: " + d.missing.join(", ") : "Можно публиковать"}</div></div>`)
+    .map((d) => `<div class="card draft-card"><p class="eyebrow">Проверьте карточку</p><b>${esc(d.title || d.raw || "Черновик")}</b><div class="price">${d.price ? money(d.price) : "Цена не указана"}</div><div class="draft-facts"><span>${esc(d.condition || "состояние не указано")}</span><span>${esc(d.defects || "дефекты не указаны")}</span><span>${esc(d.kit || "комплект не указан")}</span><span>фото: ${(d.photos || state.draftPhotos).length}</span></div><p class="${d.missing?.length ? "muted" : "draft-ready"}">${d.missing?.length ? "Уточнить: " + esc(d.missing.join(", ")) : "Можно публиковать"}</p></div>`)
     .join("");
   const photoCount = state.draftPhotos.length;
   return `
@@ -503,7 +512,7 @@ function buyView() {
     .map(
       (lot) => `<button class="lot-tile" data-open="${esc(lot.id)}">
         <img src="${photoSrc(lot.photos?.[0])}" alt=""/>
-        <strong>${esc(lot.price)} ₽</strong>
+        <strong>${money(lot.price)}</strong>
         <b>${esc(lot.title)}</b>
         <span>${esc(lot.city || "город не указан")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</span>
       </button>`,
@@ -563,7 +572,7 @@ async function lotView() {
     <article class="card lot">
       ${gallery(lot.photos)}
       <h3>${esc(lot.title)}</h3>
-      <div class="price">${esc(lot.price)} ₽</div>
+      <div class="price">${money(lot.price)}</div>
       <p class="muted">${esc(lot.city || "")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</p>
       <p>Дефекты: ${esc(lot.defects || "продавец не указал")}</p>
       <p>Комплект: ${esc(lot.kit || "продавец не указал")}</p>
@@ -1299,13 +1308,20 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.id === "draftBtn" || t.id === "bulkBtn") {
     rememberDraftForm();
+    if (t.id === "draftBtn" && String(state.draftText || "").trim()) {
+      state.priceGuide = await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`);
+    }
+    const showGuide = async () => {
+      await render();
+      (document.querySelector(".guide-card") || document.getElementById("photoStatus"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
     if (t.id === "draftBtn" && !state.draftPhotos.length) {
       state.photoNote = "Сначала добавьте хотя бы одно фото. Так покупатель увидит состояние техники.";
-      return render();
+      return showGuide();
     }
     if (t.id === "draftBtn" && !String(state.draftCondition || "").trim()) {
       notice("Отметьте состояние. Покупатель должен видеть его до предложения цены.");
-      return render();
+      return showGuide();
     }
     const priceValue = readFormPrice(state.draftPrice);
     if (t.id === "draftBtn" && !String(state.draftText || "").trim()) {
@@ -1314,7 +1330,7 @@ document.getElementById("app").onclick = async (e) => {
     }
     if (t.id === "draftBtn" && !priceValue) {
       notice("Укажите свою цену целым числом, например 35000 или 35 000.");
-      return render();
+      return showGuide();
     }
     const result = await api(t.id === "bulkBtn" ? "/api/bulk" : "/api/draft", {
       method: "POST",

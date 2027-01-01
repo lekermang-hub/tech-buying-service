@@ -81,7 +81,15 @@ export function priceGuide(state, text = "") {
   const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
   const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "галакси", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb", "акб", "аккум", "аккумулятор", "батарея", "батареи", "battery", "телефон", "смартфон", "планшет", "коробка", "зарядка", "комплект", "состояние"]);
   const modelWords = new Set(["air", "pro", "max", "plus", "ultra", "mini", "se", "fold", "flip", "note", "lite", "fe", "edge", "lenovo", "thinkpad", "xbox", "ps", "nintendo", "switch", "pixel"]);
-  const normalizeModel = (value) => String(value || "")
+  const queryPrice = parsed.price;
+  const withoutPrice = (value) => {
+    let textValue = String(value || "");
+    if (!queryPrice) return textValue;
+    const grouped = String(queryPrice).replace(/\B(?=(\d{3})+(?!\d))/g, "[\\s.,]");
+    textValue = textValue.replace(new RegExp(`(^|[^0-9])${grouped}(?=$|[^0-9])`, "g"), "$1 ");
+    return textValue.replace(new RegExp(`(^|[^0-9])${queryPrice}(?=$|[^0-9])`, "g"), "$1 ");
+  };
+  const normalizeModel = (value) => withoutPrice(value)
     .toLowerCase()
     .replace(/playstation|плейстейшн|плэйстейшн/g, "ps")
     .replace(/фолд/g, "fold")
@@ -93,17 +101,6 @@ export function priceGuide(state, text = "") {
     .replace(/ультра/g, "ultra")
     .replace(/(\d)\s*плюс(?![а-яё])/g, "$1 plus")
     .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
-    .replace(/(^|[^a-zа-яё0-9])((?:\d{1,3}[.\s,])+\d{3})(?=$|[^0-9%])/g, (match, edge, grouped, offset, source) => {
-      const before = source.slice(0, offset + edge.length);
-      const spaced = /\s/.test(grouped);
-      const parts = grouped.split(/[.\s,]/);
-      if (source[offset + match.length] === "%") return match;
-      if (spaced && parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part)))) return match;
-      const modelBefore = /(?:^|[^a-zа-яё])(?:fold|flip|note|redmi|poco|iphone|ipad|galaxy|ultra|plus)\s*$/i.test(before)
-        || /(?:^|[^a-z])(?:s|a)\s*$/i.test(before);
-      if (spaced && modelBefore && parts[0].length <= 2 && parts.length >= 3) return `${edge}${parts[0]} `;
-      return `${edge} `;
-    })
     .replace(/\d{1,3}\s*%/g, " ")
     .replace(/(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)[\s:,\-–—]*\d{2,3}\s*%?/g, " ")
     .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, "$1 ")
@@ -145,7 +142,7 @@ export function priceGuide(state, text = "") {
       message: "Модель распознана слишком широко. Допишите точную модель, и я покажу цены только похожих объявлений.",
     };
   }
-  const listingHay = (item) => normalizeModel(`${item.title} ${item.raw || ""} ${item.model}`);
+  const listingHay = (item) => normalizeModel(`${item.title || ""} ${String(item.raw || "").slice(0, 240)} ${item.model || ""}`);
   const tokenPattern = (token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i");
   const variants = ["plus", "ultra", "fe", "pro", "max", "lite", "edge", "mini"];
   const hasTokens = (item) => {

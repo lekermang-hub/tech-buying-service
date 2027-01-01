@@ -285,6 +285,19 @@ test("ориентир цены берёт только живые объявл�
   const brandPrice = priceGuide(state, "Samsung 35 000");
   assert.equal(brandPrice.count, 0);
   assert.match(brandPrice.message, /слишком широко/);
+  const ultraMillion = priceGuide(state, "Samsung S23 Ultra 1 000 000");
+  assert.equal(ultraMillion.count, 1);
+  assert.equal(ultraMillion.minPrice, 61000);
+  const airGeneration = priceGuide(state, "MacBook Air 13 90 000");
+  assert.equal(airGeneration.count, 1);
+  assert.equal(airGeneration.minPrice, 62000);
+  const longRaw = Object.values(state.listings).find((item) => item.price === 14000);
+  longRaw.raw = `${longRaw.raw} ${"1.1.".repeat(20000)}`;
+  const started = Date.now();
+  const stillNote = priceGuide(state, "Redmi Note 12");
+  assert.equal(stillNote.count, 1);
+  assert.equal(stillNote.minPrice, 14000);
+  assert.ok(Date.now() - started < 500);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
