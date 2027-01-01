@@ -61,6 +61,8 @@ test("название карточки не повторяет память, г
   assert.equal(parseListingLine("MacBook Air новое 62000").title, "MacBook Air");
   assert.equal(parseListingLine("Samsung A54 АКБ хорошее 18000").title, "Samsung A54");
   assert.equal(parseListingLine("Samsung A54 89 АКБ хорошее 18000").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung Z Fold 5 100 000").title, "Samsung Z Fold 5");
+  assert.equal(parseListingLine("Samsung Z Fold 5 100 000").price, 100000);
 });
 
 test("цена с разделителем тысяч читается целиком", () => {
