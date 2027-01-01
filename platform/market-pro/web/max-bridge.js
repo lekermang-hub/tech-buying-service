@@ -23,6 +23,21 @@
     if (visible && onBack) back.onClick?.(onBack);
   }
 
+  function syncMainButton(text, onClick) {
+    const button = maxApp()?.MainButton;
+    if (!button) return;
+    if (syncMainButton.handler) button.offClick?.(syncMainButton.handler);
+    syncMainButton.handler = null;
+    if (!text || !onClick) {
+      button.hide?.();
+      return;
+    }
+    button.setText?.(text);
+    button.show?.();
+    syncMainButton.handler = onClick;
+    button.onClick?.(onClick);
+  }
+
   function setClosingGuard(on) {
     try {
       if (on) maxApp()?.enableClosingConfirmation?.();
@@ -115,6 +130,7 @@
     inMax: () => Boolean(maxApp()?.initData),
     haptic,
     syncBackButton,
+    syncMainButton,
     setClosingGuard,
     shareInMax,
     shareMarket,

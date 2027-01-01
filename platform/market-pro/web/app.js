@@ -214,6 +214,30 @@ function liveSection(title, items, emptyText) {
   return `<div class="card"><h3>${title}</h3>${lotCards(items, emptyText)}</div>`;
 }
 
+function maxDesk() {
+  const inMax = Boolean(window.MarketMax?.inMax?.());
+  const name = state.me?.user?.name || state.maxName || "";
+  const tariff = state.me?.tariff;
+  const proLine = !state.me
+    ? "После входа откроется ваш профиль."
+    : state.me.user?.accountType === "seller"
+      ? "Продавцу платить не нужно."
+      : tariff?.trial
+        ? "Сейчас пробный PRO."
+        : `Сейчас: ${tariff?.title || "без PRO"}.`;
+  return `
+    <section class="card max-desk">
+      <p class="eyebrow">В MAX</p>
+      <h3>${name ? esc(name) : "Площадка внутри мессенджера"}</h3>
+      <p>${inMax ? "Вы в приложении MAX. Карточка, полка и телефон открываются здесь, без повторного ввода." : "Откройте приложение из MAX, чтобы сохранить профиль и подтвердить телефон."}</p>
+      <p class="muted">${esc(proLine)} Ссылка на лот или полку открывает сразу эту карточку.</p>
+      <div class="row">
+        ${state.me ? `<button class="btn ghost" id="maxPhoneBtn">Подтвердить телефон из MAX</button>` : ""}
+        ${state.me && state.me.user?.accountType !== "seller" ? `<button class="btn" data-view="pro">PRO 500 ₽</button>` : ""}
+      </div>
+    </section>`;
+}
+
 function marketHome(hello = "") {
   const home = state.home || {};
   const status = state.me
@@ -223,6 +247,8 @@ function marketHome(hello = "") {
       : "Чтобы сохранить профиль, откройте приложение из MAX.";
   return `
       <p class="notice">${status}</p>
+      ${state.notice ? `<p class="notice">${esc(state.notice)}</p>` : ""}
+      ${maxDesk()}
       ${hello && !state.me ? "" : hello}
       <section class="hero photo">
         <img src="/assets/hero-vivid.jpg" alt=""/>
@@ -489,6 +515,7 @@ async function lotView() {
   const data = await api(`/api/listing/${state.listingId}`);
   if (!data.ok) return `<p class="notice">${data.message || "Лот не найден"}</p>`;
   const lot = data.listing;
+  state.listingId = lot.id;
   const offers = (lot.offers || []).map((offer) => `<p>${esc(offer.price)} ₽ <button class="btn" data-accept="${esc(offer.id)}">Выбрать</button> <button class="btn ghost" data-share="${esc(offer.userId)}">Открыть телефон</button></p>`).join("");
   const matches = (data.matches || []).map((b) => `<label><input type="checkbox" data-buyer="${esc(b.id)}"/> ${esc(b.name)} · ${esc(b.city || "")}</label>`).join("<br>");
   const auctions = await api("/api/auctions");
@@ -569,7 +596,7 @@ async function publicShopView() {
       <div class="row">
         <button class="btn ghost" data-view="shelves">Все полки</button>
         ${state.me && !shop.shop?.own ? `<button class="btn" data-follow="${esc(shop.shop?.slug)}">${shop.shop?.following ? "Отписаться" : "Подписаться"}</button>` : ""}
-        <button class="btn ghost" data-copy="${esc(`https://max.ru/id402810962699_bot?startapp=shop_${shop.shop?.slug || ""}`)}">Поделиться витриной</button>
+        <button class="btn ghost" data-shareshelf="${esc(state.shopSlug || "")}">Поделиться витриной</button>
       </div>
     </div>
     <div class="grid">${lots || "<div class='card'><p class='muted'>На этой полке пока нет товаров.</p></div>"}</div>`;
@@ -828,6 +855,10 @@ function syncMaxChrome() {
     render();
   });
   bridge.setClosingGuard(state.draftPhotos.length > 0 || Boolean(state.draftText) || state.view === "add");
+  if (state.view === "lot" && state.listingId) bridge.syncMainButton("Поделиться карточкой", () => document.querySelector("[data-sharelot]")?.click());
+  else if (state.view === "shelf" && state.shopSlug) bridge.syncMainButton("Поделиться витриной", () => document.querySelector("[data-shareshelf]")?.click());
+  else if (state.view === "home" && !state.entry) bridge.syncMainButton("Продать технику", () => document.getElementById("entrySeller")?.click());
+  else bridge.syncMainButton("", null);
 }
 
 async function render() {
@@ -1283,7 +1314,19 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.dataset.sharelot) {
     const result = await api(`/api/share-listing?listingId=${encodeURIComponent(t.dataset.sharelot)}`);
-    alert(result.ok ? result.text : result.message);
+    if (!result.ok) return alert(result.message || "Карточку не удалось подготовить.");
+    const shared = await window.MarketMax?.shareMarket?.(result.text, result.startapp);
+    window.MarketMax?.haptic?.("light");
+    if (shared === "copied") alert("Ссылка на карточку скопирована");
+    else if (shared === "failed") alert(result.startapp);
+    return;
+  }
+  if (t.dataset.shareshelf) {
+    const link = window.MarketMax?.marketLink(`shelf_${t.dataset.shareshelf}`) || `https://max.ru/id402810962699_bot?startapp=shelf_${t.dataset.shareshelf}`;
+    const shared = await window.MarketMax?.shareMarket?.("Витрина MARKET PRO", link);
+    if (shared === "copied") alert("Ссылка на витрину скопирована");
+    else if (shared === "failed") alert(link);
+    return;
   }
   if (t.dataset.eval) {
     const result = await api(`/api/eval?listingId=${encodeURIComponent(t.dataset.eval)}`);
@@ -1424,31 +1467,24 @@ document.getElementById("app").onclick = async (e) => {
 };
 
 function applyLaunch(payload) {
-  const join = String(payload || "").toLowerCase().split(/[^a-z]/)[0];
-  if (join === "sellers" || join === "customers") state.entry = "seller";
-  if (join === "buyers" || join === "suppliers" || join === "pro") state.entry = "pro";
-  if (join === "market") {
-    state.guestBrowse = false;
-    state.previewSeen = true;
-    state.view = "home";
-  }
-  if (join === "sellers" || join === "customers" || join === "buyers" || join === "suppliers" || join === "pro") {
-    state.previewSeen = true;
-  }
-  if (String(payload || "").startsWith("shop")) {
-    state.previewSeen = true;
-    state.view = "retail";
-    state.retail.category = String(payload).split("_")[1] || "";
-  }
-  if (String(payload || "").startsWith("item_")) {
-    state.previewSeen = true;
-    state.view = "retailItem";
-    state.retail.itemId = String(payload).slice(5);
-  }
+  const launch = window.MarketLaunch?.parseLaunch?.(payload);
+  if (!launch) return;
+  if (launch.entry) state.entry = launch.entry;
+  if (launch.view) state.view = launch.view;
+  if (launch.guestBrowse === false) state.guestBrowse = false;
+  if (launch.previewSeen) state.previewSeen = true;
+  if (launch.shopSlug) state.shopSlug = launch.shopSlug;
+  if (launch.listingId) state.listingId = launch.listingId;
+  if (launch.itemId) state.retail.itemId = launch.itemId;
+  if (launch.retailCategory !== undefined) state.retail.category = launch.retailCategory;
 }
 
 function launchFromLocation() {
   applyLaunch((location.hash.match(/join\/([a-z]+)/) || [])[1] || "");
+  const lotHash = location.hash.match(/lot\/([A-Za-z0-9_-]+)/);
+  if (lotHash) applyLaunch(`lot_${lotHash[1]}`);
+  const shelfHash = location.hash.match(/shelf\/([A-Za-z0-9_-]+)/);
+  if (shelfHash) applyLaunch(`shelf_${shelfHash[1]}`);
   const query = new URLSearchParams(location.search);
   applyLaunch(query.get("WebAppStartParam") || query.get("startapp") || "");
   applyLaunch(window.WebApp?.initDataUnsafe?.start_param || "");

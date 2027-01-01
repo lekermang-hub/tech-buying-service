@@ -112,6 +112,8 @@ html[data-theme="dark"] .lot-mini { background: #232838; }
 .card, .hero, .btn, .lot-mini, .cat { transition: transform 0.18s ease, box-shadow 0.18s ease; }
 .btn:active, .lot-mini:active, .cat:active { transform: scale(0.98); }
 .hero.premium { background: linear-gradient(135deg, #fff 0%, #fff1e8 55%, #efe9ff 100%); }
+.max-desk { background: linear-gradient(135deg, #fff 0%, #f4efff 58%, #fff4ea 100%); }
+.max-desk h3 { margin: 0 0 8px; }
 .hero-copy { padding: 18px 18px 20px; background: none; }
 .hero.photo .hero-copy { background: linear-gradient(180deg, rgba(27,20,48,0.02), #fff); }
 .hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.15; letter-spacing: -0.03em; }
