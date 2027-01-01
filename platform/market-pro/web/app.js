@@ -835,6 +835,10 @@ async function render() {
   await refreshMe();
   nav();
   syncMaxChrome();
+  if (state.me && state.entry) {
+    state.view = state.entry === "seller" ? "add" : "shop";
+    state.entry = "";
+  }
   if (!state.previewSeen && !state.entry && (state.view === "home" || state.view === "preview")) {
     $(previewView());
     return;
@@ -979,6 +983,7 @@ async function compressPhoto(file) {
 
 document.getElementById("app").onchange = async (e) => {
   if (e.target.id !== "lotPhoto") return;
+  if (state.photoBusy) return;
   rememberDraftForm();
   const files = [...(e.target.files || [])];
   if (!files.length) return;
@@ -1003,6 +1008,7 @@ document.getElementById("app").onchange = async (e) => {
       failed += 1;
       continue;
     }
+    if (state.draftPhotos.length >= 5) break;
     state.draftPhotos.push(photo);
     added += 1;
   }
@@ -1044,7 +1050,7 @@ document.getElementById("app").onclick = async (e) => {
     const link = window.MarketMax?.marketLink("market") || "https://max.ru/id402810962699_bot?startapp=market";
     const text = "Скупка24 MARKET PRO: продать технику бесплатно или открыть полку перекупа.";
     const shared = await window.MarketMax?.shareInMax(text, link);
-    if (shared === "shared" || shared === "opened") return;
+    if (shared === "shared" || shared === "opened" || shared === "cancelled") return;
     if (navigator.share) {
       try { await navigator.share({ title: "Скупка24 MARKET PRO", text, url: link }); return; } catch {}
     }

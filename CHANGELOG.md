@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO review fixes
+
+- A signed-in seller who taps sell again opens the listing form.
+- Cancelling the MAX share sheet no longer copies the link.
+- A MAX API timeout is not retried on the second host, so a reply is not sent twice.
+- A verified phone from MAX is stored on the client card when that number is free.
+
 ## 2027-01-01 — MARKET PRO 0.7.0 and MAX entry
 
 - The Mini App starts with three actions: sell, browse the exchange, or open a shelf.

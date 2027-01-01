@@ -144,6 +144,9 @@ def max_call(method: str, params: dict | None = None, payload: dict | None = Non
             if ok or r.status_code in (400, 401, 403, 404):
                 return ok, d
             last = d
+        except requests.exceptions.Timeout as e:
+            # Ответ мог уже уйти. Повтор на второй хост отправил бы то же сообщение ещё раз.
+            return False, {'error': f'{type(e).__name__}: {e}'}
         except Exception as e:
             last = {'error': f'{type(e).__name__}: {e}'}
     return False, last
@@ -323,13 +326,38 @@ def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]
         return False, ''
     normalized = vcf.replace('\\r\\n', '\n').replace('\r\n', '\n')
     expected = hmac.new(token.encode(), normalized.encode(), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(expected, got):
+    if len(got) != len(expected) or not hmac.compare_digest(expected, got):
         alt = hmac.new(token.encode(), vcf.encode(), hashlib.sha256).hexdigest()
-        if not hmac.compare_digest(alt, got):
+        if len(got) != len(alt) or not hmac.compare_digest(alt, got):
             return False, ''
     match = re.search(r'TEL[^:]*:(\+?\d+)', vcf)
     phone = match.group(1) if match else ''
     return bool(phone), phone
+
+
+def _store_verified_phone(max_user_id: int, phone: str) -> bool:
+    """Пишет подтверждённый номер MAX в карточку клиента, если номер свободен."""
+    digits = _normalize_phone(phone)
+    if len(digits) < 11:
+        return False
+    try:
+        conn = _conn(); cur = conn.cursor()
+        cur.execute(
+            f"SELECT id FROM {SCHEMA}.pchat_clients "
+            f"WHERE phone={_esc(digits)} AND (max_user_id IS NULL OR max_user_id<>{int(max_user_id)}) LIMIT 1"
+        )
+        if cur.fetchone():
+            cur.close(); conn.close()
+            return False
+        cur.execute(
+            f"UPDATE {SCHEMA}.pchat_clients SET phone={_esc(digits)}, is_guest=FALSE "
+            f"WHERE max_user_id={int(max_user_id)}"
+        )
+        conn.commit(); cur.close(); conn.close()
+        return True
+    except Exception as e:
+        print(f'[MAX] store phone error: {e}')
+        return False
 
 
 def _extract_photo_url(body: dict, msg: dict) -> str | None:
@@ -997,9 +1025,15 @@ def handle_message(msg: dict) -> dict:
     if contact:
         ok_contact, phone = _verified_contact_phone(contact, max_user_id)
         if ok_contact:
+            stored = _store_verified_phone(max_user_id, phone)
+            insert_client_message(room_id, client_id, name, f"Клиент подтвердил телефон из MAX: {phone}")
             send_max_message(
                 max_chat_id,
-                f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер сможет связаться по заявке. Номер другим клиентам не показывается.",
+                (
+                    f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
+                    if stored
+                    else f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
+                ),
                 reply_markup=main_keyboard(),
             )
         else:

@@ -91,6 +91,9 @@ test("главная и форма продажи отдают понятные 
     assert.match(js, /Фото добавлено/);
     assert.match(js, /Проверить объявление/);
     assert.match(js, /shareMaxContent|shareInMax/);
+    assert.match(js, /shared === "cancelled"/);
+    assert.match(js, /state\.me && state\.entry/);
+    assert.match(js, /if \(state\.photoBusy\) return/);
     const bridge = await fetch(`${base}/max-bridge.js`).then((r) => r.text());
     assert.match(bridge, /requestContact/);
     assert.match(bridge, /openCodeReader/);
