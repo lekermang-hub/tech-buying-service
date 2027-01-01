@@ -1,6 +1,7 @@
 import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
 import { publicListing, searchListings, tariffOf } from "./market.mjs";
+import { parseListingLine } from "./parser.mjs";
 import { PHOTO_LIMIT, normalizePhotos } from "./security.mjs";
 import { notify, notifyOwner } from "./notify.mjs";
 
@@ -49,6 +50,63 @@ function median(nums) {
   const sorted = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+export function priceGuide(state, text = "") {
+  const parsed = parseListingLine(String(text || ""));
+  const model = parsed.model || "";
+  const query = model || String(text || "").trim();
+  if (!query) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: "",
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Напишите модель. Цены покажу только по похожим объявлениям биржи.",
+    };
+  }
+  let listings = searchListings(state, model ? {} : { q: query }).filter((item) => item.price && !item.example);
+  if (model) listings = listings.filter((item) => item.model === model);
+  if (parsed.storageGb) {
+    const sameStorage = listings.filter((item) => item.storageGb === parsed.storageGb);
+    if (sameStorage.length) listings = sameStorage;
+  }
+  const prices = listings.map((item) => item.price).filter((price) => Number.isFinite(price));
+  if (!prices.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: model || query,
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Похожих объявлений на бирже пока нет. Цену назначаете вы, площадка её не выдумывает.",
+    };
+  }
+  return {
+    ok: true,
+    invented: false,
+    count: prices.length,
+    model: model || query,
+    storageGb: parsed.storageGb || null,
+    minPrice: Math.min(...prices),
+    maxPrice: Math.max(...prices),
+    medianPrice: median(prices),
+    samples: listings.slice(0, 4).map((item) => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      city: item.city || "",
+      condition: item.condition || "",
+    })),
+    message: `На бирже сейчас ${prices.length} похожих объявлений. Это цены продавцов, не оценка выкупа.`,
+  };
 }
 
 export function evaluateListing(state, listing) {

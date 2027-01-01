@@ -393,6 +393,8 @@ export function createDraftFromText(state, user, text, extras = {}) {
       ...item,
       city: item.city || extras.city || user.city || "",
       condition: extras.condition || item.condition || "",
+      defects: extras.defects || item.defects || "",
+      kit: extras.kit || item.kit || "",
       price: extras.price || item.price,
       photos: extras.photos || [],
       source: extras.source || "text",

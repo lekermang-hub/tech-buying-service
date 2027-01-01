@@ -3,7 +3,7 @@ import test from "node:test";
 import zlib from "node:zlib";
 import { emptyState } from "../src/store.mjs";
 import { advanceDeal, confirmDrafts, createDraftFromText, registerUser, reserveListing } from "../src/market.mjs";
-import { addReview, evaluateListing, matchWantsForListing, updateProfile } from "../src/ops.mjs";
+import { addReview, evaluateListing, matchWantsForListing, priceGuide, updateProfile } from "../src/ops.mjs";
 import { parseXlsx } from "../src/xlsx.mjs";
 
 function crc32(buf) {
@@ -46,6 +46,27 @@ test("оценщик не выдумывает дефекты и опирает�
   assert.equal(evaled.invented, false);
   assert.equal(evaled.marketPrice, 35000);
   assert.ok(evaled.notes.some((n) => n.includes("не додумывает")));
+});
+
+test("ориентир цены берёт только живые объявления той же модели", () => {
+  const state = emptyState();
+  const seller = registerUser(state, { name: "A", role: "reseller", city: "Калуга" }).user;
+  const empty = priceGuide(state, "айфон 13 128");
+  assert.equal(empty.invented, false);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.minPrice, null);
+  const first = createDraftFromText(state, seller, "Продам iPhone 13 128 хорошее 35000");
+  confirmDrafts(state, seller, [first.drafts[0].id], { priorityBuyout: false });
+  const second = createDraftFromText(state, seller, "Продам iPhone 13 128 хорошее 31000");
+  confirmDrafts(state, seller, [second.drafts[0].id], { priorityBuyout: false });
+  const pro = createDraftFromText(state, seller, "Продам iPhone 13 Pro 128 хорошее 50000");
+  confirmDrafts(state, seller, [pro.drafts[0].id], { priorityBuyout: false });
+  const guide = priceGuide(state, "Продам айфон 13 128");
+  assert.equal(guide.invented, false);
+  assert.equal(guide.count, 2);
+  assert.equal(guide.minPrice, 31000);
+  assert.equal(guide.maxPrice, 35000);
+  assert.equal(guide.samples.some((item) => item.price === 50000), false);
 });
 
 test("заявка покупателя получает уведомление о новом лоте", () => {

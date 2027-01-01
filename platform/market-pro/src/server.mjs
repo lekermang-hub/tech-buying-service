@@ -53,6 +53,7 @@ import {
   bulkStatus,
   communityFeed,
   evaluateListing,
+  priceGuide,
   fileComplaint,
   listNotifications,
   matchWantsForListing,
@@ -320,7 +321,7 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
-          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, price: body.price, city: body.city, category: body.category });
+          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, defects: body.defects, kit: body.kit, price: Number(body.price) > 0 ? Number(body.price) : undefined, city: body.city, category: body.category });
           return draft.ok ? { ...draft, assist: assistDraft(body.text, body) } : draft;
         });
         return send(res, result.ok ? 200 : 400, result);
@@ -614,6 +615,10 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => refreshListing(state, sessionUser(state, bearer(req)), body.listingId));
         return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/price-guide") {
+        const result = await withState((state) => priceGuide(state, url.searchParams.get("q") || ""));
+        return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/eval") {
         const result = await withState((state) => evaluateListing(state, state.listings[url.searchParams.get("listingId")]));

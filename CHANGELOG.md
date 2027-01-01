@@ -15,6 +15,13 @@
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - Live bot, shop site, and CRM are not switched by this change.
 
+## 2027-01-01 — MARKET PRO 0.8.0
+
+- The first screen says the seller sets the price, the phone stays hidden, and a private listing is free.
+- Selling asks for photos, condition, defects, kit, and the seller's own price.
+- After the card is checked, the app shows prices of similar live listings and does not invent a buyout price.
+- A published listing opens as a card with defects, kit, and the deal steps. Extra actions stay under one menu.
+
 ## 2027-01-01 — MARKET PRO review fixes
 
 - A signed-in seller who taps sell again opens the listing form.

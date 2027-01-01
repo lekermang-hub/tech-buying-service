@@ -54,7 +54,7 @@ html, body {
     radial-gradient(circle at top right, #d9f7ff 0, transparent 32%),
     linear-gradient(180deg, #fff7f1 0%, #f4f0ff 100%);
 }
-body { padding-bottom: 120px; }
+body { padding-bottom: 148px; }
 img { max-width: 100%; display: block; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent-2); }
@@ -231,6 +231,11 @@ html[data-theme="dark"] .notice {
   color: #fff;
   font-weight: 800;
 }
+.trust-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.trust-row span { background: #fff; border: 1px solid #ffd0bc; border-radius: 999px; padding: 7px 10px; font-size: 12px; font-weight: 700; }
+html[data-theme="dark"] .trust-row span { background: var(--card); }
+.more-actions { margin-top: 12px; }
+.more-actions summary { cursor: pointer; font-weight: 700; margin-bottom: 8px; }
 .choice { display: grid; gap: 10px; margin: 8px 0 20px; }
 .choice .btn, .choice .menu-card { width: 100%; }
 .action-card {
