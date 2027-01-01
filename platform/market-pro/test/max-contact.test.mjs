@@ -93,6 +93,7 @@ test("главная и форма продажи отдают понятные 
     assert.match(js, /shareMaxContent|shareInMax/);
     assert.match(js, /shared === "cancelled"/);
     assert.match(js, /state\.me && state\.entry/);
+    assert.equal(js.indexOf("state.me && state.entry") < js.indexOf("nav();"), true);
     assert.match(js, /if \(state\.photoBusy\) return/);
     const bridge = await fetch(`${base}/max-bridge.js`).then((r) => r.text());
     assert.match(bridge, /requestContact/);

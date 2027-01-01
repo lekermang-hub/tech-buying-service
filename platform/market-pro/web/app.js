@@ -833,12 +833,12 @@ function syncMaxChrome() {
 async function render() {
   applyTheme();
   await refreshMe();
-  nav();
-  syncMaxChrome();
   if (state.me && state.entry) {
     state.view = state.entry === "seller" ? "add" : "shop";
     state.entry = "";
   }
+  nav();
+  syncMaxChrome();
   if (!state.previewSeen && !state.entry && (state.view === "home" || state.view === "preview")) {
     $(previewView());
     return;

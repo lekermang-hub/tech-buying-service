@@ -144,6 +144,10 @@ def max_call(method: str, params: dict | None = None, payload: dict | None = Non
             if ok or r.status_code in (400, 401, 403, 404):
                 return ok, d
             last = d
+        except requests.exceptions.ConnectTimeout as e:
+            # Соединение не установилось, запрос до первого хоста не дошёл.
+            last = {'error': f'{type(e).__name__}: {e}'}
+            continue
         except requests.exceptions.Timeout as e:
             # Ответ мог уже уйти. Повтор на второй хост отправил бы то же сообщение ещё раз.
             return False, {'error': f'{type(e).__name__}: {e}'}
@@ -335,11 +339,14 @@ def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]
     return bool(phone), phone
 
 
-def _store_verified_phone(max_user_id: int, phone: str) -> bool:
-    """Пишет подтверждённый номер MAX в карточку клиента, если номер свободен."""
+def _store_verified_phone(max_user_id: int, phone: str) -> str:
+    """Пишет подтверждённый номер MAX в карточку клиента.
+
+    Возвращает stored, duplicate, invalid или error.
+    """
     digits = _normalize_phone(phone)
     if len(digits) < 11:
-        return False
+        return 'invalid'
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(
@@ -348,16 +355,17 @@ def _store_verified_phone(max_user_id: int, phone: str) -> bool:
         )
         if cur.fetchone():
             cur.close(); conn.close()
-            return False
+            return 'duplicate'
         cur.execute(
             f"UPDATE {SCHEMA}.pchat_clients SET phone={_esc(digits)}, is_guest=FALSE "
             f"WHERE max_user_id={int(max_user_id)}"
         )
+        updated = cur.rowcount
         conn.commit(); cur.close(); conn.close()
-        return True
+        return 'stored' if updated else 'error'
     except Exception as e:
         print(f'[MAX] store phone error: {e}')
-        return False
+        return 'error'
 
 
 def _extract_photo_url(body: dict, msg: dict) -> str | None:
@@ -1026,16 +1034,14 @@ def handle_message(msg: dict) -> dict:
         ok_contact, phone = _verified_contact_phone(contact, max_user_id)
         if ok_contact:
             stored = _store_verified_phone(max_user_id, phone)
-            insert_client_message(room_id, client_id, name, f"Клиент подтвердил телефон из MAX: {phone}")
-            send_max_message(
-                max_chat_id,
-                (
-                    f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
-                    if stored
-                    else f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
-                ),
-                reply_markup=main_keyboard(),
-            )
+            if stored == 'stored':
+                insert_client_message(room_id, client_id, name, f"Клиент подтвердил телефон из MAX: {phone}")
+                reply = f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
+            elif stored == 'duplicate':
+                reply = f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
+            else:
+                reply = f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке сейчас не удалось. Нажмите «Отправить мой телефон» ещё раз."
+            send_max_message(max_chat_id, reply, reply_markup=main_keyboard())
         else:
             send_max_message(max_chat_id, "Не удалось подтвердить, что номер принадлежит вашему профилю MAX. Нажмите «Отправить мой телефон» ещё раз.")
         _log('in', 'contact', phone if ok_contact else 'unverified', max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
