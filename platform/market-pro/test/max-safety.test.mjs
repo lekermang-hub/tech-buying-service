@@ -74,6 +74,15 @@ test("отмена окна «Поделиться» не копирует сс�
     copy: async () => { copied += 1; },
   });
   assert.equal(cancelledNative, "cancelled");
+
+  const dismissedWithoutAbortName = await shareMarket({
+    text: "текст",
+    link: "https://example.test",
+    shareInMax: async () => "fallback",
+    nativeShare: async () => { throw new Error("Share dismissed"); },
+    copy: async () => { copied += 1; },
+  });
+  assert.equal(dismissedWithoutAbortName, "cancelled");
   assert.equal(copied, 0);
 
   const copiedAfterMiss = await shareMarket({
@@ -94,6 +103,22 @@ test("сбой отправки MAX не повторяется на второ�
     const error = new Error("socket hang up");
     error.code = "ECONNRESET";
     throw error;
+  };
+  try {
+    const result = await maxCall("token", "messages", { params: { chat_id: 1 }, payload: { text: "привет" } });
+    assert.equal(result.ok, false);
+    assert.equal(calls.length, 1);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("ответ 500 на отправку не повторяется на втором хосте", async () => {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return { ok: false, status: 500, json: async () => ({ error: "busy" }) };
   };
   try {
     const result = await maxCall("token", "messages", { params: { chat_id: 1 }, payload: { text: "привет" } });

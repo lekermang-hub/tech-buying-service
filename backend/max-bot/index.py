@@ -120,7 +120,7 @@ def _log(direction: str, update_type: str = '', text: str = '',
             f"{_esc((text or '')[:2000])}, "
             f"{('NULL' if pchat_client_id is None else int(pchat_client_id))}, "
             f"{('NULL' if pchat_room_id is None else int(pchat_room_id))}, "
-            f"{('NULL' if raw is None else _esc(raw) + '::jsonb')}, {_esc(error[:500])})"
+            f"{('NULL' if raw is None else _esc(raw) + '::jsonb')}, {_esc(str(_redact(error or ''))[:500])})"
         )
         conn.commit(); cur.close(); conn.close()
     except Exception as log_err:
@@ -163,6 +163,9 @@ def max_call(method: str, params: dict | None = None, payload: dict | None = Non
             if ok or r.status_code in (400, 401, 403, 404):
                 return ok, d
             last = d
+            # Ответ уже получен. Повтор POST на второй хост может отправить то же сообщение ещё раз.
+            if verb != 'GET':
+                return False, d
         except requests.exceptions.ConnectTimeout as e:
             # Соединение не установилось, запрос до первого хоста не дошёл.
             last = {'error': f'{type(e).__name__}: {e}'}
@@ -1198,6 +1201,21 @@ def handle_lead_callback(cb: dict, payload: str) -> dict:
     uname = (sender.get('name') or ' '.join(x for x in [sender.get('first_name'), sender.get('last_name')] if x)
              or sender.get('username') or f"id{sender.get('user_id', '')}").strip()
     uid = str(sender.get('user_id') or sender.get('id') or '')
+    msg = cb.get('message') or {}
+    recipient = msg.get('recipient') or cb.get('recipient') or {}
+    chat = msg.get('chat') or cb.get('chat') or {}
+    callback_chat_id = int(recipient.get('chat_id') or chat.get('chat_id') or chat.get('id') or 0)
+    try:
+        actor_id = int(uid or 0)
+    except (TypeError, ValueError):
+        actor_id = 0
+    staff_chat = get_staff_channel_id()
+    from_staff_chat = bool(staff_chat and callback_chat_id and int(staff_chat) == int(callback_chat_id))
+    if not (_is_owner_user(actor_id) or from_staff_chat):
+        if callback_id:
+            answer_callback(callback_id, notification='Недостаточно прав')
+        _log('in', 'callback_lead_denied', payload, max_user_id=actor_id or None)
+        return {'ok': False, 'reason': 'forbidden'}
     try:
         _, action, lid_s = payload.split(':', 2)
         lid = int(lid_s)

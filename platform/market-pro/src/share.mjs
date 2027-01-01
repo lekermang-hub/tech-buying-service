@@ -18,8 +18,8 @@ export async function shareMarket({ text, link, shareInMax, nativeShare, copy })
     try {
       await nativeShare({ title: "Скупка24 MARKET PRO", text, url: link });
       return "shared";
-    } catch (error) {
-      if (isShareCancel(error)) return "cancelled";
+    } catch {
+      return "cancelled";
     }
   }
   if (copy) await copy(`${text}\n${link}`);

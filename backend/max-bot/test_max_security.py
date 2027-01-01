@@ -149,6 +149,24 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual(len(calls), 1)
 
+    def test_http_500_is_not_retried_on_second_host(self):
+        calls = []
+
+        class Resp:
+            status_code = 500
+            text = '{"error":"busy"}'
+            def json(self):
+                return {'error': 'busy'}
+
+        def fake_post(url, **kwargs):
+            calls.append(url)
+            return Resp()
+
+        with mock.patch.object(bot.requests, 'post', side_effect=fake_post):
+            ok, _ = bot.max_call('messages', params={'chat_id': 1}, payload={'text': 'hi'})
+        self.assertFalse(ok)
+        self.assertEqual(len(calls), 1)
+
     def test_connect_failure_uses_second_host(self):
         calls = []
 
@@ -223,6 +241,20 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(busy['statusCode'], 503)
         self.assertEqual(calls, [])
         self.assertEqual(seen['id:m-pending']['status'], 'pending')
+
+    def test_lead_button_requires_owner_or_staff_chat(self):
+        with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
+             mock.patch.object(bot, 'answer_callback') as answered, \
+             mock.patch.object(bot, '_log'), \
+             mock.patch.object(bot, '_conn') as conn:
+            denied = bot.handle_lead_callback({
+                'callback_id': 'cb-lead',
+                'user': {'user_id': 99, 'name': 'Гость'},
+                'message': {'recipient': {'chat_id': 12}},
+            }, 'lead:take:3')
+        self.assertEqual(denied.get('reason'), 'forbidden')
+        answered.assert_called()
+        conn.assert_not_called()
 
     def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
