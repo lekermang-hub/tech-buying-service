@@ -52,6 +52,7 @@ a { color: var(--accent); }
 html[data-theme="dark"] .top { background: #17181c; }
 .top-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; }
 .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand > div { min-width: 0; }
 .brand img { width: 40px; height: 40px; border-radius: 12px; object-fit: cover; }
 .brand b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
 .brand span { color: var(--tertiary); font-size: 13px; }
@@ -389,10 +390,11 @@ a.menu-card { text-decoration: none; color: inherit; }
 .retail-card span, .retail-card i, .retail-card em { color: var(--tertiary); font-size: 12px; font-style: normal; }
 .retail-variants { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
-@media (max-width: 420px) {
+@media (max-width: 560px) {
   .brand span { display: none; }
   .music-word { display: none; }
   .top .music-btn { min-width: 40px; width: 40px; padding-left: 0; padding-right: 0; justify-content: center; }
+  .top .theme-btn { padding: 8px 10px; font-size: 14px; }
 }
 @media (min-width: 860px) {
   .retail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }

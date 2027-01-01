@@ -13,6 +13,8 @@ test("MARKET PRO отдаёт свою тему и кнопку музыки в 
   try {
     const page = await fetch(`${base}/`).then((response) => response.text());
     assert.match(page, /id="musicBtn"/);
+    const css = await fetch(`${base}/app.css`).then((response) => response.text());
+    assert.match(css, /@media \(max-width: 560px\)[\s\S]*\.music-word \{ display: none; \}/);
     assert.match(page, /\/music\.js/);
     assert.match(page, /Включить музыку/);
 
