@@ -121,6 +121,8 @@ function listingTitle(text, modelTitle, storageGb, price) {
     .replace(/\d{1,2}\s*[\/]\s*\d{2,4}/g, " ")
     .replace(new RegExp(`${edge}\\d{2,4}\\s*(?:гб|gb|тб|tb)${end}`, "gi"), "$1 ")
     .replace(new RegExp(`${edge}(калуга|москва|тула)${end}`, "gi"), "$1 ")
+    .replace(new RegExp(`${edge}(?:аккумулятор|аккум|акб|battery)${end}`, "gi"), "$1 ")
+    .replace(new RegExp(`${edge}\\d{2,3}\\s*%${end}`, "g"), "$1 ")
     .replace(/[₽]|руб\.?/gi, " ")
     .replace(/,/g, " ");
   if (storageGb) value = value.replace(new RegExp(`${edge}${storageGb}${end}`, "g"), "$1 ");
