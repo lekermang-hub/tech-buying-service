@@ -7,6 +7,7 @@
 - The sell form shows the card buyers will see. An empty exchange invites the first listing.
 - The deal is shown in three steps. Dark theme keeps the hero text readable.
 - The MAX welcome opens with free selling and the exchange.
+- Leaving the seller questionnaire opens the chosen tab. A failed form keeps the entered name, city, role and categories. An empty wholesale or urgent section no longer looks like an empty exchange.
 
 ## 2027-01-01 — MARKET PRO and MAX safety
 
