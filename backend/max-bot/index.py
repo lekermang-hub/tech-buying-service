@@ -607,8 +607,8 @@ def menu_catalog() -> tuple[str, dict]:
         "Откройте каталог — там цены и фото."
     )
     kb = {'buttons': [
-        [{'type': 'link', 'text': '🛒 Открыть каталог', 'url': f'{SITE_URL}/catalog'}],
         [{'type': 'link', 'text': '📱 iPhone Б/У', 'url': f'{SITE_URL}/catalog?category=iphone'}],
+        [{'type': 'link', 'text': '🛒 Открыть каталог', 'url': f'{SITE_URL}/catalog'}],
         [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
     ]}
     return text, kb

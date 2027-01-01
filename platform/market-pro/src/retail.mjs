@@ -5,19 +5,19 @@ import { notify, notifyOwner } from "./notify.mjs";
 import { categoryCoverPath, fallbackFor } from "./photo-match.mjs";
 
 export const RETAIL_CATEGORIES = [
-  { id: "iphone-11-14", title: "iPhone 11/12/13/14", group: "Apple" },
-  { id: "iphone-15", title: "iPhone 15 / Plus / Pro / Pro Max", group: "Apple" },
-  { id: "iphone-16", title: "iPhone 16 / e / Plus / Pro / Pro Max", group: "Apple" },
-  { id: "iphone-17", title: "iPhone 17 / Air / Pro / Pro Max", group: "Apple" },
   { id: "iphone-18", title: "iPhone 18 / Pro / Pro Max", group: "Apple" },
   { id: "iphone-duo", title: "iPhone DUO", group: "Apple" },
-  { id: "ipad", title: "iPad", group: "Apple" },
+  { id: "iphone-17", title: "iPhone 17 / Air / Pro / Pro Max", group: "Apple" },
+  { id: "iphone-16", title: "iPhone 16 / e / Plus / Pro / Pro Max", group: "Apple" },
+  { id: "iphone-15", title: "iPhone 15 / Plus / Pro / Pro Max", group: "Apple" },
+  { id: "iphone-11-14", title: "iPhone 11/12/13/14", group: "Apple" },
   { id: "macbook", title: "MacBook", group: "Apple" },
+  { id: "apple-watch", title: "Apple Watch", group: "Apple" },
+  { id: "airpods", title: "AirPods", group: "Apple" },
+  { id: "ipad", title: "iPad", group: "Apple" },
   { id: "imac", title: "iMac", group: "Apple" },
   { id: "mac-mini", title: "Mac mini", group: "Apple" },
   { id: "mac-studio", title: "Mac Studio", group: "Apple" },
-  { id: "apple-watch", title: "Apple Watch", group: "Apple" },
-  { id: "airpods", title: "AirPods", group: "Apple" },
   { id: "apple-pencil", title: "Apple Pencil", group: "Apple" },
   { id: "airtag", title: "AirTag", group: "Apple" },
   { id: "apple-tv", title: "Apple TV", group: "Apple" },
@@ -67,6 +67,11 @@ export const STOCK_LABEL = {
 };
 
 const STOCK_ORDER = { kaluga: 1, supplier: 2, preorder: 3, expected: 4, ask: 5, unavailable: 6, sold: 7 };
+const CATEGORY_RANK = new Map(RETAIL_CATEGORIES.map((cat, index) => [cat.id, index]));
+
+function catalogRank(category) {
+  return CATEGORY_RANK.has(category) ? CATEGORY_RANK.get(category) : RETAIL_CATEGORIES.length;
+}
 
 function fail(code, message) {
   return { ok: false, code, message };
@@ -246,7 +251,7 @@ export function listRetailCatalog(state, query = {}) {
   }
   if (query.minPrice) items = items.filter((item) => item.retailPrice && item.retailPrice >= Number(query.minPrice));
   if (query.maxPrice) items = items.filter((item) => item.retailPrice && item.retailPrice <= Number(query.maxPrice));
-  items.sort((a, b) => (STOCK_ORDER[a.stock] || 9) - (STOCK_ORDER[b.stock] || 9) || String(a.title).localeCompare(b.title, "ru"));
+  items.sort((a, b) => catalogRank(a.category) - catalogRank(b.category) || (STOCK_ORDER[a.stock] || 9) - (STOCK_ORDER[b.stock] || 9) || String(a.title).localeCompare(b.title, "ru"));
   const categories = RETAIL_CATEGORIES.map((cat) => {
     const inCat = Object.values(retail.products).filter((item) => item.category === cat.id && item.stock !== "unavailable" && item.stock !== "sold");
     const pictured = inCat.find((item) => item.photoSource || item.photos?.length);
