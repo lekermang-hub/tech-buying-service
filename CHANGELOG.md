@@ -13,7 +13,27 @@
 - Closing share does not copy the link. If the share window cannot open, the link is copied. A stuck webhook can be retried after the first attempt is no longer running, and only the current attempt can finish or release that event.
 - An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
+- A webhook retry cannot release or finish an event that a later attempt already took.
+- Price guide keeps Samsung Ultra generations apart, Xbox Series X apart from Series S, and unknown models by their model words. A spaced million price stays with its model, and a battery percent is not read as a price. Listing text used for matching is capped, so one long description cannot stall the exchange.
+- Russian «Ультра», compact S23Ultra, S23+, and a battery percent no longer mix or hide the matching live prices.
+- Listing titles keep the model once, and «Список или CSV» keeps the price typed in the sell form.
+- The sell form shows live similar prices as soon as the model is written, and prices are shown with a thousands space.
+- A price written before memory, such as «200 000 128», stays the price. A spaced listing price is not treated as another model number.
 - Live bot, shop site, and CRM are not switched by this change.
+
+## 2027-01-01 — MARKET PRO 0.9.0
+
+- The exchange shows listing photos and prices first. City, category, and price filters open from one control.
+- The sell form is shorter: photo, model, price, and condition chips are visible without a long instruction block.
+- Old listings saved as "хорош" are shown as "хорошее".
+
+## 2027-01-01 — MARKET PRO 0.8.0
+
+- The first screen says the seller sets the price, the phone stays hidden, and a private listing is free.
+- Selling asks for photos, condition, defects, kit, and the seller's own price.
+- After the card is checked, the app shows prices of similar live listings and does not invent a buyout price.
+- A published listing opens as a card with defects, kit, and the deal steps. Extra actions stay under one menu.
+- Similar prices stay within the same exact model, and a grouped price such as 35.000 is read as 35000.
 
 ## 2027-01-01 — MARKET PRO review fixes
 

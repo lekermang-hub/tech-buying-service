@@ -19,6 +19,10 @@ const state = {
   draftPhotos: [],
   draftText: "",
   draftCondition: "",
+  draftDefects: "",
+  draftKit: "",
+  draftPrice: "",
+  priceGuide: null,
   photoNote: "",
   photoBusy: false,
   previewSeen: localStorage.getItem("mp_preview_seen") === "1",
@@ -62,6 +66,23 @@ const ROLE_TITLE = {
 };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const money = (value) => {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return `${esc(value)}&nbsp;₽`;
+  return `${esc(number.toLocaleString("ru-RU"))}&nbsp;₽`;
+};
+const showCondition = (value) => {
+  const text = String(value || "").trim();
+  if (text === "хорош") return "хорошее";
+  return text;
+};
+const readFormPrice = (value) => {
+  const raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/(?:₽|руб\.?)$/i, "");
+  const grouped = /^\d{1,3}([.,]\d{3})+$/.test(raw);
+  if (!grouped && !/^\d+$/.test(raw)) return null;
+  const price = Number(grouped ? raw.replace(/[.,]/g, "") : raw);
+  return price >= 100 && price <= 2000000 ? price : null;
+};
 const photoSrc = (src) => {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
@@ -111,7 +132,7 @@ function nav() {
 
 function lotCards(items, emptyText) {
   if (!items?.length) return `<p class="muted">${emptyText}</p>`;
-  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : `${esc(lot.price)} ₽`}</span><i>${esc(lot.city || "")}</i></button>`).join("")}</div>`;
+  return `<div class="rail">${items.map((lot) => `<button class="lot-mini" data-open="${esc(lot.id)}"><img src="${photoSrc(lot.photos?.[0])}" alt=""/><b>${esc(lot.title)}</b><span>${lot.example ? "Пример" : money(lot.price)}</span><i>${esc([lot.city, showCondition(lot.condition)].filter(Boolean).join(" · "))}</i></button>`).join("")}</div>`;
 }
 
 function previewView() {
@@ -121,16 +142,21 @@ function previewView() {
       <div class="hero-copy">
         <p class="eyebrow">MARKET PRO</p>
         <h1>Что вы хотите сделать?</h1>
-        <p>Три понятных входа. Остальные разделы откроются после выбора.</p>
+        <p>Цена ваша, телефон скрыт. Частная публикация бесплатная.</p>
       </div>
     </section>
+    <div class="trust-row">
+      <span>Цена ваша</span>
+      <span>Телефон скрыт</span>
+      <span>Без комиссии с продажи</span>
+    </div>
     <div class="choice">
-      <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>1. Продать технику</b><div class="muted">Бесплатно. Фото, описание и цена.</div></span></button>
+      <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>1. Продать технику</b><div class="muted">Фото, состояние и ваша цена. Покупатели предложат свою.</div></span></button>
       <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>2. Посмотреть биржу</b><div class="muted">Цены, фото и город без анкеты.</div></span></button>
+      <button class="card menu-card action-card pro" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>3. Скупаю и перепродаю</b><div class="muted">Своя полка и 7 дней PRO один раз.</div></span></button>
     </div>
     <div class="card">
       <div class="more-list">
-        <button class="more-item" id="entryPro"><b>3. Я скупаю или перепродаю</b><span>Своя полка и 7 дней PRO один раз</span></button>
         <button class="more-item" data-view="retail"><b>Новая техника в Калуге</b><span>Каталог Скупка24 без подписки</span></button>
         <button class="more-item" id="scanQr"><b>Открыть по QR-коду</b><span>Камера MAX считает ссылку площадки</span></button>
       </div>
@@ -228,12 +254,17 @@ function marketHome(hello = "") {
         <img src="/assets/hero-vivid.jpg" alt=""/>
         <div class="hero-copy">
           <p class="eyebrow">MARKET PRO</p>
-          <h1>Что сделать сейчас</h1>
-          <p>Продажа бесплатная. Покупка начинается с биржи. Новая техника — отдельный каталог Калуги.</p>
+          <h1>Продать или купить технику</h1>
+          <p>Вы ставите цену сами. Покупатели предлагают свою. Телефон открывается только тому, кого вы выберете.</p>
         </div>
       </section>
+      <div class="trust-row">
+        <span>Продажа бесплатная</span>
+        <span>Сделка после согласия обоих</span>
+        <span>Деньги площадка не держит</span>
+      </div>
       <div class="choice">
-        <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать технику</b><div class="muted">Шаги: фото, описание, проверка, публикация.</div></span></button>
+        <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать технику</b><div class="muted">Фото, состояние, комплект и ваша цена.</div></span></button>
         <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>Смотреть биржу</b><div class="muted">Сейчас объявлений: ${home.listings || 0}.</div></span></button>
       </div>
       <div class="card search-card">
@@ -400,9 +431,37 @@ async function retailCompareView() {
   return `<div class="card"><h2>Сравнение</h2>${items.map((item) => `<p><b>${esc(item.title)}</b><br>${esc(retailPrice(item))} · ${esc(item.stockLabel)} · ${esc(item.storage || "")} · ${esc(item.color || "")}</p>`).join("") || "<p class='muted'>Добавьте товары из карточки.</p>"}<button class="btn" data-view="retail">К каталогу</button></div>`;
 }
 
+function chipRow(items, current, attr) {
+  return `<div class="chips">${items.map((item) => `<button type="button" class="btn ghost ${current === item ? "ok" : ""}" ${attr}="${esc(item)}">${esc(item)}</button>`).join("")}</div>`;
+}
+
+function priceGuideCard() {
+  const guide = state.priceGuide;
+  if (!guide) return "";
+  if (!guide.count) return `<div class="card guide-card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
+  const priceLine = guide.count === 1
+    ? money(guide.minPrice)
+    : guide.minPrice === guide.maxPrice
+      ? money(guide.minPrice)
+      : `${money(guide.minPrice)} – ${money(guide.maxPrice)}`;
+  const caption = guide.count === 1
+    ? "Похожее объявление сейчас"
+    : guide.minPrice === guide.maxPrice
+      ? "Похожие объявления сейчас"
+      : `Обычная цена ${money(guide.medianPrice)}`;
+  const more = guide.count > guide.samples.length ? `<p class="muted">Показаны ${guide.samples.length} из ${guide.count}.</p>` : "";
+  return `<div class="card guide-card">
+    <h3>Похожие объявления сейчас</h3>
+    <p class="guide-price">${priceLine}</p>
+    <p class="muted">${caption}. Цену ставите вы, площадка её не назначает.</p>
+    ${guide.samples.map((item) => `<div class="guide-sample"><span><b>${esc(item.title)}</b><i>${esc(item.city || "город не указан")}</i></span><strong>${money(item.price)}</strong></div>`).join("")}
+    ${more}
+  </div>`;
+}
+
 function addView() {
   const drafts = state.drafts
-    .map((d) => `<div class="card"><p class="eyebrow">Шаг 3. Проверьте карточку</p><b>${esc(d.title || d.raw || "Черновик")}</b><div class="price">${d.price || "цена не указана"} ₽</div><div class="muted">${esc(d.condition || "состояние не указано")} · фото: ${(d.photos || state.draftPhotos).length} · ${d.missing?.length ? "Уточнить: " + d.missing.join(", ") : "Можно публиковать"}</div></div>`)
+    .map((d) => `<div class="card draft-card"><p class="eyebrow">Проверьте карточку</p><b>${esc(d.title || d.raw || "Черновик")}</b><div class="price">${d.price ? money(d.price) : "Цена не указана"}</div><div class="draft-facts"><span>${esc(d.condition || "состояние не указано")}</span><span>${esc(d.defects || "дефекты не указаны")}</span><span>${esc(d.kit || "комплект не указан")}</span><span>фото: ${(d.photos || state.draftPhotos).length}</span></div><p class="${d.missing?.length ? "muted" : "draft-ready"}">${d.missing?.length ? "Уточнить: " + esc(d.missing.join(", ")) : "Можно публиковать"}</p></div>`)
     .join("");
   const photoCount = state.draftPhotos.length;
   return `
@@ -410,18 +469,30 @@ function addView() {
     <div class="card">
       <p class="eyebrow">Продажа техники</p>
       <h3>Новое объявление</h3>
-      <ol class="steps-plain">
-        <li>Добавьте от 1 до 5 фото.</li>
-        <li>Напишите модель, состояние и цену.</li>
-        <li>Проверьте карточку и опубликуйте.</li>
-      </ol>
+      <p class="muted">Фото, модель, ваша цена и состояние. Публикация бесплатная.</p>
       <div class="field photo-pick"><b>Шаг 1. Фото</b>
+        <p class="muted">От 1 до 5 фото: экран, корпус и дефект, если он есть.</p>
         <label class="btn ghost file-btn">Выбрать фото<input id="lotPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" multiple/></label>
         <p class="notice" id="photoStatus">${esc(state.photoBusy ? "Загружаю фото…" : state.photoNote || (photoCount ? `Фото добавлено: ${photoCount} из 5.` : "Фото ещё не выбраны."))}</p>
         <div class="thumbs">${state.draftPhotos.map((src, i) => `<div class="thumb"><img src="${src}" alt=""/><button type="button" data-rmphoto="${i}">×</button></div>`).join("")}</div>
       </div>
-      <label class="field"><b>Шаг 2. Описание</b><textarea id="lotText" rows="4" placeholder="Продам iPhone 15 Pro Max 256, хорошее, 49000">${esc(state.draftText)}</textarea></label>
-      <label class="field">Состояние<input id="lotCondition" placeholder="хорошее" value="${esc(state.draftCondition)}"/></label>
+      <label class="field"><b>Шаг 2. Модель и описание</b><textarea id="lotText" rows="3" placeholder="iPhone 15 Pro Max 256 ГБ, Калуга">${esc(state.draftText)}</textarea></label>
+      <label class="field"><b>Шаг 3. Ваша цена, ₽</b><input id="lotPrice" inputmode="numeric" placeholder="35000" value="${esc(state.draftPrice)}"/></label>
+      <div class="field"><b>Шаг 4. Состояние</b>
+        ${chipRow(["как новое", "хорошее", "есть следы", "на запчасти"], state.draftCondition, "data-condition")}
+      </div>
+      <div class="field"><b>Дефекты</b>
+        ${chipRow(["дефектов нет", "царапины", "трещина экрана", "не включается"], state.draftDefects, "data-defect")}
+      </div>
+      <div class="field"><b>Комплект</b>
+        ${chipRow(["только устройство", "коробка и зарядка", "полный комплект"], state.draftKit, "data-kit")}
+      </div>
+      <details class="more-actions">
+        <summary>Уточнить своими словами</summary>
+        <label class="field">Состояние<input id="lotCondition" placeholder="или напишите своё состояние" value="${esc(state.draftCondition)}"/></label>
+        <label class="field">Дефекты<input id="lotDefects" placeholder="дефектов нет" value="${esc(state.draftDefects)}"/></label>
+        <label class="field">Комплект<input id="lotKit" placeholder="что отдаёте вместе с техникой" value="${esc(state.draftKit)}"/></label>
+      </details>
       <div class="row">
         <button class="btn" id="draftBtn">Проверить объявление</button>
         <button class="btn ghost" id="voiceBtn">Сказать голосом</button>
@@ -429,60 +500,62 @@ function addView() {
       </div>
     </div>
     ${drafts}
-    ${state.drafts.length ? `<button class="btn" id="pubBtn">Шаг 4. Опубликовать на бирже</button>` : ""}`;
+    ${priceGuideCard()}
+    ${state.drafts.length ? `<button class="btn" id="pubBtn">Опубликовать на бирже</button><p class="muted">После публикации покупатели смогут предложить цену. Телефон останется скрытым.</p>` : ""}`;
 }
 
 function buyView() {
   const sectionTitle = state.section === "wholesale" ? "Оптовые партии" : state.section === "urgentBuy" ? "Срочный выкуп" : "Объявления";
+  const categoryTitle = CATS.find(([id]) => id === state.filters.category)?.[1] || "";
+  const activeFilters = [state.filters.city, categoryTitle, state.filters.minPrice, state.filters.maxPrice, state.filters.inStock ? "в наличии" : "", state.filters.urgent ? "срочные" : ""].filter(Boolean);
   const lots = state.exchange
     .map(
-      (lot) => `<article class="card lot">
-        ${gallery(lot.photos)}
-        <h3>${esc(lot.title)}</h3>
-        <div class="price">${esc(lot.price)} ₽</div>
-        <div class="muted">${esc(lot.city || "город не указан")} · ${esc(lot.condition || "состояние не указано")} · ${esc(lot.sellerName)}</div>
-        <div class="row">
-          <button class="btn" data-open="${lot.id}">Карточка</button>
-          <button class="btn ghost" data-offer="${lot.id}">Своя цена</button>
-          <button class="btn ghost" data-chat="${lot.id}">Чат</button>
-          <button class="btn ghost" data-eval="${lot.id}">Оценка</button>
-          <button class="btn ghost" data-fav="${lot.id}">Избранное</button>
-          <button class="btn ghost" data-complain="${lot.id}">Жалоба</button>
-        </div>
-      </article>`,
+      (lot) => `<button class="lot-tile" data-open="${esc(lot.id)}">
+        <img src="${photoSrc(lot.photos?.[0])}" alt=""/>
+        <strong>${money(lot.price)}</strong>
+        <b>${esc(lot.title)}</b>
+        <span>${esc(lot.city || "город не указан")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</span>
+      </button>`,
     )
     .join("");
   return `
     ${state.notice ? `<p class="notice">${state.notice}</p>` : ""}
     ${state.me ? "" : `<p class="notice">Смотрите объявления. Чтобы продать вещь или предложить цену, откройте «Главная» и выберите действие.</p>`}
-    <div class="card">
-      <h3>${sectionTitle}</h3>
+    <div class="card search-card">
+      <div class="filter-head">
+        <h3>${sectionTitle}</h3>
+        <span class="muted">${state.exchange.length}</span>
+      </div>
+      <label class="field">Поиск<input id="q" value="${esc(state.filters.q)}" placeholder="Например, iPhone 15"/></label>
       <div class="chips">
-        <button class="btn ghost ${!state.section ? "ok" : ""}" data-section="">Все лоты</button>
+        <button class="btn ghost ${!state.section ? "ok" : ""}" data-section="">Все</button>
         <button class="btn ghost ${state.section === "wholesale" ? "ok" : ""}" data-section="wholesale">Опт</button>
         <button class="btn ghost ${state.section === "urgentBuy" ? "ok" : ""}" data-section="urgentBuy">Срочный выкуп</button>
         <button class="btn ghost" data-view="auctions">Аукционы</button>
       </div>
-      <label class="field">Поиск<input id="q" value="${state.filters.q}" placeholder="Например, iPhone 15"/></label>
-      <label class="field">Город<input id="fCity" placeholder="Калуга" value="${state.filters.city}"/></label>
-      <label class="field">Категория
-        <select id="fCat"><option value="">Все</option>${CATS.map(([id, title]) => `<option value="${id}" ${state.filters.category === id ? "selected" : ""}>${title}</option>`).join("")}</select>
-      </label>
-      <div class="filter-grid">
-        <label class="field">Цена от<input id="fMin" inputmode="numeric" value="${esc(state.filters.minPrice)}" placeholder="0"/></label>
-        <label class="field">Цена до<input id="fMax" inputmode="numeric" value="${esc(state.filters.maxPrice)}" placeholder="Любая"/></label>
-      </div>
-      <div class="chips">
-        <button class="btn ghost ${state.filters.inStock ? "ok" : ""}" id="fStock">В наличии</button>
-        <button class="btn ghost ${state.filters.urgent ? "ok" : ""}" id="fUrgent">Срочные</button>
-      </div>
-      <input type="hidden" id="fIntent" value="${state.filters.intent}"/>
+      ${activeFilters.length ? `<p class="muted">Фильтр: ${esc(activeFilters.join(" · "))}</p>` : ""}
+      <details class="more-actions" ${activeFilters.length ? "open" : ""}>
+        <summary>Фильтры</summary>
+        <label class="field">Город<input id="fCity" placeholder="Калуга" value="${esc(state.filters.city)}"/></label>
+        <label class="field">Категория
+          <select id="fCat"><option value="">Все</option>${CATS.map(([id, title]) => `<option value="${id}" ${state.filters.category === id ? "selected" : ""}>${title}</option>`).join("")}</select>
+        </label>
+        <div class="filter-grid">
+          <label class="field">Цена от<input id="fMin" inputmode="numeric" value="${esc(state.filters.minPrice)}" placeholder="0"/></label>
+          <label class="field">Цена до<input id="fMax" inputmode="numeric" value="${esc(state.filters.maxPrice)}" placeholder="Любая"/></label>
+        </div>
+        <div class="chips">
+          <button class="btn ghost ${state.filters.inStock ? "ok" : ""}" id="fStock">В наличии</button>
+          <button class="btn ghost ${state.filters.urgent ? "ok" : ""}" id="fUrgent">Срочные</button>
+        </div>
+      </details>
+      <input type="hidden" id="fIntent" value="${esc(state.filters.intent)}"/>
       <div class="row">
         <button class="btn" id="searchBtn">Найти</button>
         <button class="btn ghost" id="allLotsBtn">Сбросить</button>
       </div>
     </div>
-    <div class="grid">${lots || `<div class="card empty"><h3>Пока нет объявлений</h3><p class="muted">Когда продавец выложит вещь, она появится здесь.</p>${state.me ? "" : `<button class="btn" id="entrySeller">Продать вещь</button>`}</div>`}</div>`;
+    <div class="lot-grid">${lots || `<div class="card empty"><h3>${activeFilters.length || state.filters.q ? "По этому запросу ничего нет" : "Пока нет объявлений"}</h3><p class="muted">${activeFilters.length || state.filters.q ? "Сбросьте фильтр или измените поиск." : "Когда продавец выложит вещь, она появится здесь."}</p>${state.me ? "" : `<button class="btn" id="entrySeller">Продать вещь</button>`}</div>`}</div>`;
 }
 
 async function lotView() {
@@ -499,23 +572,32 @@ async function lotView() {
     <article class="card lot">
       ${gallery(lot.photos)}
       <h3>${esc(lot.title)}</h3>
-      <div class="price">${esc(lot.price)} ₽</div>
-      <p class="muted">${esc(lot.city || "")} · ${esc(lot.condition || "состояние не указано")} · комплект: ${esc(lot.kit || "не указан")}</p>
-      ${lot.example ? `<p class="notice">Это пример карточки, не товар в продаже.</p>` : `<p>${lot.phoneHidden ? "Контакт скрыт. Профессиональные действия открываются на PRO." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>`}
+      <div class="price">${money(lot.price)}</div>
+      <p class="muted">${esc(lot.city || "")} · ${esc(showCondition(lot.condition) || "состояние не указано")}</p>
+      <p>Дефекты: ${esc(lot.defects || "продавец не указал")}</p>
+      <p>Комплект: ${esc(lot.kit || "продавец не указал")}</p>
+      ${lot.example ? `<p class="notice">Это пример карточки, не товар в продаже.</p>` : lot.own ? `<p>Это ваше объявление. Телефон другим не показывается, пока вы сами не откроете его выбранному покупателю.</p>` : `<p>${lot.phoneHidden ? "Телефон скрыт. Продавец откроет его только выбранному покупателю." : `Контакт: ${esc(lot.phone || "не указан")}`}</p>`}
+      ${lot.example ? "" : lot.own ? `<ol class="steps-plain"><li>Покупатель предложит цену или напишет вам.</li><li>Вы выбираете предложение и открываете телефон.</li><li>Сделка закрывается, когда обе стороны подтвердят передачу.</li></ol>` : `<ol class="steps-plain"><li>Предложите цену или напишите продавцу.</li><li>Договоритесь о проверке техники.</li><li>Сделка закрывается, когда обе стороны подтвердят передачу.</li></ol>`}
       <div class="row">
-        ${lot.example ? "" : `<button class="btn" data-buy="${lot.id}">Купить</button>
+        ${lot.example || lot.own ? "" : `<button class="btn" data-buy="${lot.id}">Купить</button>
         <button class="btn" data-offer="${lot.id}">Предложить цену</button>
-        <button class="btn ghost" data-chat="${lot.id}">Чат по товару</button>
-        <button class="btn ghost" data-reserve="${lot.id}">Забронировать</button>`}
+        <button class="btn ghost" data-chat="${lot.id}">Написать</button>`}
         <button class="btn ghost" data-sharelot="${lot.id}">Поделиться</button>
-        <button class="btn ghost" data-fav="${lot.id}">Избранное</button>
-        <button class="btn ghost" data-watch="${lot.id}">Следить за ценой</button>
-        <button class="btn ghost" data-desc="${lot.id}">Описание</button>
-        <button class="btn ghost" data-similar="${lot.id}">Похожие</button>
-        <button class="btn ghost" data-auction="${lot.id}">На аукцион</button>
-        <button class="btn ghost" data-promote="${lot.id}">Поднять</button>
-        ${auction ? `<button class="btn" data-bid="${auction.id}">Ставка на аукцион · ${auction.currentPrice} ₽</button>` : ""}
       </div>
+      <details class="more-actions">
+        <summary>Ещё действия</summary>
+        <div class="row">
+          ${lot.example || lot.own ? "" : `<button class="btn ghost" data-reserve="${lot.id}">Забронировать</button>`}
+          <button class="btn ghost" data-fav="${lot.id}">Избранное</button>
+          <button class="btn ghost" data-watch="${lot.id}">Следить за ценой</button>
+          <button class="btn ghost" data-desc="${lot.id}">Описание</button>
+          <button class="btn ghost" data-similar="${lot.id}">Похожие</button>
+          ${lot.example || lot.own ? "" : `<button class="btn ghost" data-complain="${lot.id}">Жалоба</button>`}
+          ${lot.own ? `<button class="btn ghost" data-auction="${lot.id}">На аукцион</button>
+          <button class="btn ghost" data-promote="${lot.id}">Поднять</button>` : ""}
+          ${auction ? `<button class="btn" data-bid="${auction.id}">Ставка на аукцион · ${auction.currentPrice} ₽</button>` : ""}
+        </div>
+      </details>
     </article>
     ${myLots.length && state.me && !lot.own ? `<div class="card"><h3>Предложить обмен</h3>
       <label class="field">Ваш товар<select id="exMine">${myLots.map((item) => `<option value="${item.id}">${item.title} · ${item.price} ₽</option>`).join("")}</select></label>
@@ -803,11 +885,23 @@ async function loadExchange() {
   state.exchange = data.listings || [];
 }
 
+function markDraftChip(attr, value) {
+  document.querySelectorAll(`[${attr}]`).forEach((btn) => {
+    btn.classList.toggle("ok", btn.getAttribute(attr) === value);
+  });
+}
+
 function rememberDraftForm() {
   const text = document.getElementById("lotText");
   const condition = document.getElementById("lotCondition");
+  const defects = document.getElementById("lotDefects");
+  const kit = document.getElementById("lotKit");
+  const price = document.getElementById("lotPrice");
   if (text) state.draftText = text.value;
   if (condition) state.draftCondition = condition.value;
+  if (defects) state.draftDefects = defects.value;
+  if (kit) state.draftKit = kit.value;
+  if (price) state.draftPrice = price.value;
 }
 
 function syncMaxChrome() {
@@ -935,6 +1029,7 @@ function ownerAppView() {
 document.getElementById("nav").onclick = (e) => {
   const view = (e.target.closest("button") || e.target).dataset.view;
   if (!view) return;
+  state.notice = "";
   if (view === "home") {
     state.view = "home";
     state.guestBrowse = false;
@@ -980,6 +1075,10 @@ async function compressPhoto(file) {
     return /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(raw) ? raw : "";
   }
 }
+
+document.getElementById("app").addEventListener("focusin", (e) => {
+  if (e.target.matches("input, textarea, select")) e.target.scrollIntoView({ block: "center", behavior: "smooth" });
+});
 
 document.getElementById("app").onchange = async (e) => {
   if (e.target.id !== "lotPhoto") return;
@@ -1083,7 +1182,7 @@ document.getElementById("app").onclick = async (e) => {
   if (t.dataset.openroom) { state.community = t.dataset.openroom; state.view = "chats"; return render(); }
   if (t.dataset.section !== undefined) { state.section = t.dataset.section; state.guestBrowse = true; state.view = "buy"; return render(); }
   if (t.dataset.catgo) { state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
-  if (t.dataset.view) { state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
+  if (t.dataset.view) { state.notice = ""; state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
   if (t.dataset.retailcat) { state.retail.category = t.dataset.retailcat; state.view = "retail"; return render(); }
   if (t.dataset.retail) { state.retail.itemId = t.dataset.retail; state.view = "retailItem"; return render(); }
   if (t.dataset.retailorder) { state.retail.itemId = t.dataset.retailorder; state.view = "retailOrder"; return render(); }
@@ -1183,23 +1282,73 @@ document.getElementById("app").onclick = async (e) => {
     state.photoNote = state.draftPhotos.length ? `Осталось фото: ${state.draftPhotos.length} из 5.` : "Фото удалены. Добавьте хотя бы одно.";
     return render();
   }
+  if (t.dataset.condition) {
+    rememberDraftForm();
+    state.draftCondition = t.dataset.condition;
+    const input = document.getElementById("lotCondition");
+    if (input) input.value = state.draftCondition;
+    markDraftChip("data-condition", state.draftCondition);
+    return;
+  }
+  if (t.dataset.defect) {
+    rememberDraftForm();
+    state.draftDefects = t.dataset.defect;
+    const input = document.getElementById("lotDefects");
+    if (input) input.value = state.draftDefects;
+    markDraftChip("data-defect", state.draftDefects);
+    return;
+  }
+  if (t.dataset.kit) {
+    rememberDraftForm();
+    state.draftKit = t.dataset.kit;
+    const input = document.getElementById("lotKit");
+    if (input) input.value = state.draftKit;
+    markDraftChip("data-kit", state.draftKit);
+    return;
+  }
   if (t.id === "draftBtn" || t.id === "bulkBtn") {
     rememberDraftForm();
+    if (t.id === "draftBtn") {
+      const modelText = String(state.draftText || "").trim();
+      state.priceGuide = modelText ? await api(`/api/price-guide?q=${encodeURIComponent(modelText)}`) : null;
+    }
+    const showGuide = async () => {
+      await render();
+      (document.querySelector(".guide-card") || document.getElementById("photoStatus"))?.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
     if (t.id === "draftBtn" && !state.draftPhotos.length) {
       state.photoNote = "Сначала добавьте хотя бы одно фото. Так покупатель увидит состояние техники.";
+      return showGuide();
+    }
+    if (t.id === "draftBtn" && !String(state.draftCondition || "").trim()) {
+      notice("Отметьте состояние. Покупатель должен видеть его до предложения цены.");
+      return showGuide();
+    }
+    const priceValue = readFormPrice(state.draftPrice);
+    if (t.id === "draftBtn" && !String(state.draftText || "").trim()) {
+      notice("Напишите модель. По фото площадка её не угадывает.");
       return render();
+    }
+    if (t.id === "draftBtn" && !priceValue) {
+      notice("Укажите свою цену целым числом, например 35000 или 35 000.");
+      return showGuide();
     }
     const result = await api(t.id === "bulkBtn" ? "/api/bulk" : "/api/draft", {
       method: "POST",
       body: JSON.stringify({
         text: document.getElementById("lotText").value,
         source: t.id === "bulkBtn" ? "csv" : "text",
-        condition: document.getElementById("lotCondition").value,
-        photos: t.id === "bulkBtn" ? [] : state.draftPhotos.slice(0, 5),
+        condition: state.draftCondition,
+        defects: state.draftDefects,
+        kit: state.draftKit,
+        price: priceValue || undefined,
+        single: t.id === "draftBtn",
+        photos: state.draftPhotos.slice(0, 5),
       }),
     });
     if (!result.ok) return alert(result.message);
     state.drafts = result.drafts || [];
+    state.priceGuide = state.drafts.length === 1 ? await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`) : null;
     notice(result.hint || "Карточка собрана. Проверьте цену и состояние, затем опубликуйте.");
     window.MarketMax?.haptic("medium");
     await render();
@@ -1213,10 +1362,19 @@ document.getElementById("app").onclick = async (e) => {
     state.draftPhotos = [];
     state.draftText = "";
     state.draftCondition = "";
+    state.draftDefects = "";
+    state.draftKit = "";
+    state.draftPrice = "";
+    state.priceGuide = null;
     state.photoNote = "";
-    notice("Объявление опубликовано на бирже. Предложения появятся в карточке.");
-    state.view = "buy";
-    state.guestBrowse = true;
+    notice("Объявление опубликовано. Покупатели увидят фото, состояние и вашу цену. Телефон скрыт.");
+    if (result.listings?.[0]?.id) {
+      state.listingId = result.listings[0].id;
+      state.view = "lot";
+    } else {
+      state.view = "buy";
+      state.guestBrowse = true;
+    }
     return render();
   }
   if (t.id === "searchBtn" || t.id === "urgentBtn" || t.id === "stockBtn" || t.id === "allLotsBtn" || t.id === "fStock" || t.id === "fUrgent") {

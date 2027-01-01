@@ -295,6 +295,19 @@ test("повтор webhook не обрабатывается второй раз
     assert.equal(pressOnTrade.handled, false);
     assert.equal(pressOnTrade.draftIds, undefined);
 
+    const addPress = await fetch(`${base}/max/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-max-bot-api-secret": "whsec-test" },
+      body: JSON.stringify({
+        update_type: "message_callback",
+        timestamp: 15,
+        callback: { callback_id: "press-add", payload: "mp:add" },
+        message: { body: { mid: "trade-1", text: "Продам 15 про макс 256, 89 АКБ, 49000" }, sender: { user_id: 15, name: "Иван" }, recipient: { chat_id: 15 } },
+      }),
+    }).then((response) => response.json());
+    assert.equal(addPress.handled, true);
+    assert.equal(addPress.draftIds, undefined);
+
     const owner = await fetch(`${base}/api/owner/dashboard`);
     assert.equal(owner.status, 401);
   });

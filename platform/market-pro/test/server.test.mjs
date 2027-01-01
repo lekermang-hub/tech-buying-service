@@ -63,6 +63,29 @@ test("сервер регистрирует продавца, публикует
   }
 });
 
+test("список из одной строки сохраняет цену из отдельного поля", async () => {
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "market-pro-bulk-"));
+  const server = createMarketServer({ dataDir, ownerToken: "owner-test", publicBaseUrl: "" });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const base = `http://127.0.0.1:${port}`;
+  const json = (pathName, options = {}) => fetch(`${base}${pathName}`, { headers: { "content-type": "application/json", ...(options.headers || {}) }, ...options }).then((r) => r.json());
+  try {
+    const seller = await json("/api/register", { method: "POST", body: JSON.stringify({ name: "Перекуп", role: "reseller", city: "Калуга" }) });
+    const bulk = await json("/api/bulk", {
+      method: "POST",
+      headers: { authorization: `Bearer ${seller.sessionId}` },
+      body: JSON.stringify({ text: "Samsung A54 хорошее", price: "35 000", condition: "хорошее", source: "csv", photos: ["data:image/jpeg;base64,/9j/4AAQ"] }),
+    });
+    assert.equal(bulk.ok, true);
+    assert.equal(bulk.drafts[0].price, 35000);
+    assert.equal(bulk.drafts[0].condition, "хорошее");
+    assert.equal(bulk.drafts[0].photos.length, 1);
+  } finally {
+    server.close();
+  }
+});
+
 test("сервер отдаёт избранное, аукцион, расход и закрывает модерацию оператору", async () => {
   const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), "market-pro-trade-"));
   const server = createMarketServer({ dataDir, ownerToken: "owner-test", publicBaseUrl: "" });

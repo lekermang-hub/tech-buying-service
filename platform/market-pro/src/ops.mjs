@@ -1,6 +1,7 @@
 import { audit } from "./store.mjs";
 import { makeId, nowIso } from "./ids.mjs";
 import { publicListing, searchListings, tariffOf } from "./market.mjs";
+import { parseListingLine } from "./parser.mjs";
 import { PHOTO_LIMIT, normalizePhotos } from "./security.mjs";
 import { notify, notifyOwner } from "./notify.mjs";
 
@@ -44,11 +45,180 @@ export const COMMUNITIES = [
   { id: "pro", title: "Закрытый PRO-клуб", kind: "pro" },
 ];
 
+function similarListings(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "похожее объявление";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "похожих объявления";
+  return "похожих объявлений";
+}
+
 function median(nums) {
   if (!nums.length) return null;
   const sorted = [...nums].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[mid] : Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
+export function priceGuide(state, text = "") {
+  text = String(text || "").slice(0, 180);
+  const parsed = parseListingLine(text);
+  const model = parsed.model || "";
+  const query = model || String(text || "").trim();
+  if (!query) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: "",
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Напишите модель. Цены покажу только по похожим объявлениям биржи.",
+    };
+  }
+  const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
+  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "галакси", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb", "акб", "аккум", "аккумулятор", "батарея", "батареи", "battery", "телефон", "смартфон", "планшет", "коробка", "зарядка", "комплект", "состояние"]);
+  const modelWords = new Set(["air", "pro", "max", "plus", "ultra", "mini", "se", "fold", "flip", "note", "lite", "fe", "edge", "lenovo", "thinkpad", "xbox", "ps", "nintendo", "switch", "pixel"]);
+  const queryPrice = parsed.price;
+  const withoutPrice = (value) => {
+    let textValue = String(value || "");
+    if (!queryPrice) return textValue;
+    const grouped = String(queryPrice).replace(/\B(?=(\d{3})+(?!\d))/g, "[\\s.,]");
+    textValue = textValue.replace(new RegExp(`(^|[^0-9])${grouped}(?=$|[^0-9])`, "g"), "$1 ");
+    return textValue.replace(new RegExp(`(^|[^0-9])${queryPrice}(?=$|[^0-9])`, "g"), "$1 ");
+  };
+  const normalizeModel = (value) => withoutPrice(value)
+    .toLowerCase()
+    .replace(/playstation|плейстейшн|плэйстейшн/g, "ps")
+    .replace(/фолд/g, "fold")
+    .replace(/флип/g, "flip")
+    .replace(/редми/g, "redmi")
+    .replace(/поко/g, "poco")
+    .replace(/айпад/g, "ipad")
+    .replace(/айфон/g, "iphone")
+    .replace(/ультра/g, "ultra")
+    .replace(/(\d)\s*плюс(?![а-яё])/g, "$1 plus")
+    .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
+    .replace(/\d{1,3}\s*%/g, " ")
+    .replace(/(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)[\s:,\-–—]*\d{2,3}\s*%?/g, " ")
+    .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, "$1 ")
+    .replace(/(^|[^a-zа-яё0-9])(\d{2,3})\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, (match, edge, num, offset, source) => {
+      const rest = `${source.slice(0, offset)} ${source.slice(offset + match.length)}`;
+      return /[a-zа-яё]\d|\d/.test(rest) ? `${edge} ` : match;
+    })
+    .replace(/([a-zа-яё]\d{1,2})(ultra|plus|fe)\b/g, "$1 $2")
+    .replace(/не\s+про(?![а-яё])/g, " ")
+    .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
+    .replace(/(^|[^а-яё])нот(?![а-яё])/g, "$1note")
+    .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
+    .replace(/\bxbox\s+series\s+([xs])\b/g, "xboxseries$1")
+    .replace(/\bseries\s+([xs])\b/g, "series$1")
+    .replace(/\bxbox\s+one\b/g, "xboxone")
+    .replace(/\b(fold|flip|note|ps|iphone|ipad|redmi|poco|pixel|galaxy)\s+(\d{1,4})\b/g, "$1$2")
+    .replace(/\b([a-z])\s+(\d{1,4})\b/g, "$1$2");
+  const tokens = normalizeModel(text)
+    .replace(/[^a-zа-яё0-9]+/gi, " ")
+    .split(" ")
+    .filter((token) => token && !ignored.has(token) && (
+      (/[a-zа-яё]/.test(token) && /\d/.test(token))
+      || modelWords.has(token)
+      || /^(xboxseries[xs]|series[xs]|xboxone)$/.test(token)
+      || /^[a-zа-яё]{3,}$/i.test(token)
+      || (/^\d{1,3}$/.test(token) && ![32, 64, 128, 256, 512].includes(Number(token)))
+    ))
+    .slice(0, 8);
+  if (coarse.has(model) && !tokens.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model,
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Модель распознана слишком широко. Допишите точную модель, и я покажу цены только похожих объявлений.",
+    };
+  }
+  const withoutListingPrice = (item, value) => {
+    let textValue = String(value || "");
+    const price = Number(item.price);
+    if (!Number.isFinite(price) || price <= 0) return textValue;
+    const grouped = String(price).replace(/\B(?=(\d{3})+(?!\d))/g, "[\\s.,]");
+    textValue = textValue.replace(new RegExp(`(^|[^0-9])${grouped}(?=$|[^0-9])`, "g"), "$1 ");
+    return textValue.replace(new RegExp(`(^|[^0-9])${price}(?=$|[^0-9])`, "g"), "$1 ");
+  };
+  const listingHay = (item) => normalizeModel(withoutListingPrice(item, `${item.title || ""} ${String(item.raw || "").slice(0, 240)} ${item.model || ""}`));
+  const tokenPattern = (token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i");
+  const variants = ["plus", "ultra", "fe", "pro", "max", "lite", "edge", "mini"];
+  const hasTokens = (item) => {
+    const hay = listingHay(item);
+    if (!tokens.every((token) => tokenPattern(token).test(hay))) return false;
+    return variants.every((variant) => tokens.includes(variant) || !tokenPattern(variant).test(hay));
+  };
+  const sameModel = (item) => {
+    if (!model) return true;
+    if (item.model === model) return true;
+    const ultraQuery = /^Samsung S2[0-9] Ultra$/.test(model);
+    const ultraStored = item.model === "Samsung Galaxy S Ultra" || item.model === "Samsung";
+    return ultraQuery && ultraStored;
+  };
+  if (!model && !tokens.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: "",
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Напишите модель. Цены покажу только по похожим объявлениям биржи.",
+    };
+  }
+  let listings = searchListings(state, {}).filter((item) => item.price && !item.example);
+  listings = listings.filter(sameModel);
+  if (coarse.has(model) || !model || /^Samsung S2[0-9] Ultra$/.test(model)) {
+    listings = listings.filter(hasTokens);
+  }
+  if (parsed.storageGb) {
+    const sameStorage = listings.filter((item) => item.storageGb === parsed.storageGb);
+    if (sameStorage.length) listings = sameStorage;
+  }
+  const prices = listings.map((item) => item.price).filter((price) => Number.isFinite(price));
+  if (!prices.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model: model || query,
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Похожих объявлений на бирже пока нет. Цену назначаете вы, площадка её не выдумывает.",
+    };
+  }
+  return {
+    ok: true,
+    invented: false,
+    count: prices.length,
+    model: model || query,
+    storageGb: parsed.storageGb || null,
+    minPrice: Math.min(...prices),
+    maxPrice: Math.max(...prices),
+    medianPrice: median(prices),
+    samples: listings.slice(0, 4).map((item) => ({
+      id: item.id,
+      title: item.title,
+      price: item.price,
+      city: item.city || "",
+      condition: item.condition || "",
+    })),
+    message: `На бирже сейчас ${prices.length} ${similarListings(prices.length)}. Это цены продавцов, не оценка выкупа.`,
+  };
 }
 
 export function evaluateListing(state, listing) {

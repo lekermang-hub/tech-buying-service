@@ -3,7 +3,8 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { publicUser, validateMaxInitData, verifyMaxContact } from "./auth.mjs";
-import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
+import { readListingPrice } from "./parser.mjs";
+import { clientIp, createRateLimiter, normalizePhotos, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
 import { createHash } from "node:crypto";
 import { makeId } from "./ids.mjs";
@@ -53,6 +54,7 @@ import {
   bulkStatus,
   communityFeed,
   evaluateListing,
+  priceGuide,
   fileComplaint,
   listNotifications,
   matchWantsForListing,
@@ -320,7 +322,7 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
-          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, price: body.price, city: body.city, category: body.category });
+          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, defects: body.defects, kit: body.kit, price: readListingPrice(body.price) || undefined, city: body.city, category: body.category, single: body.single === true });
           return draft.ok ? { ...draft, assist: assistDraft(body.text, body) } : draft;
         });
         return send(res, result.ok ? 200 : 400, result);
@@ -333,7 +335,21 @@ export function createMarketServer({
             const rows = parseXlsx(Buffer.from(body.xlsxBase64, "base64"));
             return createDraftsFromTable(state, user, "", "xlsx", rows);
           }
-          return createDraftsFromTable(state, user, body.text, body.source || "csv");
+          const created = createDraftsFromTable(state, user, body.text, body.source || "csv");
+          if (!created.ok || created.drafts?.length !== 1) return created;
+          const draft = created.drafts[0];
+          const price = draft.price || readListingPrice(body.price);
+          if (price) {
+            draft.price = price;
+            draft.missing = (draft.missing || []).filter((field) => field !== "price");
+          }
+          if (!draft.condition && body.condition) draft.condition = body.condition;
+          if (!draft.defects && body.defects) draft.defects = body.defects;
+          if (!draft.kit && body.kit) draft.kit = body.kit;
+          const photos = normalizePhotos(body.photos);
+          if (!photos.ok) return photos;
+          if (photos.photos.length) draft.photos = photos.photos;
+          return created;
         });
         return send(res, result.ok ? 200 : 400, result);
       }
@@ -614,6 +630,10 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => refreshListing(state, sessionUser(state, bearer(req)), body.listingId));
         return send(res, result.ok ? 200 : 400, result);
+      }
+      if (req.method === "GET" && url.pathname === "/api/price-guide") {
+        const result = await withState((state) => priceGuide(state, url.searchParams.get("q") || ""));
+        return send(res, 200, result);
       }
       if (req.method === "GET" && url.pathname === "/api/eval") {
         const result = await withState((state) => evaluateListing(state, state.listings[url.searchParams.get("listingId")]));

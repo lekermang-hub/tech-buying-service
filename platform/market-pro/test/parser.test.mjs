@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCsv, parseListingLine, parseNaturalCommand } from "../src/parser.mjs";
+import { parseCsv, parseListingLine, parseNaturalCommand, readListingPrice } from "../src/parser.mjs";
 
 test("разбирает живую фразу продавца без выдуманных дефектов", () => {
   const item = parseListingLine("Продам 15 про макс 256, 89 АКБ, 49000");
@@ -25,6 +25,69 @@ test("оптовая партия и количество читаются из 
   assert.equal(item.qty, 10);
   assert.equal(item.wholesale, true);
   assert.equal(item.condition, "хорошее");
+});
+
+test("карточка сохраняет точную модель, а не только бренд", () => {
+  assert.equal(parseListingLine("Редми 12").title, "Редми 12");
+  assert.equal(parseListingLine("Редми 12").model, "Xiaomi");
+  assert.equal(parseListingLine("Продам Samsung Z Fold 5 хорошее 70000").title, "Samsung Z Fold 5");
+  assert.equal(parseListingLine("iPhone 13 128").title, "iPhone 13 128 ГБ");
+});
+
+test("Samsung Ultra разных написаний получает одно поколение", () => {
+  assert.equal(parseListingLine("Samsung S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Galaxy S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Самсунг S23 Ultra").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("Samsung S24 Ultra").model, "Samsung S24 Ultra");
+  assert.equal(parseListingLine("Самсунг S23 Ультра").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("S23Ultra").model, "Samsung S23 Ultra");
+});
+
+test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {
+  assert.equal(parseListingLine("iPhone 12 Pro 128").model, "iPhone 12 Pro");
+  assert.equal(parseListingLine("iPhone 12 128").model, "iPhone 12");
+  assert.equal(parseListingLine("айфон 12 просто").model, "iPhone 12");
+  assert.equal(parseListingLine("iPhone 12 problem").model, "iPhone 12");
+});
+
+test("название карточки не повторяет память, город и цену", () => {
+  assert.equal(parseListingLine("Redmi 12 128 хорошее 11000").title, "Redmi 12 128 ГБ");
+  assert.equal(parseListingLine("Samsung A54 128 гб Калуга хорошее 18000").title, "Samsung A54 128 ГБ");
+  assert.equal(parseListingLine("Samsung A54 35.000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35.000 хорошее").price, 35000);
+  assert.equal(parseListingLine("Samsung A54 35 000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35,000 хорошее").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 35 000 хорошее").price, 35000);
+  assert.equal(parseListingLine("MacBook Air новое 62000").title, "MacBook Air");
+  assert.equal(parseListingLine("Samsung A54 АКБ хорошее 18000").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung A54 89 АКБ хорошее 18000").title, "Samsung A54");
+  assert.equal(parseListingLine("Samsung Z Fold 5 100 000").title, "Samsung Z Fold 5");
+  assert.equal(parseListingLine("Samsung Z Fold 5 100 000").price, 100000);
+  assert.equal(parseListingLine("MacBook Pro 1 500 000").price, 1500000);
+  assert.equal(parseListingLine("Samsung 1 000 000").price, 1000000);
+  assert.equal(parseListingLine("MacBook Air 90 000").price, 90000);
+  assert.equal(parseListingLine("MacBook Air 13 90 000").price, 90000);
+  assert.equal(parseListingLine("MacBook Air 13 100.000").price, 100000);
+  assert.equal(parseListingLine("iPad Pro 11 80 000").price, 80000);
+  assert.equal(parseListingLine("Redmi Note 12 100%").price, null);
+  assert.equal(parseListingLine("Redmi Note 12 100%").title, "Redmi Note 12");
+  assert.equal(parseListingLine("Samsung Z Fold 5 200 000 128").price, 200000);
+  assert.equal(parseListingLine("Samsung Z Fold 5 200 000 128").title, "Samsung Z Fold 5 128 ГБ");
+  assert.equal(parseListingLine("Fold 1 200 000 128").price, 200000);
+  assert.equal(parseListingLine("Fold 1 200 000 128").title, "Fold 1 128 ГБ");
+  assert.equal(parseListingLine("Honor 8 12 000").title, "Honor 8");
+  assert.equal(parseListingLine("MacBook Air 13 90 000 256").price, 90000);
+  assert.equal(parseListingLine("MacBook Pro 1 500 000").price, 1500000);
+});
+
+test("цена с разделителем тысяч читается целиком", () => {
+  assert.equal(readListingPrice("35.000"), 35000);
+  assert.equal(readListingPrice("35,000"), 35000);
+  assert.equal(readListingPrice("35 000"), 35000);
+  assert.equal(readListingPrice("35000"), 35000);
+  assert.equal(readListingPrice("35"), null);
+  assert.equal(readListingPrice("2.500.000"), null);
+  assert.equal(readListingPrice("0.099"), null);
 });
 
 test("команда снижения цен требует подтверждения", () => {

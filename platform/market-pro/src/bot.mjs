@@ -16,6 +16,18 @@ function marketKeyboard(baseUrl) {
 export async function handleMarketUpdate(state, update, { token, publicBaseUrl }) {
   const type = update.update_type || update.type || "";
   if (type === "message_callback" || type === "callback") {
+    const payload = String(update.callback?.payload || "");
+    const chatId = update.message?.recipient?.chat_id || update.chat_id || update.callback?.user?.user_id;
+    const hints = {
+      "mp:add": "Отправьте товар одним сообщением, например «Продам iPhone 13 128, 35000».",
+      "mp:buy": "Откройте биржу кнопкой «Открыть биржу» или командой /market.",
+      "mp:shop": "Витрина открывается в приложении MARKET PRO.",
+      "mp:pay": "PRO стоит 500 ₽ за 30 дней. Откройте приложение и раздел PRO.",
+    };
+    if (hints[payload] && chatId) {
+      await sendMaxMessage(token, chatId, hints[payload], marketKeyboard(publicBaseUrl));
+      return { handled: true };
+    }
     return { handled: false };
   }
   if (type === "bot_started") {
