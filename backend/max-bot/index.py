@@ -17,6 +17,8 @@ MAX Bot — интеграция с мессенджером MAX (botapi.max.ru)
 (телефон фиксируется как 'max:<user_id>' для INSERT-уникальности).
 """
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -30,7 +32,24 @@ from ai import ask_deepseek, ask_vision
 from sl_lookup import buys_hint
 
 SCHEMA = 't_p31606708_tech_buying_service'
-MAX_API_URL = 'https://botapi.max.ru'
+MAX_API_URLS = ('https://platform-api2.max.ru', 'https://botapi.max.ru')
+MAX_API_URL = MAX_API_URLS[0]
+BOT_USERNAME = 'id402810962699_bot'
+BOT_UPDATE_TYPES = [
+    'message_created', 'bot_started', 'message_callback',
+    'bot_added', 'message_chat_created',
+]
+BOT_COMMANDS = [
+    {'name': 'start', 'description': 'Меню услуг Скупка24'},
+    {'name': 'market', 'description': 'Открыть биржу MARKET PRO'},
+    {'name': 'sell', 'description': 'Оценить и продать технику'},
+    {'name': 'repair', 'description': 'Ремонт и статус заявки'},
+    {'name': 'catalog', 'description': 'Каталог б/у'},
+    {'name': 'gold', 'description': 'Цена приёма золота'},
+    {'name': 'orders', 'description': 'Мои заявки'},
+    {'name': 'branches', 'description': 'Адреса офисов в Калуге'},
+    {'name': 'contact', 'description': 'Написать менеджеру'},
+]
 HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -64,6 +83,24 @@ def _gen_token(n: int = 32) -> str:
     return secrets.token_urlsafe(n)[:n]
 
 
+def _redact(value: Any) -> Any:
+    """Убирает телефон и карточку контакта из журнала."""
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            low = str(key).lower()
+            if low in ('phone', 'vcf_info', 'hash', 'contact') or 'phone' in low:
+                out[key] = '[скрыто]'
+            else:
+                out[key] = _redact(item)
+        return out
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    if isinstance(value, str):
+        return re.sub(r'\+?\d[\d\-\s()]{9,}\d', '[скрыто]', value)
+    return value
+
+
 def _log(direction: str, update_type: str = '', text: str = '',
          max_user_id: Any = None, max_chat_id: Any = None,
          pchat_client_id: Any = None, pchat_room_id: Any = None,
@@ -77,7 +114,8 @@ def _log(direction: str, update_type: str = '', text: str = '',
         return
     try:
         conn = _conn(); cur = conn.cursor()
-        raw = json.dumps(payload, ensure_ascii=False) if payload is not None else None
+        raw = json.dumps(_redact(payload), ensure_ascii=False) if payload is not None else None
+        text = str(_redact(text or ''))
         cur.execute(
             f"INSERT INTO {SCHEMA}.max_log (direction, max_user_id, max_chat_id, update_type, text, "
             f"pchat_client_id, pchat_room_id, raw_payload, error_text) VALUES ("
@@ -86,7 +124,7 @@ def _log(direction: str, update_type: str = '', text: str = '',
             f"{_esc((text or '')[:2000])}, "
             f"{('NULL' if pchat_client_id is None else int(pchat_client_id))}, "
             f"{('NULL' if pchat_room_id is None else int(pchat_room_id))}, "
-            f"{('NULL' if raw is None else _esc(raw) + '::jsonb')}, {_esc(error[:500])})"
+            f"{('NULL' if raw is None else _esc(raw) + '::jsonb')}, {_esc(str(_redact(error or ''))[:500])})"
         )
         conn.commit(); cur.close(); conn.close()
     except Exception as log_err:
@@ -97,36 +135,60 @@ def _log(direction: str, update_type: str = '', text: str = '',
 
 def max_call(method: str, params: dict | None = None, payload: dict | None = None,
              http_method: str = '') -> tuple[bool, dict]:
-    """Универсальный вызов botapi.max.ru. method — путь после /, например 'messages'.
-    Авторизация — Authorization: Bearer <token> (новый формат MAX Bot API)."""
+    """Вызов MAX API: сначала platform-api2.max.ru, при сетевом сбое — botapi.max.ru."""
     token = os.environ.get('MAX_BOT_TOKEN', '')
     if not token:
         return False, {'error': 'MAX_BOT_TOKEN не задан'}
-    url = f'{MAX_API_URL}/{method}'
     req_headers = {
         'Authorization': token,
         'Content-Type': 'application/json',
     }
     q = dict(params) if params else {}
-    try:
-        verb = (http_method or ('POST' if payload is not None else 'GET')).upper()
-        # 8с достаточно: MAX API обычно отвечает <500мс. Чем короче таймаут — тем меньше compute-секунд при сбое.
-        if verb == 'POST':
-            r = requests.post(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
-        elif verb == 'DELETE':
-            r = requests.delete(url, params=q, headers=req_headers, timeout=8)
-        elif verb == 'PATCH':
-            r = requests.patch(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
-        else:
-            r = requests.get(url, params=q, headers=req_headers, timeout=8)
+    verb = (http_method or ('POST' if payload is not None else 'GET')).upper()
+    last = {'error': 'no_host'}
+    for base in MAX_API_URLS:
+        url = f'{base}/{method}'
         try:
-            d = r.json()
-        except Exception:
-            d = {'raw': (r.text or '')[:300]}
-        ok = r.status_code in (200, 201, 202) and not d.get('error') and not d.get('code')
-        return ok, d
-    except Exception as e:
-        return False, {'error': f'{type(e).__name__}: {e}'}
+            if verb == 'POST':
+                r = requests.post(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
+            elif verb == 'DELETE':
+                r = requests.delete(url, params=q, headers=req_headers, timeout=8)
+            elif verb == 'PATCH':
+                r = requests.patch(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
+            else:
+                r = requests.get(url, params=q, headers=req_headers, timeout=8)
+            try:
+                d = r.json()
+            except Exception:
+                d = {'raw': (r.text or '')[:300]}
+            ok = r.status_code in (200, 201, 202) and not d.get('error') and d.get('success') is not False
+            if d.get('code') and d.get('success') is not True:
+                ok = False
+            if ok or r.status_code in (400, 401, 403, 404):
+                return ok, d
+            last = d
+            # Ответ уже получен. Повтор POST на второй хост может отправить то же сообщение ещё раз.
+            if verb != 'GET':
+                return False, d
+        except requests.exceptions.ConnectTimeout as e:
+            # Соединение не установилось, запрос до первого хоста не дошёл.
+            last = {'error': f'{type(e).__name__}: {e}'}
+            continue
+        except requests.exceptions.Timeout as e:
+            # Ответ мог уже уйти. Повтор на второй хост отправил бы то же сообщение ещё раз.
+            return False, {'error': f'{type(e).__name__}: {e}'}
+        except requests.exceptions.ConnectionError as e:
+            text = str(e)
+            refused = 'Connection refused' in text or 'Name or service not known' in text or 'Failed to establish' in text
+            last = {'error': f'{type(e).__name__}: {e}'}
+            if verb != 'GET' and not refused:
+                return False, last
+            continue
+        except Exception as e:
+            last = {'error': f'{type(e).__name__}: {e}'}
+            if verb != 'GET':
+                return False, last
+    return False, last
 
 
 def send_max_message(chat_id: int, text: str, reply_markup: dict | None = None) -> tuple[bool, dict]:
@@ -274,6 +336,90 @@ def _save_ai_message(room_id: int, text: str):
         print(f'[MAX] _save_ai_message error: {e}')
 
 
+def _extract_contact(body: dict, msg: dict) -> dict | None:
+    atts = body.get('attachments') or msg.get('attachments') or []
+    if not isinstance(atts, list):
+        return None
+    for item in atts:
+        if isinstance(item, dict) and (item.get('type') or '').lower() == 'contact':
+            return item.get('payload') or item
+    return None
+
+
+def _extract_location(body: dict, msg: dict) -> dict | None:
+    atts = body.get('attachments') or msg.get('attachments') or []
+    if not isinstance(atts, list):
+        return None
+    for item in atts:
+        if isinstance(item, dict) and (item.get('type') or '').lower() == 'location':
+            return item.get('payload') or item
+    return None
+
+
+def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]:
+    """Проверяет hash кнопки request_contact: HMAC-SHA256(token, vcf_info)."""
+    token = os.environ.get('MAX_BOT_TOKEN', '')
+    vcf = str(payload.get('vcf_info') or '')
+    got = str(payload.get('hash') or '').lower()
+    if not token or not vcf or not got:
+        return False, ''
+    normalized = vcf.replace('\\r\\n', '\n').replace('\r\n', '\n')
+    expected = hmac.new(token.encode(), normalized.encode(), hashlib.sha256).hexdigest()
+    if len(got) != len(expected) or not hmac.compare_digest(expected, got):
+        alt = hmac.new(token.encode(), vcf.encode(), hashlib.sha256).hexdigest()
+        if len(got) != len(alt) or not hmac.compare_digest(alt, got):
+            return False, ''
+    match = re.search(r'TEL[^:]*:(\+?\d+)', vcf)
+    phone = match.group(1) if match else ''
+    info = payload.get('max_info') if isinstance(payload.get('max_info'), dict) else {}
+    contact_user = info.get('user_id') or info.get('userId') or info.get('id')
+    if contact_user is None or str(contact_user) != str(int(max_user_id)):
+        return False, ''
+    return bool(phone), phone
+
+
+def _store_verified_phone(max_user_id: int, phone: str) -> str:
+    """Пишет подтверждённый номер MAX в карточку клиента.
+
+    Возвращает stored, duplicate, invalid или error.
+    """
+    digits = _normalize_phone(phone)
+    if len(digits) < 11:
+        return 'invalid'
+    conn = None
+    try:
+        conn = _conn(); cur = conn.cursor()
+        cur.execute(
+            f"UPDATE {SCHEMA}.pchat_clients AS c SET phone=%s, is_guest=FALSE "
+            f"WHERE c.max_user_id=%s AND NOT EXISTS ("
+            f"  SELECT 1 FROM {SCHEMA}.pchat_clients o "
+            f"  WHERE o.phone=%s AND o.id<>c.id"
+            f")",
+            (digits, int(max_user_id), digits),
+        )
+        updated = cur.rowcount
+        if updated:
+            conn.commit(); cur.close(); conn.close()
+            return 'stored'
+        cur.execute(
+            f"SELECT 1 FROM {SCHEMA}.pchat_clients WHERE phone=%s AND (max_user_id IS NULL OR max_user_id<>%s) LIMIT 1",
+            (digits, int(max_user_id)),
+        )
+        taken = cur.fetchone()
+        conn.rollback(); cur.close(); conn.close()
+        return 'duplicate' if taken else 'error'
+    except Exception as e:
+        if conn is not None:
+            try:
+                conn.rollback(); conn.close()
+            except Exception:
+                pass
+        if getattr(e, 'pgcode', '') == '23505':
+            return 'duplicate'
+        print('[MAX] store phone error')
+        return 'error'
+
+
 def _extract_photo_url(body: dict, msg: dict) -> str | None:
     """Достаёт URL фото из вложений MAX (body.attachments / msg.attachments)."""
     atts = body.get('attachments') or msg.get('attachments') or []
@@ -377,16 +523,14 @@ def notify_staff_telegram(author: str, text: str, source: str = 'MAX'):
 SITE_URL = 'https://skypka24.com'
 
 WELCOME_TEXT = (
-    "👋 *Скупка24 — техника, ремонт, золото*\n\n"
-    "Выбирайте — что нужно:\n\n"
-    "📱 *Оценить технику* — пришлём цену за 5 минут\n"
-    "🔧 *Сдать в ремонт* — починим за 1 день, гарантия 90 дней\n"
-    "🛒 *Каталог Б/У* — проверенные iPhone и Android\n"
-    "💰 *Цена золота* — актуальный курс приёма\n"
-    "📋 *Мои заявки* — статус ремонтов и оценок\n"
-    "📍 *Филиалы* — адреса, часы работы\n"
-    "💬 *Написать менеджеру* — ответим за минуту\n\n"
-    "_Подсказка: для статуса ремонта отправьте *#номер* (например #10)_"
+    "👋 *Скупка24*\n\n"
+    "В MARKET PRO можно бесплатно выложить технику со своей ценой или посмотреть биржу.\n"
+    "Телефон скрыт, пока вы сами его не откроете.\n\n"
+    "Ещё в этом боте:\n"
+    "📱 оценка техники за 5 минут\n"
+    "🔧 ремонт за 1 день, гарантия 90 дней\n"
+    "🛒 каталог б/у, цена золота, филиалы и статус заявки\n\n"
+    "_Для статуса ремонта отправьте *#номер*, например #10_"
 )
 
 
@@ -394,6 +538,8 @@ def main_keyboard() -> dict:
     """Главное меню — двумя колонками для компактности."""
     return {
         'buttons': [
+            [{'type': 'open_app', 'text': 'Продать технику', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
+            [{'type': 'open_app', 'text': 'Смотреть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
             [{'type': 'callback', 'text': '📱 Оценить технику', 'payload': 'menu:buy'},
              {'type': 'callback', 'text': '🔧 Ремонт', 'payload': 'menu:repair'}],
             [{'type': 'callback', 'text': '🛒 Каталог', 'payload': 'menu:catalog'},
@@ -401,6 +547,7 @@ def main_keyboard() -> dict:
             [{'type': 'callback', 'text': '📋 Мои заявки', 'payload': 'menu:my_orders'},
              {'type': 'callback', 'text': '📍 Филиалы', 'payload': 'menu:branches'}],
             [{'type': 'callback', 'text': '💬 Связаться с менеджером', 'payload': 'menu:contact'}],
+            [{'type': 'request_contact', 'text': 'Отправить мой телефон'}],
             [{'type': 'link', 'text': '🌐 Открыть сайт', 'url': SITE_URL}],
         ]
     }
@@ -460,8 +607,8 @@ def menu_catalog() -> tuple[str, dict]:
         "Откройте каталог — там цены и фото."
     )
     kb = {'buttons': [
-        [{'type': 'link', 'text': '🛒 Открыть каталог', 'url': f'{SITE_URL}/catalog'}],
         [{'type': 'link', 'text': '📱 iPhone Б/У', 'url': f'{SITE_URL}/catalog?category=iphone'}],
+        [{'type': 'link', 'text': '🛒 Открыть каталог', 'url': f'{SITE_URL}/catalog'}],
         [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
     ]}
     return text, kb
@@ -508,6 +655,8 @@ def menu_branches() -> tuple[str, dict]:
     )
     kb = {'buttons': [
         [{'type': 'link', 'text': '📞 Позвонить', 'url': 'tel:+78006006833'}],
+        [{'type': 'request_geo_location', 'text': 'Показать рядом'}],
+        [{'type': 'clipboard', 'text': 'Скопировать телефон', 'payload': '8-800-600-68-33'}],
         [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
     ]}
     return text, kb
@@ -747,6 +896,21 @@ def dispatch_menu(key: str, max_chat_id: int, max_user_id: int) -> bool:
         t, k = menu_my_orders(max_user_id); send_max_message(max_chat_id, t, reply_markup=k); return True
     if key == 'review':
         t, k = menu_review(); send_max_message(max_chat_id, t, reply_markup=k); return True
+    if key == 'market':
+        send_max_message(
+            max_chat_id,
+            "📦 *MARKET PRO*\n\n"
+            "1. *Продать технику* — бесплатная карточка и фото.\n"
+            "2. *Открыть биржу* — цены, фото и город.\n"
+            "Услуги магазина остаются в этом меню.",
+            reply_markup={'buttons': [
+                [{'type': 'open_app', 'text': 'Продать технику', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
+                [{'type': 'open_app', 'text': 'Открыть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
+                [{'type': 'link', 'text': 'Поделиться', 'url': 'https://max.ru/:share?text=' + 'MARKET%20PRO%20https%3A%2F%2Fmax.ru%2Fid402810962699_bot%3Fstartapp%3Dmarket'}],
+                [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
+            ]},
+        )
+        return True
     if key.startswith('pay:'):
         try:
             oid = int(key.split(':', 1)[1])
@@ -769,10 +933,17 @@ def dispatch_menu(key: str, max_chat_id: int, max_user_id: int) -> bool:
     return False
 
 
-def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int) -> bool:
+def _is_owner_user(max_user_id: int) -> bool:
+    owners = (os.environ.get('MAX_OWNER_USER_ID') or '').replace(' ', '').split(',')
+    return bool(max_user_id) and str(int(max_user_id)) in owners
+
+
+def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int, max_user_id: int = 0, from_staff_chat: bool = False) -> bool:
     """Обрабатывает ответ сотрудника вида '>N текст'. Возвращает True если обработано."""
     m = re.match(r'^[>!](\d+)\s+(.+)$', text, re.DOTALL)
     if not m:
+        return False
+    if not (_is_owner_user(max_user_id) or from_staff_chat):
         return False
     room_id_r = int(m.group(1))
     reply_text = m.group(2).strip()
@@ -834,13 +1005,12 @@ def handle_message(msg: dict) -> dict:
 
     # Если это сообщение из ГРУППЫ/КАНАЛА
     if chat_type in ('chat', 'channel', 'group'):
-        try:
-            save_staff_channel(max_chat_id, chat_type, recipient.get('title') or chat.get('title') or '')
-        except Exception:
-            pass
-
-        # Ответ сотрудника клиенту: формат ">N текст" или "!N текст" (N = room_id)
-        if text and _handle_staff_reply(text, name, max_chat_id):
+        # Ответ клиенту доступен только из уже привязанной staff-группы.
+        # Сообщение из чужой группы не переназначает этот канал.
+        ok, staff_chat = _read_staff_channel_id()
+        if not ok:
+            staff_chat = None
+        if text and _handle_staff_reply(text, name, max_chat_id, max_user_id, from_staff_chat=bool(staff_chat and int(staff_chat) == int(max_chat_id))):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
 
@@ -872,7 +1042,7 @@ def handle_message(msg: dict) -> dict:
 
     # 0. Сотрудник отвечает клиенту из личного диалога с ботом: ">N текст"
     if text and re.match(r'^[>!]\d+\s+', text):
-        if _handle_staff_reply(text, name, max_chat_id):
+        if _handle_staff_reply(text, name, max_chat_id, max_user_id):
             _log('in', 'staff_reply_dm', text[:200], max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
 
@@ -889,6 +1059,7 @@ def handle_message(msg: dict) -> dict:
         '/contact': 'contact', '/контакты': 'contact', '/менеджер': 'contact',
         '/orders': 'my_orders', '/мои_заявки': 'my_orders', '/заявки': 'my_orders',
         '/review': 'review', '/отзыв': 'review',
+        '/market': 'market', '/биржа': 'market', '/маркет': 'market', '/продать': 'market',
     }
     cmd_key = cmd_map.get(text.lower().split()[0] if text else '')
     if cmd_key:
@@ -911,6 +1082,42 @@ def handle_message(msg: dict) -> dict:
         dispatch_menu(f'status:{oid}', max_chat_id, max_user_id)
         _log('in', 'repair_status', text, max_user_id=max_user_id, max_chat_id=max_chat_id,
              pchat_client_id=client_id, payload=msg)
+        return {'ok': True}
+
+    contact = _extract_contact(body, msg)
+    if contact:
+        ok_contact, phone = _verified_contact_phone(contact, max_user_id)
+        if ok_contact:
+            stored = _store_verified_phone(max_user_id, phone)
+            if stored == 'stored':
+                insert_client_message(room_id, client_id, name, "Клиент подтвердил телефон из MAX.")
+                reply = "Телефон из MAX подтверждён.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
+            elif stored == 'duplicate':
+                reply = "Телефон из MAX подтверждён.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
+            else:
+                reply = "Телефон из MAX подтверждён.\nСохранить его в карточке сейчас не удалось. Нажмите «Отправить мой телефон» ещё раз."
+            send_max_message(max_chat_id, reply, reply_markup=main_keyboard())
+        else:
+            send_max_message(max_chat_id, "Не удалось подтвердить, что номер принадлежит вашему профилю MAX. Нажмите «Отправить мой телефон» ещё раз.")
+        _log('in', 'contact', 'verified' if ok_contact else 'unverified', max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
+        return {'ok': True, 'contact_verified': ok_contact}
+
+    location = _extract_location(body, msg)
+    if location:
+        send_max_message(
+            max_chat_id,
+            "📍 Ближайшие офисы Скупка24 в Калуге:\n\n"
+            "*Офис №1* — ул. Кирова, 11\nhttps://yandex.ru/maps/-/CHc4mC-V\n\n"
+            "*Офис №2* — ул. Кирова, 7/47\nhttps://yandex.ru/maps/-/CHc4mO5l\n\n"
+            "Оба открыты ежедневно 10:00–21:00.",
+            reply_markup={'buttons': [
+                [
+                {'type': 'link', 'text': 'Кирова 11', 'url': 'https://yandex.ru/maps/-/CHc4mC-V'},
+                {'type': 'link', 'text': 'Кирова 7/47', 'url': 'https://yandex.ru/maps/-/CHc4mO5l'},
+            ],
+            [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
+            ]},
+        )
         return {'ok': True}
 
     # 2.5. Фото от клиента — ИИ распознаёт технику и оценивает
@@ -997,6 +1204,25 @@ def handle_lead_callback(cb: dict, payload: str) -> dict:
     uname = (sender.get('name') or ' '.join(x for x in [sender.get('first_name'), sender.get('last_name')] if x)
              or sender.get('username') or f"id{sender.get('user_id', '')}").strip()
     uid = str(sender.get('user_id') or sender.get('id') or '')
+    msg = cb.get('message') or {}
+    recipient = msg.get('recipient') or cb.get('recipient') or {}
+    chat = msg.get('chat') or cb.get('chat') or {}
+    callback_chat_id = int(recipient.get('chat_id') or chat.get('chat_id') or chat.get('id') or 0)
+    try:
+        actor_id = int(uid or 0)
+    except (TypeError, ValueError):
+        actor_id = 0
+    staff_chat = get_staff_channel_id()
+    leads_chat = _leads_chat_id()
+    from_staff_chat = bool(callback_chat_id and (
+        (staff_chat and int(staff_chat) == int(callback_chat_id))
+        or (leads_chat and int(leads_chat) == int(callback_chat_id))
+    ))
+    if not (_is_owner_user(actor_id) or from_staff_chat):
+        if callback_id:
+            answer_callback(callback_id, notification='Недостаточно прав')
+        _log('in', 'callback_lead_denied', payload, max_user_id=actor_id or None)
+        return {'ok': False, 'reason': 'forbidden'}
     try:
         _, action, lid_s = payload.split(':', 2)
         lid = int(lid_s)
@@ -1112,8 +1338,17 @@ def handle_callback(cb: dict) -> dict:
 
 # ─────────────── привязка сотруднического канала/группы ───────────
 
-def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> None:
-    """Сохраняет ID канала/группы в settings — туда будут лететь дубликаты заявок."""
+def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> bool:
+    """Привязывает staff-группу только если чтение удалось и канал ещё свободен.
+
+    Уже привязанную группу чужой чат не заменяет. Возвращает True, если этот чат стал staff-группой
+    или уже был ею.
+    """
+    ok, current = _read_staff_channel_id()
+    if not ok:
+        return False
+    if current and int(current) != int(chat_id):
+        return False
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(
@@ -1125,21 +1360,41 @@ def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> None:
             f"ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value"
         )
         conn.commit(); cur.close(); conn.close()
+        return True
     except Exception as e:
         print(f'[MAX] save_staff_channel error: {e}')
+        return False
 
 
-def get_staff_channel_id() -> int | None:
-    """Читает сохранённый ID staff-канала из settings."""
+def _read_staff_channel_id() -> tuple[bool, int | None]:
+    """(True, id) если чтение удалось. (False, None) если база недоступна."""
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(f"SELECT value FROM {SCHEMA}.settings WHERE key='max_staff_channel_id' LIMIT 1")
         r = cur.fetchone(); cur.close(); conn.close()
         if r and r[0]:
             v = int(r[0])
-            return v if v != 0 else None
+            return True, (v if v != 0 else None)
+        return True, None
     except Exception:
-        pass
+        return False, None
+
+
+def get_staff_channel_id() -> int | None:
+    """Читает сохранённый ID staff-канала из settings."""
+    ok, value = _read_staff_channel_id()
+    return value if ok else None
+
+
+def _leads_chat_id() -> int | None:
+    try:
+        conn = _conn(); cur = conn.cursor()
+        cur.execute(f"SELECT value FROM {SCHEMA}.settings WHERE key='max_leads_chat_id' LIMIT 1")
+        r = cur.fetchone(); cur.close(); conn.close()
+        if r and r[0] and int(r[0]) != 0:
+            return int(r[0])
+    except Exception:
+        return None
     return None
 
 
@@ -1198,11 +1453,16 @@ def action_webhook(body: dict) -> dict:
                         f"✅ Бот *Скупка24* подключён к каналу «{title or 'канал'}».\n"
                         f"Сюда будут публиковаться новости автоматически (раз в 5 часов).")
                 else:
-                    save_staff_channel(int(chat_id), chat_type, title)
+                    bound = save_staff_channel(int(chat_id), chat_type, title)
                     _log('in', f'bot_added:{chat_type}', title, max_chat_id=int(chat_id), payload=body)
-                    send_max_message(int(chat_id),
-                        f"✅ Бот *Скупка24* подключён к группе «{title or chat_type}».\n"
-                        f"Сюда будут приходить заявки и сообщения клиентов.")
+                    if bound:
+                        send_max_message(int(chat_id),
+                            f"✅ Бот *Скупка24* подключён к группе «{title or chat_type}».\n"
+                            f"Сюда будут приходить заявки и сообщения клиентов.")
+                    else:
+                        send_max_message(int(chat_id),
+                            "Эта группа не стала рабочей группой сотрудников. "
+                            "Заявки сюда не приходят, пока владелец не привяжет другую группу отдельно.")
             except Exception as e:
                 _log('in', update_type, '', payload=body, error=str(e))
         return _ok({'ok': True})
@@ -1425,10 +1685,10 @@ def action_setup_webhook(body: dict, headers: dict) -> dict:
     url = (body.get('url') or '').strip()
     if not url:
         return _err(400, 'url (адрес webhook) обязателен')
-    ok, d = max_call('subscriptions', payload={
-        'url': url,
-        'update_types': ['message_created', 'bot_started', 'message_callback']
-    })
+    payload = _subscription_payload(url, BOT_UPDATE_TYPES)
+    if not payload:
+        return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+    ok, d = max_call('subscriptions', payload=payload)
     return _ok({'ok': ok, 'webhook_url': url, 'response': d})
 
 
@@ -1449,19 +1709,125 @@ def action_subscriptions() -> dict:
     return _ok({'ok': ok, 'subscriptions': d})
 
 
-def _check_admin(headers: dict, qp: dict, body: dict) -> bool:
-    """Проверка X-Admin-Token (заголовок / query / body)."""
-    expected = os.environ.get('ADMIN_TOKEN', '')
-    if not expected:
+def _same_secret(got: str, expected: str) -> bool:
+    if not expected or not got or len(got) != len(expected):
         return False
-    got = (
-        headers.get('X-Admin-Token')
-        or headers.get('x-admin-token')
-        or (qp.get('admin') if isinstance(qp, dict) else '')
-        or (body.get('admin') if isinstance(body, dict) else '')
-        or ''
+    return hmac.compare_digest(got, expected)
+
+
+def _check_admin(headers: dict, qp: dict | None = None, body: dict | None = None) -> bool:
+    """Админ-команды принимаются только заголовком X-Admin-Token."""
+    expected = os.environ.get('ADMIN_TOKEN', '')
+    got = headers.get('x-admin-token') or headers.get('X-Admin-Token') or ''
+    return _same_secret(str(got), expected)
+
+
+def _webhook_secret_ok(headers: dict) -> bool:
+    expected = (os.environ.get('MAX_WEBHOOK_SECRET') or '').strip()
+    got = headers.get('x-max-bot-api-secret') or ''
+    return _same_secret(str(got), expected)
+
+
+def _update_key(body: dict) -> str:
+    msg = body.get('message') if isinstance(body.get('message'), dict) else {}
+    msg_body = msg.get('body') if isinstance(msg.get('body'), dict) else {}
+    callback = body.get('callback') if isinstance(body.get('callback'), dict) else {}
+    callback_id = callback.get('callback_id') or body.get('callback_id')
+    if callback_id:
+        return f'cb:{callback_id}'
+    mid = msg_body.get('mid') or body.get('update_id')
+    if mid:
+        return f'id:{mid}'
+    stamp = body.get('timestamp') or ''
+    user = ((msg.get('sender') or {}).get('user_id') or body.get('user_id') or body.get('chat_id') or '')
+    if stamp:
+        return f"ts:{body.get('update_type') or ''}:{stamp}:{user}"
+    return 'raw:' + hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+class _WebhookBusy(Exception):
+    """Событие уже обрабатывается. MAX должен прислать его ещё раз."""
+
+
+def _ensure_webhook_table(cur) -> None:
+    cur.execute(
+        f"CREATE TABLE IF NOT EXISTS {SCHEMA}.max_webhook_seen ("
+        f"update_key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), "
+        f"status TEXT NOT NULL DEFAULT 'done', attempt TEXT NOT NULL DEFAULT '')"
     )
-    return got == expected
+    cur.execute(
+        f"ALTER TABLE {SCHEMA}.max_webhook_seen "
+        f"ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'done'"
+    )
+    cur.execute(
+        f"ALTER TABLE {SCHEMA}.max_webhook_seen "
+        f"ADD COLUMN IF NOT EXISTS attempt TEXT NOT NULL DEFAULT ''"
+    )
+
+
+def _claim_update(body: dict):
+    """Возвращает метку попытки. Уже завершённый повтор возвращает False."""
+    key = _update_key(body)
+    attempt = secrets.token_hex(8)
+    conn = _conn(); cur = conn.cursor()
+    _ensure_webhook_table(cur)
+    cur.execute(
+        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key, status, attempt) VALUES (%s, 'pending', %s) "
+        f"ON CONFLICT DO NOTHING",
+        (key, attempt),
+    )
+    if cur.rowcount == 1:
+        conn.commit(); cur.close(); conn.close()
+        return attempt
+    cur.execute(
+        f"SELECT status FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s",
+        (key,),
+    )
+    row = cur.fetchone()
+    status = (row[0] if row else 'done') or 'done'
+    if status == 'done':
+        conn.commit(); cur.close(); conn.close()
+        return False
+    # Ответ модели может идти дольше минуты. Брошенную обработку берём снова через 3 минуты
+    # и только новой меткой, чтобы старая попытка не сняла уже новый ключ.
+    cur.execute(
+        f"UPDATE {SCHEMA}.max_webhook_seen SET attempt=%s, seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '3 minutes'",
+        (attempt, key),
+    )
+    taken = cur.rowcount == 1
+    conn.commit(); cur.close(); conn.close()
+    if taken:
+        return attempt
+    raise _WebhookBusy()
+
+
+def _finish_update(body: dict, attempt: str) -> None:
+    key = _update_key(body)
+    conn = _conn(); cur = conn.cursor()
+    cur.execute(
+        f"UPDATE {SCHEMA}.max_webhook_seen SET status='done', seen_at=NOW() "
+        f"WHERE update_key=%s AND status='pending' AND attempt=%s",
+        (key, attempt),
+    )
+    conn.commit(); cur.close(); conn.close()
+
+
+def _release_update(body: dict, attempt: str) -> None:
+    key = _update_key(body)
+    conn = _conn(); cur = conn.cursor()
+    cur.execute(
+        f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s AND status='pending' AND attempt=%s",
+        (key, attempt),
+    )
+    conn.commit(); cur.close(); conn.close()
+
+
+def _subscription_payload(url: str, update_types: list) -> dict | None:
+    secret = (os.environ.get('MAX_WEBHOOK_SECRET') or '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_-]{5,256}', secret or ''):
+        return None
+    return {'url': url, 'update_types': update_types, 'secret': secret}
 
 
 def action_broadcast(body: dict, headers: dict, qp: dict) -> dict:
@@ -1544,18 +1910,15 @@ def action_list_clients(headers: dict, qp: dict) -> dict:
 
 
 def action_auto_setup_webhook(qp: dict) -> dict:
-    """Разовая регистрация webhook. Защита: admin-токен в query ?admin=<TOKEN>.
-    Использование: GET /?action=auto_setup_webhook&admin=<TOKEN>&url=<WEBHOOK_URL>"""
-    got_admin = (qp.get('admin') or '').strip()
-    expected = os.environ.get('ADMIN_TOKEN', '')
-    if got_admin != expected:
-        return _err(401, f'admin token mismatch; got_len={len(got_admin)}, expected_len={len(expected)}, qp_keys={list(qp.keys())}')
+    """Разовая регистрация webhook. Защита: заголовок X-Admin-Token.
+    Использование: GET /?action=auto_setup_webhook&url=<WEBHOOK_URL>"""
     url = (qp.get('url') or '').strip()
     if not url:
         return _err(400, 'url query parameter required')
-    ok, d = max_call('subscriptions', payload={'url': url, 'update_types': [
-        'message_created', 'bot_started', 'message_callback'
-    ]})
+    payload = _subscription_payload(url, BOT_UPDATE_TYPES)
+    if not payload:
+        return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+    ok, d = max_call('subscriptions', payload=payload)
     return _ok({'ok': ok, 'webhook_url': url, 'response': d})
 
 
@@ -1577,6 +1940,9 @@ def handler(event: dict, context) -> dict:
 
     action = (qp.get('action') or body.get('action') or '').strip()
 
+    if action and not _check_admin(headers):
+        return _err(401, 'admin token required')
+
     if method == 'GET' and action == 'info':
         return action_info()
 
@@ -1589,10 +1955,10 @@ def handler(event: dict, context) -> dict:
     # Одноразовая регистрация webhook. URL хардкоден.
     if action == 'selfbind':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        ok, d = max_call('subscriptions', payload={
-            'url': own_url,
-            'update_types': ['message_created', 'bot_started', 'message_callback']
-        })
+        payload = _subscription_payload(own_url, BOT_UPDATE_TYPES)
+        if not payload:
+            return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+        ok, d = max_call('subscriptions', payload=payload)
         return _ok({'ok': ok, 'webhook_url': own_url, 'response': d, 'method_was': method})
 
     if method == 'POST' and action == 'send':
@@ -1700,17 +2066,22 @@ def handler(event: dict, context) -> dict:
     # Обновить webhook на расширенный список update_types
     if action == 'resubscribe':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        ok, d = max_call('subscriptions', payload={
-            'url': own_url,
-            'update_types': [
-                'message_created', 'bot_started', 'message_callback',
-                'bot_added', 'message_chat_created',
-            ]
-        })
+        payload = _subscription_payload(own_url, BOT_UPDATE_TYPES)
+        if not payload:
+            return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+        ok, d = max_call('subscriptions', payload=payload)
         return _ok({'ok': ok, 'webhook_url': own_url, 'response': d})
 
     if method == 'POST' and action == 'setup_webhook':
         return action_setup_webhook(body, headers)
+
+    if method == 'POST' and action == 'set_commands':
+        hdrs_for_check = {**headers}
+        hdrs_for_check['X-Admin-Token'] = headers.get('x-admin-token', '')
+        if not _check_admin(hdrs_for_check, qp, body):
+            return _err(401, 'admin token required')
+        ok, data = max_call('me/commands', payload={'commands': BOT_COMMANDS}, http_method='PATCH')
+        return _ok({'ok': ok, 'commands': BOT_COMMANDS, 'response': data})
 
     # Массовая рассылка всем подписчикам MAX-бота (требует admin token)
     if method == 'POST' and action == 'broadcast':
@@ -1729,6 +2100,36 @@ def handler(event: dict, context) -> dict:
 
     # Дефолт: всё остальное — это webhook от MAX
     if method == 'POST':
-        return action_webhook(body)
+        if not _webhook_secret_ok(headers):
+            return _err(401, 'webhook secret required')
+        event_body = body if isinstance(body, dict) else {}
+        try:
+            claimed = _claim_update(event_body)
+        except _WebhookBusy:
+            return _err(503, 'webhook busy')
+        except Exception:
+            return _err(500, 'webhook store unavailable')
+        if not claimed:
+            return _ok({'ok': True, 'duplicate': True})
+        try:
+            result = action_webhook(event_body)
+        except Exception:
+            try:
+                _release_update(event_body, claimed)
+            except Exception:
+                pass
+            return _err(500, 'webhook handler failed')
+        if int((result or {}).get('statusCode') or 200) >= 500:
+            try:
+                _release_update(event_body, claimed)
+            except Exception:
+                pass
+            return result
+        try:
+            _finish_update(event_body, claimed)
+        except Exception:
+            # Ответ уже отправлен. Повтор не должен обработать событие снова.
+            pass
+        return result
 
     return _err(405, 'Method not allowed')

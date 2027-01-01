@@ -7,26 +7,26 @@
       "expectedStatus": 200
     },
     {
-      "name": "GET info — без токена возвращает 200 (но bot может быть пустой)",
+      "name": "GET info без admin token → 401",
       "method": "GET",
       "path": "/?action=info",
-      "expectedStatus": 200
+      "expectedStatus": 401
     },
     {
-      "name": "POST send без text → 400",
+      "name": "POST send без admin token → 401",
       "method": "POST",
       "path": "/?action=send",
       "body": {},
-      "expectedStatus": 400,
+      "expectedStatus": 401,
       "expectedBody": {"ok": false},
       "bodyMatcher": "partial"
     },
     {
-      "name": "POST webhook с пустым телом → 200",
+      "name": "POST webhook без секрета → 401",
       "method": "POST",
       "path": "/",
       "body": {},
-      "expectedStatus": 200
+      "expectedStatus": 401
     },
     {
       "name": "POST setup_webhook без admin token → 401",
