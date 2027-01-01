@@ -75,11 +75,12 @@ test("список из одной строки сохраняет цену из
     const bulk = await json("/api/bulk", {
       method: "POST",
       headers: { authorization: `Bearer ${seller.sessionId}` },
-      body: JSON.stringify({ text: "Samsung A54 хорошее", price: "35 000", condition: "хорошее", source: "csv" }),
+      body: JSON.stringify({ text: "Samsung A54 хорошее", price: "35 000", condition: "хорошее", source: "csv", photos: ["data:image/jpeg;base64,/9j/4AAQ"] }),
     });
     assert.equal(bulk.ok, true);
     assert.equal(bulk.drafts[0].price, 35000);
     assert.equal(bulk.drafts[0].condition, "хорошее");
+    assert.equal(bulk.drafts[0].photos.length, 1);
   } finally {
     server.close();
   }

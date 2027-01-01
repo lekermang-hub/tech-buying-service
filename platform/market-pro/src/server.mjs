@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { publicUser, validateMaxInitData, verifyMaxContact } from "./auth.mjs";
 import { readListingPrice } from "./parser.mjs";
-import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
+import { clientIp, createRateLimiter, normalizePhotos, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
 import { createHash } from "node:crypto";
 import { makeId } from "./ids.mjs";
@@ -346,6 +346,9 @@ export function createMarketServer({
           if (!draft.condition && body.condition) draft.condition = body.condition;
           if (!draft.defects && body.defects) draft.defects = body.defects;
           if (!draft.kit && body.kit) draft.kit = body.kit;
+          const photos = normalizePhotos(body.photos);
+          if (!photos.ok) return photos;
+          if (photos.photos.length) draft.photos = photos.photos;
           return created;
         });
         return send(res, result.ok ? 200 : 400, result);

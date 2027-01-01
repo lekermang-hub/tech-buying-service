@@ -1326,12 +1326,12 @@ document.getElementById("app").onclick = async (e) => {
         kit: state.draftKit,
         price: priceValue || undefined,
         single: t.id === "draftBtn",
-        photos: t.id === "bulkBtn" ? [] : state.draftPhotos.slice(0, 5),
+        photos: state.draftPhotos.slice(0, 5),
       }),
     });
     if (!result.ok) return alert(result.message);
     state.drafts = result.drafts || [];
-    state.priceGuide = t.id === "draftBtn" ? await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`) : null;
+    state.priceGuide = state.drafts.length === 1 ? await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`) : null;
     notice(result.hint || "Карточка собрана. Проверьте цену и состояние, затем опубликуйте.");
     window.MarketMax?.haptic("medium");
     await render();
