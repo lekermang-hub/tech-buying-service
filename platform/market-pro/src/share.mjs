@@ -1,6 +1,7 @@
 export function isShareCancel(error) {
   const name = String(error?.name || "");
   const message = String(error?.message || error || "");
+  if (name === "NotAllowedError" || name === "DataError" || name === "InvalidStateError") return false;
   return name === "AbortError" || /abort|cancel|dismiss|отмен/i.test(`${name} ${message}`);
 }
 

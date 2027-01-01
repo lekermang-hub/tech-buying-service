@@ -1010,7 +1010,9 @@ def handle_message(msg: dict) -> dict:
     if chat_type in ('chat', 'channel', 'group'):
         # Ответ клиенту доступен только из уже привязанной staff-группы.
         # Сообщение из чужой группы не переназначает этот канал.
-        staff_chat = get_staff_channel_id()
+        ok, staff_chat = _read_staff_channel_id()
+        if not ok:
+            staff_chat = None
         if text and _handle_staff_reply(text, name, max_chat_id, max_user_id, from_staff_chat=bool(staff_chat and int(staff_chat) == int(max_chat_id))):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}

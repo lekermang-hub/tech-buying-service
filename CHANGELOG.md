@@ -10,6 +10,7 @@
 - A confirmed MAX contact is stored only when the contact card belongs to the sender. A failed webhook can be retried, and a later button press is not treated as a repeat of the same message.
 - A client reply from a manager is accepted in the bound staff group. Another group cannot take over that channel.
 - A button press does not create a second MARKET PRO draft from the original message, and a webhook that is still being handled is not started again.
+- Closing share does not copy the link. If the share window cannot open, the link is copied. A stuck webhook can be retried after the first attempt is no longer running, and only the current attempt can finish or release that event.
 - An HTTP error from MAX is not retried on the second host, and a dismissed share sheet does not copy the link.
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - Live bot, shop site, and CRM are not switched by this change.

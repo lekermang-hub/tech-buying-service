@@ -49,7 +49,7 @@ class FakeCursor:
                 self.rowcount = 0
                 return
             if sql_n.startswith('INSERT'):
-                key = params[0]
+                key, token = params
                 if key in self.store:
                     self.rowcount = 0
                 else:
@@ -240,7 +240,7 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(seen['id:m-fail']['status'], 'done')
 
     def test_pending_webhook_is_not_processed_twice(self):
-        seen = {'id:m-pending': {'status': 'pending'}}
+        seen = {'id:m-pending': {'status': 'pending', 'attempt': 'old', 'stale': False}}
         calls = []
         body = {'update_type': 'message_created', 'timestamp': 9, 'message': {'body': {'mid': 'm-pending'}, 'sender': {'user_id': 3}}}
         event = {
@@ -253,6 +253,18 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(busy['statusCode'], 503)
         self.assertEqual(calls, [])
         self.assertEqual(seen['id:m-pending']['status'], 'pending')
+
+    def test_stale_pending_webhook_can_be_reclaimed_once(self):
+        seen = {'id:m-stale': {'status': 'pending', 'attempt': 'old', 'stale': True}}
+        body = {'update_type': 'message_created', 'timestamp': 10, 'message': {'body': {'mid': 'm-stale'}, 'sender': {'user_id': 3}}}
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
+            token = bot._claim_update(body)
+            self.assertTrue(token)
+            self.assertNotEqual(token, 'old')
+            bot._finish_update(body, 'old')
+            self.assertEqual(seen['id:m-stale']['status'], 'pending')
+            bot._finish_update(body, token)
+            self.assertEqual(seen['id:m-stale']['status'], 'done')
 
     def test_lead_button_requires_owner_or_staff_chat(self):
         with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
@@ -311,7 +323,7 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertFalse(bot._is_owner_user(99))
         self.assertTrue(bot._is_owner_user(7))
         saved = []
-        with mock.patch.object(bot, 'get_staff_channel_id', return_value=55), \
+        with mock.patch.object(bot, '_read_staff_channel_id', return_value=(True, 55)), \
              mock.patch.object(bot, 'save_staff_channel', side_effect=lambda *args, **kwargs: saved.append(args)), \
              mock.patch.object(bot, '_handle_staff_reply', return_value=False) as reply, \
              mock.patch.object(bot, '_ai_enabled', return_value=False), \
@@ -357,6 +369,8 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(len(captured), 2)
         self.assertEqual(captured[0]['secret'], 'hook-secret')
         self.assertEqual(captured[1]['secret'], 'hook-secret')
+        self.assertIn('bot_added', captured[0]['update_types'])
+        self.assertIn('bot_added', captured[1]['update_types'])
 
     def test_failed_webhook_can_be_retried_and_callbacks_stay_distinct(self):
         seen = {}
@@ -426,7 +440,7 @@ class MaxSecurityTest(unittest.TestCase):
             'recipient': {'chat_id': 900, 'chat_type': 'chat', 'title': 'Чужая группа'},
             'body': {'text': '>12 привет'},
         }
-        with mock.patch.object(bot, 'get_staff_channel_id', return_value=500), \
+        with mock.patch.object(bot, '_read_staff_channel_id', return_value=(True, 500)), \
              mock.patch.object(bot, 'save_staff_channel') as saved, \
              mock.patch.object(bot, '_handle_staff_reply', side_effect=fake_reply), \
              mock.patch.object(bot, '_ai_enabled', return_value=False), \
@@ -438,7 +452,7 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(replies, [False, True])
 
         replies.clear()
-        with mock.patch.object(bot, 'get_staff_channel_id', return_value=None), \
+        with mock.patch.object(bot, '_read_staff_channel_id', return_value=(True, None)), \
              mock.patch.object(bot, 'save_staff_channel') as unbound, \
              mock.patch.object(bot, '_handle_staff_reply', side_effect=fake_reply), \
              mock.patch.object(bot, '_ai_enabled', return_value=False), \
