@@ -79,6 +79,24 @@ def _gen_token(n: int = 32) -> str:
     return secrets.token_urlsafe(n)[:n]
 
 
+def _redact(value: Any) -> Any:
+    """Убирает телефон и карточку контакта из журнала."""
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            low = str(key).lower()
+            if low in ('phone', 'vcf_info', 'hash', 'contact') or 'phone' in low:
+                out[key] = '[скрыто]'
+            else:
+                out[key] = _redact(item)
+        return out
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    if isinstance(value, str):
+        return re.sub(r'\+?\d[\d\-\s()]{9,}\d', '[скрыто]', value)
+    return value
+
+
 def _log(direction: str, update_type: str = '', text: str = '',
          max_user_id: Any = None, max_chat_id: Any = None,
          pchat_client_id: Any = None, pchat_room_id: Any = None,
@@ -92,7 +110,8 @@ def _log(direction: str, update_type: str = '', text: str = '',
         return
     try:
         conn = _conn(); cur = conn.cursor()
-        raw = json.dumps(payload, ensure_ascii=False) if payload is not None else None
+        raw = json.dumps(_redact(payload), ensure_ascii=False) if payload is not None else None
+        text = str(_redact(text or ''))
         cur.execute(
             f"INSERT INTO {SCHEMA}.max_log (direction, max_user_id, max_chat_id, update_type, text, "
             f"pchat_client_id, pchat_room_id, raw_payload, error_text) VALUES ("
@@ -151,8 +170,17 @@ def max_call(method: str, params: dict | None = None, payload: dict | None = Non
         except requests.exceptions.Timeout as e:
             # Ответ мог уже уйти. Повтор на второй хост отправил бы то же сообщение ещё раз.
             return False, {'error': f'{type(e).__name__}: {e}'}
+        except requests.exceptions.ConnectionError as e:
+            text = str(e)
+            refused = 'Connection refused' in text or 'Name or service not known' in text or 'Failed to establish' in text
+            last = {'error': f'{type(e).__name__}: {e}'}
+            if verb != 'GET' and not refused:
+                return False, last
+            continue
         except Exception as e:
             last = {'error': f'{type(e).__name__}: {e}'}
+            if verb != 'GET':
+                return False, last
     return False, last
 
 
@@ -336,6 +364,10 @@ def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]
             return False, ''
     match = re.search(r'TEL[^:]*:(\+?\d+)', vcf)
     phone = match.group(1) if match else ''
+    info = payload.get('max_info') if isinstance(payload.get('max_info'), dict) else {}
+    contact_user = info.get('user_id') or info.get('userId') or info.get('id')
+    if contact_user is not None and str(contact_user) != str(int(max_user_id)):
+        return False, ''
     return bool(phone), phone
 
 
@@ -347,24 +379,37 @@ def _store_verified_phone(max_user_id: int, phone: str) -> str:
     digits = _normalize_phone(phone)
     if len(digits) < 11:
         return 'invalid'
+    conn = None
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(
-            f"SELECT id FROM {SCHEMA}.pchat_clients "
-            f"WHERE phone={_esc(digits)} AND (max_user_id IS NULL OR max_user_id<>{int(max_user_id)}) LIMIT 1"
-        )
-        if cur.fetchone():
-            cur.close(); conn.close()
-            return 'duplicate'
-        cur.execute(
-            f"UPDATE {SCHEMA}.pchat_clients SET phone={_esc(digits)}, is_guest=FALSE "
-            f"WHERE max_user_id={int(max_user_id)}"
+            f"UPDATE {SCHEMA}.pchat_clients AS c SET phone=%s, is_guest=FALSE "
+            f"WHERE c.max_user_id=%s AND NOT EXISTS ("
+            f"  SELECT 1 FROM {SCHEMA}.pchat_clients o "
+            f"  WHERE o.phone=%s AND o.id<>c.id"
+            f")",
+            (digits, int(max_user_id), digits),
         )
         updated = cur.rowcount
-        conn.commit(); cur.close(); conn.close()
-        return 'stored' if updated else 'error'
+        if updated:
+            conn.commit(); cur.close(); conn.close()
+            return 'stored'
+        cur.execute(
+            f"SELECT 1 FROM {SCHEMA}.pchat_clients WHERE phone=%s AND (max_user_id IS NULL OR max_user_id<>%s) LIMIT 1",
+            (digits, int(max_user_id)),
+        )
+        taken = cur.fetchone()
+        conn.rollback(); cur.close(); conn.close()
+        return 'duplicate' if taken else 'error'
     except Exception as e:
-        print(f'[MAX] store phone error: {e}')
+        if conn is not None:
+            try:
+                conn.rollback(); conn.close()
+            except Exception:
+                pass
+        if getattr(e, 'pgcode', '') == '23505':
+            return 'duplicate'
+        print('[MAX] store phone error')
         return 'error'
 
 
@@ -884,10 +929,17 @@ def dispatch_menu(key: str, max_chat_id: int, max_user_id: int) -> bool:
     return False
 
 
-def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int) -> bool:
+def _is_owner_user(max_user_id: int) -> bool:
+    owners = (os.environ.get('MAX_OWNER_USER_ID') or '').replace(' ', '').split(',')
+    return bool(max_user_id) and str(int(max_user_id)) in owners
+
+
+def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int, max_user_id: int = 0) -> bool:
     """Обрабатывает ответ сотрудника вида '>N текст'. Возвращает True если обработано."""
     m = re.match(r'^[>!](\d+)\s+(.+)$', text, re.DOTALL)
     if not m:
+        return False
+    if not _is_owner_user(max_user_id):
         return False
     room_id_r = int(m.group(1))
     reply_text = m.group(2).strip()
@@ -955,7 +1007,7 @@ def handle_message(msg: dict) -> dict:
             pass
 
         # Ответ сотрудника клиенту: формат ">N текст" или "!N текст" (N = room_id)
-        if text and _handle_staff_reply(text, name, max_chat_id):
+        if text and _handle_staff_reply(text, name, max_chat_id, max_user_id):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
 
@@ -987,7 +1039,7 @@ def handle_message(msg: dict) -> dict:
 
     # 0. Сотрудник отвечает клиенту из личного диалога с ботом: ">N текст"
     if text and re.match(r'^[>!]\d+\s+', text):
-        if _handle_staff_reply(text, name, max_chat_id):
+        if _handle_staff_reply(text, name, max_chat_id, max_user_id):
             _log('in', 'staff_reply_dm', text[:200], max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
 
@@ -1035,16 +1087,16 @@ def handle_message(msg: dict) -> dict:
         if ok_contact:
             stored = _store_verified_phone(max_user_id, phone)
             if stored == 'stored':
-                insert_client_message(room_id, client_id, name, f"Клиент подтвердил телефон из MAX: {phone}")
-                reply = f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
+                insert_client_message(room_id, client_id, name, "Клиент подтвердил телефон из MAX.")
+                reply = "Телефон из MAX подтверждён.\nМенеджер увидит номер в заявке. Другим клиентам он не показывается."
             elif stored == 'duplicate':
-                reply = f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
+                reply = "Телефон из MAX подтверждён.\nСохранить его в карточке не удалось: этот номер уже привязан к другому клиенту."
             else:
-                reply = f"Телефон из MAX подтверждён: *{phone}*.\nСохранить его в карточке сейчас не удалось. Нажмите «Отправить мой телефон» ещё раз."
+                reply = "Телефон из MAX подтверждён.\nСохранить его в карточке сейчас не удалось. Нажмите «Отправить мой телефон» ещё раз."
             send_max_message(max_chat_id, reply, reply_markup=main_keyboard())
         else:
             send_max_message(max_chat_id, "Не удалось подтвердить, что номер принадлежит вашему профилю MAX. Нажмите «Отправить мой телефон» ещё раз.")
-        _log('in', 'contact', phone if ok_contact else 'unverified', max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
+        _log('in', 'contact', 'verified' if ok_contact else 'unverified', max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
         return {'ok': True, 'contact_verified': ok_contact}
 
     location = _extract_location(body, msg)
@@ -1601,19 +1653,54 @@ def action_subscriptions() -> dict:
     return _ok({'ok': ok, 'subscriptions': d})
 
 
-def _check_admin(headers: dict, qp: dict, body: dict) -> bool:
-    """Проверка X-Admin-Token (заголовок / query / body)."""
-    expected = os.environ.get('ADMIN_TOKEN', '')
-    if not expected:
+def _same_secret(got: str, expected: str) -> bool:
+    if not expected or not got or len(got) != len(expected):
         return False
-    got = (
-        headers.get('X-Admin-Token')
-        or headers.get('x-admin-token')
-        or (qp.get('admin') if isinstance(qp, dict) else '')
-        or (body.get('admin') if isinstance(body, dict) else '')
-        or ''
+    return hmac.compare_digest(got, expected)
+
+
+def _check_admin(headers: dict, qp: dict | None = None, body: dict | None = None) -> bool:
+    """Админ-команды принимаются только заголовком X-Admin-Token."""
+    expected = os.environ.get('ADMIN_TOKEN', '')
+    got = headers.get('x-admin-token') or headers.get('X-Admin-Token') or ''
+    return _same_secret(str(got), expected)
+
+
+def _webhook_secret_ok(headers: dict) -> bool:
+    expected = os.environ.get('MAX_WEBHOOK_SECRET', '')
+    got = headers.get('x-max-bot-api-secret') or ''
+    return _same_secret(str(got), expected)
+
+
+def _update_key(body: dict) -> str:
+    msg = body.get('message') if isinstance(body.get('message'), dict) else {}
+    msg_body = msg.get('body') if isinstance(msg.get('body'), dict) else {}
+    callback = body.get('callback') if isinstance(body.get('callback'), dict) else {}
+    mid = msg_body.get('mid') or callback.get('callback_id') or body.get('update_id')
+    if mid:
+        return f'id:{mid}'
+    stamp = body.get('timestamp') or ''
+    user = ((msg.get('sender') or {}).get('user_id') or body.get('user_id') or body.get('chat_id') or '')
+    if stamp:
+        return f"ts:{body.get('update_type') or ''}:{stamp}:{user}"
+    return 'raw:' + hashlib.sha256(json.dumps(body, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+
+
+def _claim_update(body: dict) -> bool:
+    """True, если это событие ещё не обрабатывали. Повтор MAX не должен слать ответ снова."""
+    key = _update_key(body)
+    conn = _conn(); cur = conn.cursor()
+    cur.execute(
+        f"CREATE TABLE IF NOT EXISTS {SCHEMA}.max_webhook_seen ("
+        f"update_key TEXT PRIMARY KEY, seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW())"
     )
-    return got == expected
+    cur.execute(
+        f"INSERT INTO {SCHEMA}.max_webhook_seen (update_key) VALUES (%s) ON CONFLICT DO NOTHING",
+        (key,),
+    )
+    claimed = cur.rowcount == 1
+    conn.commit(); cur.close(); conn.close()
+    return claimed
 
 
 def action_broadcast(body: dict, headers: dict, qp: dict) -> dict:
@@ -1728,6 +1815,9 @@ def handler(event: dict, context) -> dict:
         body = {}
 
     action = (qp.get('action') or body.get('action') or '').strip()
+
+    if action and not _check_admin(headers):
+        return _err(401, 'admin token required')
 
     if method == 'GET' and action == 'info':
         return action_info()
@@ -1889,6 +1979,13 @@ def handler(event: dict, context) -> dict:
 
     # Дефолт: всё остальное — это webhook от MAX
     if method == 'POST':
+        if not _webhook_secret_ok(headers):
+            return _err(401, 'webhook secret required')
+        try:
+            if not _claim_update(body if isinstance(body, dict) else {}):
+                return _ok({'ok': True, 'duplicate': True})
+        except Exception:
+            return _err(500, 'webhook store unavailable')
         return action_webhook(body)
 
     return _err(405, 'Method not allowed')

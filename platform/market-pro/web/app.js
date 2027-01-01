@@ -1049,12 +1049,9 @@ document.getElementById("app").onclick = async (e) => {
   if (t.id === "shareMarket") {
     const link = window.MarketMax?.marketLink("market") || "https://max.ru/id402810962699_bot?startapp=market";
     const text = "Скупка24 MARKET PRO: продать технику бесплатно или открыть полку перекупа.";
-    const shared = await window.MarketMax?.shareInMax(text, link);
-    if (shared === "shared" || shared === "opened" || shared === "cancelled") return;
-    if (navigator.share) {
-      try { await navigator.share({ title: "Скупка24 MARKET PRO", text, url: link }); return; } catch {}
-    }
-    try { await navigator.clipboard.writeText(`${text}\n${link}`); alert("Ссылка скопирована"); } catch { alert(link); }
+    const shared = await window.MarketMax?.shareMarket?.(text, link);
+    if (shared === "copied") alert("Ссылка скопирована");
+    else if (shared === "failed") alert(link);
     return;
   }
   if (t.id === "scanQr") {

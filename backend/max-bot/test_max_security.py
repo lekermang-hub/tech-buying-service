@@ -1,0 +1,168 @@
+"""Поведенческие проверки MAX-бота без живой базы и без живого MAX."""
+import hashlib
+import hmac
+import importlib.util
+import os
+import sys
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(__file__)
+psycopg2 = mock.MagicMock()
+sys.modules.setdefault('psycopg2', psycopg2)
+sys.modules.setdefault('psycopg2.extras', mock.MagicMock())
+spec = importlib.util.spec_from_file_location('max_bot_index', os.path.join(ROOT, 'index.py'))
+bot = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bot)
+
+
+def contact_payload(phone='79990001122', user_id=42):
+    vcf = f'BEGIN:VCARD\r\nTEL:{phone}\r\nFN:Ivan\r\nEND:VCARD\r\n'
+    digest = hmac.new(b'bot-token', vcf.encode(), hashlib.sha256).hexdigest()
+    return {'vcf_info': vcf, 'hash': digest, 'max_info': {'user_id': user_id}}
+
+
+class FakeCursor:
+    def __init__(self, store):
+        self.store = store
+        self.rowcount = 0
+        self._row = None
+
+    def execute(self, sql, params=None):
+        sql_n = ' '.join(sql.split())
+        if sql_n.startswith('UPDATE') and 'pchat_clients' in sql_n:
+            phone, user_id, phone_again = params
+            taken = any(row['phone'] == phone_again and row['max_user_id'] != user_id for row in self.store)
+            mine = next((row for row in self.store if row['max_user_id'] == user_id), None)
+            if mine and not taken:
+                mine['phone'] = phone
+                self.rowcount = 1
+            else:
+                self.rowcount = 0
+            return
+        if sql_n.startswith('SELECT 1 FROM') and 'pchat_clients' in sql_n:
+            phone, user_id = params
+            self._row = (1,) if any(row['phone'] == phone and row['max_user_id'] != user_id for row in self.store) else None
+            return
+        if 'max_webhook_seen' in sql_n and sql_n.startswith('INSERT'):
+            key = params[0]
+            if key in self.store:
+                self.rowcount = 0
+            else:
+                self.store.add(key)
+                self.rowcount = 1
+            return
+        self.rowcount = 0
+
+    def fetchone(self):
+        return self._row
+
+    def close(self):
+        return None
+
+
+class FakeConn:
+    def __init__(self, store):
+        self.store = store
+
+    def cursor(self):
+        return FakeCursor(self.store)
+
+    def commit(self):
+        return None
+
+    def rollback(self):
+        return None
+
+    def close(self):
+        return None
+
+
+class MaxSecurityTest(unittest.TestCase):
+    def setUp(self):
+        os.environ['MAX_BOT_TOKEN'] = 'bot-token'
+        os.environ['ADMIN_TOKEN'] = 'admin-secret'
+        os.environ['MAX_WEBHOOK_SECRET'] = 'hook-secret'
+        os.environ['MAX_OWNER_USER_ID'] = '7'
+
+    def test_contact_must_belong_to_sender(self):
+        ok, phone = bot._verified_contact_phone(contact_payload(user_id=42), 42)
+        self.assertTrue(ok)
+        self.assertEqual(phone, '79990001122')
+        bad, _ = bot._verified_contact_phone(contact_payload(user_id=99), 42)
+        self.assertFalse(bad)
+
+    def test_phone_save_is_atomic_and_rejects_foreign_number(self):
+        store = [
+            {'id': 1, 'max_user_id': 42, 'phone': 'max:42'},
+            {'id': 2, 'max_user_id': 77, 'phone': '79990001122'},
+        ]
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(store)):
+            self.assertEqual(bot._store_verified_phone(42, '79990001122'), 'duplicate')
+            self.assertEqual(store[0]['phone'], 'max:42')
+            store[1]['phone'] = 'max:77'
+            self.assertEqual(bot._store_verified_phone(42, '+7 999 000-11-22'), 'stored')
+            self.assertEqual(store[0]['phone'], '79990001122')
+            self.assertEqual(bot._store_verified_phone(42, '79990001122'), 'stored')
+
+    def test_uncertain_post_is_not_retried_on_second_host(self):
+        calls = []
+
+        def fake_post(url, **kwargs):
+            calls.append(url)
+            raise bot.requests.exceptions.ReadTimeout('read timed out')
+
+        with mock.patch.object(bot.requests, 'post', side_effect=fake_post):
+            ok, _ = bot.max_call('messages', params={'chat_id': 1}, payload={'text': 'hi'})
+        self.assertFalse(ok)
+        self.assertEqual(len(calls), 1)
+
+    def test_connect_failure_uses_second_host(self):
+        calls = []
+
+        class Resp:
+            status_code = 200
+            text = '{}'
+            def json(self):
+                return {}
+
+        def fake_post(url, **kwargs):
+            calls.append(url)
+            if 'platform-api2.max.ru' in url:
+                raise bot.requests.exceptions.ConnectTimeout('connect timed out')
+            return Resp()
+
+        with mock.patch.object(bot.requests, 'post', side_effect=fake_post):
+            ok, _ = bot.max_call('messages', params={'chat_id': 1}, payload={'text': 'hi'})
+        self.assertTrue(ok)
+        self.assertEqual(len(calls), 2)
+        self.assertIn('botapi.max.ru', calls[1])
+
+    def test_webhook_and_admin_commands_reject_missing_secret(self):
+        denied = bot.handler({'httpMethod': 'POST', 'headers': {}, 'body': '{}'}, None)
+        self.assertEqual(denied['statusCode'], 401)
+        admin = bot.handler({'httpMethod': 'POST', 'headers': {}, 'queryStringParameters': {'action': 'send'}, 'body': '{"text":"x"}'}, None)
+        self.assertEqual(admin['statusCode'], 401)
+        query = bot.handler({'httpMethod': 'GET', 'headers': {}, 'queryStringParameters': {'action': 'list_clients', 'admin': 'admin-secret'}}, None)
+        self.assertEqual(query['statusCode'], 401)
+
+    def test_repeated_webhook_is_claimed_once(self):
+        seen = set()
+        body = {'update_type': 'message_created', 'timestamp': 5, 'message': {'body': {'mid': 'm1'}, 'sender': {'user_id': 3}}}
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)):
+            self.assertTrue(bot._claim_update(body))
+            self.assertFalse(bot._claim_update(body))
+
+    def test_staff_reply_requires_owner(self):
+        self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
+        self.assertFalse(bot._is_owner_user(99))
+        self.assertTrue(bot._is_owner_user(7))
+
+    def test_log_hides_phone(self):
+        hidden = bot._redact({'phone': '79990001122', 'text': 'позвоните 79990001122'})
+        self.assertEqual(hidden['phone'], '[скрыто]')
+        self.assertNotIn('79990001122', hidden['text'])
+
+
+if __name__ == '__main__':
+    unittest.main()

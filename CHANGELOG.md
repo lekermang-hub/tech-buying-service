@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO and MAX safety
+
+- MARKET PRO webhook stays closed without the MAX secret, and a repeated event is ignored.
+- A confirmed phone is saved only for the MAX account that signed it, and not if another account already has that number.
+- A send to MAX is not repeated on the second host after an uncertain network failure.
+- Cancelling share on MAX or in the browser does not copy the link.
+- The CRM MAX bot rejects a webhook without `MAX_WEBHOOK_SECRET`, accepts admin commands only with `X-Admin-Token`, and does not write the phone into the journal.
+- Live bot, shop site, and CRM are not switched by this change.
+
 ## 2027-01-01 — MARKET PRO review fixes
 
 - A signed-in seller who taps sell again opens the listing form.
