@@ -131,7 +131,7 @@ html[data-theme="dark"] .lot-mini { background: #232838; }
 .menu-card b { display: block; color: var(--text); font-size: 18px; line-height: 1.3; margin-bottom: 4px; }
 .card h3 { margin: 0 0 8px; font-size: 18px; }
 .muted { color: var(--muted); line-height: 1.4; }
-.price { color: #e23d6a; font-weight: 800; font-size: 20px; }
+.price { color: #e23d6a; font-weight: 800; font-size: 20px; white-space: nowrap; }
 .ok { color: var(--ok); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; }
 [hidden] { display: none !important; }

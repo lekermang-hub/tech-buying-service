@@ -434,11 +434,19 @@ function priceGuideCard() {
   const guide = state.priceGuide;
   if (!guide) return "";
   if (!guide.count) return `<div class="card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
+  const rub = (value) => `${esc(value)}&nbsp;₽`;
+  const priceLine = guide.count === 1
+    ? `Похожее объявление сейчас стоит ${rub(guide.minPrice)}.`
+    : guide.minPrice === guide.maxPrice
+      ? `Похожие объявления сейчас стоят ${rub(guide.minPrice)}.`
+      : `От ${rub(guide.minPrice)} до ${rub(guide.maxPrice)}. Обычная цена: ${rub(guide.medianPrice)}.`;
+  const more = guide.count > guide.samples.length ? `<p class="muted">Показаны ${guide.samples.length} из ${guide.count}.</p>` : "";
   return `<div class="card">
     <h3>Похожие объявления сейчас</h3>
-    <p>${guide.count === 1 ? `Похожее объявление сейчас стоит ${esc(guide.minPrice)} ₽.` : guide.minPrice === guide.maxPrice ? `Похожие объявления сейчас стоят ${esc(guide.minPrice)} ₽.` : `От ${esc(guide.minPrice)} ₽ до ${esc(guide.maxPrice)} ₽. Середина: ${esc(guide.medianPrice)} ₽.`}</p>
+    <p>${priceLine}</p>
     <p class="muted">${esc(guide.message)}</p>
-    ${guide.samples.map((item) => `<p>${esc(item.title)} · ${esc(item.price)} ₽ · ${esc(item.city || "город не указан")}</p>`).join("")}
+    ${guide.samples.map((item) => `<p>${esc(item.title)} · ${rub(item.price)} · ${esc(item.city || "город не указан")}</p>`).join("")}
+    ${more}
   </div>`;
 }
 
