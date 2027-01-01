@@ -4,7 +4,7 @@ import { sendMaxMessage } from "./maxapi.mjs";
 function marketKeyboard(baseUrl) {
   const rows = [
     [{ type: "open_app", text: "Продать технику", web_app: "id402810962699_bot", payload: "sellers" }],
-    [{ type: "open_app", text: "Открыть биржу", web_app: "id402810962699_bot", payload: "market" }],
+    [{ type: "open_app", text: "Смотреть биржу", web_app: "id402810962699_bot", payload: "market" }],
     [{ type: "callback", text: "Добавить товар", payload: "mp:add" }, { type: "callback", text: "Биржа", payload: "mp:buy" }],
     [{ type: "callback", text: "Моя витрина", payload: "mp:shop" }, { type: "callback", text: "PRO 500 ₽", payload: "mp:pay" }],
   ];
@@ -20,7 +20,7 @@ export async function handleMarketUpdate(state, update, { token, publicBaseUrl }
     const chatId = update.message?.recipient?.chat_id || update.chat_id || update.callback?.user?.user_id;
     const hints = {
       "mp:add": "Отправьте товар одним сообщением, например «Продам iPhone 13 128, 35000».",
-      "mp:buy": "Откройте биржу кнопкой «Открыть биржу» или командой /market.",
+      "mp:buy": "Откройте биржу кнопкой «Смотреть биржу» или командой /market.",
       "mp:shop": "Витрина открывается в приложении MARKET PRO.",
       "mp:pay": "PRO стоит 500 ₽ за 30 дней. Откройте приложение и раздел PRO.",
     };
@@ -37,7 +37,7 @@ export async function handleMarketUpdate(state, update, { token, publicBaseUrl }
       await sendMaxMessage(
         token,
         chatId,
-        "СКУПКА24 MARKET PRO\n\n1. Продать технику — бесплатная карточка и фото.\n2. Открыть биржу — цены, фото и город.\n3. Услуги магазина остаются в команде /start.",
+        "СКУПКА24 MARKET PRO\n\n1. Продать технику — бесплатно, цена ваша, телефон скрыт.\n2. Смотреть биржу — фото, цена и город.\n3. Услуги магазина остаются в команде /start.",
         marketKeyboard(publicBaseUrl),
       );
       return { handled: true, referralCode: payload.startsWith("ref_") ? payload.slice(4) : "" };

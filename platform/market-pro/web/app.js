@@ -22,6 +22,12 @@ const state = {
   draftDefects: "",
   draftKit: "",
   draftPrice: "",
+  formError: "",
+  regName: null,
+  regCity: null,
+  regCities: "",
+  regRole: "buyer_shop",
+  regCategories: [],
   priceGuide: null,
   photoNote: "",
   photoBusy: false,
@@ -144,8 +150,9 @@ function previewView() {
       <img src="/assets/hero-vivid.jpg" alt=""/>
       <div class="hero-copy">
         <p class="eyebrow">MARKET PRO</p>
-        <h1>Что вы хотите сделать?</h1>
-        <p>Цена ваша, телефон скрыт. Частная публикация бесплатная. Это витрина техники внутри MAX.</p>
+        <h1>Продать технику или найти свою</h1>
+        <p>Вы ставите цену. Покупатель предлагает свою. Телефон открывается только тому, кого вы выберете.</p>
+        <p>Фото, модель и состояние — и карточка готова к публикации.</p>
       </div>
     </section>
     <div class="trust-row">
@@ -188,10 +195,11 @@ function homeView() {
   if (!state.me) {
     if (state.entry === "seller") {
       return `
-        <section class="hero photo"><img src="/assets/sell-vivid.jpg" alt=""/><div class="hero-copy"><h1>Продать вещь</h1><p>Это бесплатно. Сначала имя и город, потом само объявление и 1–5 фото.</p></div></section>
+        <section class="hero photo entry-hero"><img src="/assets/sell-vivid.jpg" alt=""/><div class="hero-copy"><h1>Продать вещь</h1><p>Это бесплатно. Имя и город, затем фото, модель и ваша цена. Покупатели увидят карточку, телефон останется скрытым.</p></div></section>
         <div class="card">
-          <label class="field">Как к вам обращаться<input id="name" placeholder="Имя" value="${maxName}"/></label>
-          <label class="field">Город<input id="city" placeholder="Калуга"/></label>
+          ${state.formError ? `<p class="notice">${esc(state.formError)}</p>` : ""}
+          <label class="field">Как к вам обращаться<input id="name" placeholder="Имя" value="${state.regName === null ? maxName : esc(state.regName)}"/></label>
+          <label class="field">Город<input id="city" placeholder="Калуга" value="${esc(state.regCity === null ? "Калуга" : state.regCity)}"/></label>
           ${state.maxTicket ? "" : `<p class="muted">Можно продолжить здесь. Если открыть приложение из MAX, профиль сохранится в мессенджере.</p>`}
           <div class="choice">
             <button class="btn" id="regSeller">Продолжить</button>
@@ -201,29 +209,20 @@ function homeView() {
     }
     if (state.entry === "pro") {
       return `
-        <section class="hero photo"><img src="/assets/shelf-vivid.jpg" alt=""/><div class="hero-copy"><h1>Я скупаю технику</h1><p>Первые 7 дней PRO бесплатно, один раз. Потом 500 ₽ за 30 дней. Автосписаний нет.</p></div></section>
+        <section class="hero photo entry-hero"><img src="/assets/shelf-vivid.jpg" alt=""/><div class="hero-copy"><h1>Я скупаю технику</h1><p>Первые 7 дней PRO бесплатно, один раз. Потом 500 ₽ за 30 дней. Автосписаний нет.</p></div></section>
         <div class="card">
-          <label class="field">Имя или название магазина<input id="name" placeholder="Скупка Центр" value="${maxName}"/></label>
-          <label class="field">Город<input id="city" placeholder="Калуга"/></label>
-          <label class="field">Где ещё работаете<input id="cities" placeholder="Калуга, Тула"/></label>
+          ${state.formError ? `<p class="notice">${esc(state.formError)}</p>` : ""}
+          <label class="field">Имя или название магазина<input id="name" placeholder="Скупка Центр" value="${state.regName === null ? maxName : esc(state.regName)}"/></label>
+          <label class="field">Город<input id="city" placeholder="Калуга" value="${esc(state.regCity === null ? "Калуга" : state.regCity)}"/></label>
+          <label class="field">Где ещё работаете<input id="cities" placeholder="Калуга, Тула" value="${esc(state.regCities)}"/></label>
           <div class="field">Что покупаете
             <div class="chips">
-              <label><input type="checkbox" data-cat value="apple"/> iPhone</label>
-              <label><input type="checkbox" data-cat value="android"/> Android</label>
-              <label><input type="checkbox" data-cat value="pc"/> Компьютеры</label>
-              <label><input type="checkbox" data-cat value="consoles"/> Приставки</label>
-              <label><input type="checkbox" data-cat value="electronics"/> Техника</label>
-              <label><input type="checkbox" data-cat value="jewelry"/> Украшения</label>
+              ${[["apple", "iPhone"], ["android", "Android"], ["pc", "Компьютеры"], ["consoles", "Приставки"], ["electronics", "Техника"], ["jewelry", "Украшения"]].map(([id, title]) => `<label><input type="checkbox" data-cat value="${id}" ${state.regCategories.includes(id) ? "checked" : ""}/> ${title}</label>`).join("")}
             </div>
           </div>
           <label class="field">Кто вы
             <select id="role">
-              <option value="buyer_shop">Скупщик</option>
-              <option value="reseller">Перекупщик</option>
-              <option value="commission">Комиссионный магазин</option>
-              <option value="retail">Розничный магазин</option>
-              <option value="wholesale">Оптовый поставщик</option>
-              <option value="service">Сервисный центр</option>
+              ${[["buyer_shop", "Скупщик"], ["reseller", "Перекупщик"], ["commission", "Комиссионный магазин"], ["retail", "Розничный магазин"], ["wholesale", "Оптовый поставщик"], ["service", "Сервисный центр"]].map(([id, title]) => `<option value="${id}" ${state.regRole === id ? "selected" : ""}>${title}</option>`).join("")}
             </select>
           </label>
           ${state.maxTicket ? "" : `<p class="muted">Можно продолжить здесь. Если открыть приложение из MAX, профиль сохранится в мессенджере.</p>`}
@@ -266,10 +265,21 @@ function marketHome(hello = "") {
         <span>Сделка после согласия обоих</span>
         <span>Деньги площадка не держит</span>
       </div>
+      <div class="card steps-card">
+        <h3>Как проходит сделка</h3>
+        <ol class="deal-steps">
+          <li><b>Продавец</b> выкладывает фото и свою цену.</li>
+          <li><b>Покупатель</b> предлагает цену. Телефон пока скрыт.</li>
+          <li><b>Оба</b> подтверждают сделку. Расчёт напрямую, без оплаты площадке.</li>
+        </ol>
+      </div>
       <div class="choice">
         <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>Продать технику</b><div class="muted">Фото, состояние, комплект и ваша цена.</div></span></button>
-        <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>Смотреть биржу</b><div class="muted">Сейчас объявлений: ${home.listings || 0}.</div></span></button>
+        <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>Смотреть биржу</b><div class="muted">${home.listings ? `Сейчас объявлений: ${home.listings}.` : "Живых объявлений пока нет. Можно посмотреть биржу или выложить первую вещь."}</div></span></button>
       </div>
+      ${liveSection("Новые объявления", home.newest, "")}
+      ${liveSection("Горячие предложения", home.hot, "")}
+      ${liveSection("Срочный выкуп", home.urgent, "")}
       <div class="card search-card">
         <label class="field">Найти товар<input id="homeQ" placeholder="iPhone, ноутбук, приставка" value="${esc(state.filters.q)}"/></label>
         <button class="btn" id="homeSearch">Найти</button>
@@ -280,9 +290,6 @@ function marketHome(hello = "") {
       </div>
       <button class="card menu-card action-card" data-view="retail"><img src="/assets/cat-apple-vivid.jpg" alt=""/><span><b>Новая техника в Калуге</b><div class="muted">Каталог Скупка24. Заказ без подписки PRO.</div></span></button>
       <button class="card menu-card action-card" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>Открыть свою полку</b><div class="muted">Для скупщика, магазина и сервиса.</div></span></button>
-      ${liveSection("Новые объявления", home.newest, "")}
-      ${liveSection("Горячие предложения", home.hot, "")}
-      ${liveSection("Срочный выкуп", home.urgent, "")}
       <div class="card">
         <h3>Ещё разделы</h3>
         <div class="more-list">
@@ -462,6 +469,47 @@ function priceGuideCard() {
   </div>`;
 }
 
+function draftPreview() {
+  const price = readFormPrice(state.draftPrice);
+  const title = state.draftText.trim() || "Модель появится здесь";
+  const photo = state.draftPhotos[0] || "/assets/sell-vivid.jpg";
+  return `<div class="card draft-preview" id="draftPreview">
+    <p class="eyebrow">Так увидят покупатели</p>
+    <div class="draft-preview-row">
+      <img src="${photoSrc(photo)}" alt=""/>
+      <div>
+        <strong>${price ? money(price) : "Цена не указана"}</strong>
+        <b>${esc(title)}</b>
+        <span>${esc(state.draftCondition || "состояние не указано")} · ${esc(state.draftKit || "комплект не указан")}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+function guestGateView() {
+  return `
+    <div class="card">
+      <p class="eyebrow">Профиль</p>
+      <h3>Сохраните профиль в MAX</h3>
+      <p>Сделки, избранное и уведомления появляются после входа. Откройте MARKET PRO из чата с ботом, и профиль сохранится сам.</p>
+      <div class="choice">
+        <button class="btn" id="guestBuy">Смотреть биржу</button>
+        <button class="btn ghost" id="entrySeller">Продать технику</button>
+      </div>
+    </div>
+    <div class="card steps-card">
+      <h3>Что можно сделать сейчас</h3>
+      <p class="muted">Биржу можно смотреть без анкеты. Чтобы выложить вещь, достаточно имени и города.</p>
+    </div>`;
+}
+
+function refreshDraftPreview() {
+  const box = document.getElementById("draftPreview");
+  if (!box) return;
+  rememberDraftForm();
+  box.outerHTML = draftPreview();
+}
+
 function addView() {
   const drafts = state.drafts
     .map((d) => `<div class="card draft-card"><p class="eyebrow">Проверьте карточку</p><b>${esc(d.title || d.raw || "Черновик")}</b><div class="price">${d.price ? money(d.price) : "Цена не указана"}</div><div class="draft-facts"><span>${esc(d.condition || "состояние не указано")}</span><span>${esc(d.defects || "дефекты не указаны")}</span><span>${esc(d.kit || "комплект не указан")}</span><span>фото: ${(d.photos || state.draftPhotos).length}</span></div><p class="${d.missing?.length ? "muted" : "draft-ready"}">${d.missing?.length ? "Уточнить: " + esc(d.missing.join(", ")) : "Можно публиковать"}</p></div>`)
@@ -473,6 +521,7 @@ function addView() {
       <p class="eyebrow">Продажа техники</p>
       <h3>Новое объявление</h3>
       <p class="muted">Фото, модель, ваша цена и состояние. Публикация бесплатная.</p>
+      ${draftPreview()}
       <div class="field photo-pick"><b>Шаг 1. Фото</b>
         <p class="muted">От 1 до 5 фото: экран, корпус и дефект, если он есть.</p>
         <label class="btn ghost file-btn">Выбрать фото<input id="lotPhoto" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/*" multiple/></label>
@@ -523,7 +572,7 @@ function buyView() {
     .join("");
   return `
     ${state.notice ? `<p class="notice">${state.notice}</p>` : ""}
-    ${state.me ? "" : `<p class="notice">Смотрите объявления. Чтобы продать вещь или предложить цену, откройте «Главная» и выберите действие.</p>`}
+    ${state.me ? "" : `<p class="notice">Смотрите объявления без анкеты. Чтобы продать вещь или предложить цену, достаточно имени и города.</p>`}
     <div class="card search-card">
       <div class="filter-head">
         <h3>${sectionTitle}</h3>
@@ -558,7 +607,20 @@ function buyView() {
         <button class="btn ghost" id="allLotsBtn">Сбросить</button>
       </div>
     </div>
-    <div class="lot-grid">${lots || `<div class="card empty"><h3>${activeFilters.length || state.filters.q ? "По этому запросу ничего нет" : "Пока нет объявлений"}</h3><p class="muted">${activeFilters.length || state.filters.q ? "Сбросьте фильтр или измените поиск." : "Когда продавец выложит вещь, она появится здесь."}</p>${state.me ? "" : `<button class="btn" id="entrySeller">Продать вещь</button>`}</div>`}</div>`;
+    <div class="lot-grid">${lots || emptyLotsCard(activeFilters)}</div>`;
+}
+
+function emptyLotsCard(activeFilters) {
+  if (state.section === "wholesale") {
+    return `<div class="card empty"><h3>Оптовых партий пока нет</h3><p class="muted">В этом разделе появятся лоты из нескольких единиц. Остальные объявления остаются на общей бирже.</p><button class="btn ghost" data-section="">Все объявления</button></div>`;
+  }
+  if (state.section === "urgentBuy") {
+    return `<div class="card empty"><h3>Срочных объявлений пока нет</h3><p class="muted">Срочный выкуп появится здесь, когда продавец отметит быструю продажу.</p><button class="btn ghost" data-section="">Все объявления</button></div>`;
+  }
+  if (activeFilters.length || state.filters.q) {
+    return `<div class="card empty"><h3>По этому запросу ничего нет</h3><p class="muted">Сбросьте фильтр или измените поиск.</p><button class="btn ghost" id="allLotsBtn">Сбросить</button></div>`;
+  }
+  return `<div class="card empty"><h3>Биржа только открывается</h3><p class="muted">Живых объявлений пока нет. Первая карточка появится здесь сразу после публикации: фото, цена продавца и скрытый телефон.</p><div class="choice"><button class="btn" id="entrySeller">Выложить первую вещь</button><button class="btn ghost" data-view="retail">Новая техника в Калуге</button></div></div>`;
 }
 
 async function lotView() {
@@ -708,8 +770,16 @@ async function chatsView() {
   return `
     <section class="hero photo">
       <img src="/assets/chats-vivid.jpg" alt=""/>
-      <div class="hero-copy"><p class="eyebrow">Сообщество</p><h1>Чаты и группа</h1><p>Чат по товару открывается из карточки. Ниже 23 раздела: торговля, ремонт, опт, правила и общение.</p></div>
+      <div class="hero-copy"><p class="eyebrow">Сообщество</p><h1>Чаты и группа</h1><p>Чат по товару открывается из карточки. Ниже ${(meta.communities || []).length} разделов: торговля, ремонт, опт, правила и общение.</p></div>
     </section>
+    ${state.me ? "" : `<div class="card">
+      <h3>Написать продавцу можно после входа</h3>
+      <p>Биржу и карточки можно смотреть сразу. Предложение цены и чат открываются, когда профиль сохранён.</p>
+      <div class="choice">
+        <button class="btn" data-view="buy">Смотреть биржу</button>
+        <button class="btn ghost" id="entrySeller">Продать технику</button>
+      </div>
+    </div>`}
     <div class="card">
       <h3>Группа MARKET PRO</h3>
       <p class="muted">Это общая группа площадки внутри приложения. Здесь продавцы и перекупы обсуждают товар, выкуп и правила. Отдельный групповой чат в MAX создаётся только из аккаунта владельца.</p>
@@ -774,7 +844,7 @@ function moreView() {
 }
 
 async function noticesView() {
-  if (!state.me) return `<div class="card"><p>Уведомления появятся после входа через MAX.</p></div>`;
+  if (!state.me) return `<div class="card"><h3>События</h3><p>Предложения цены, чаты и сделки появятся после входа. Откройте MARKET PRO из MAX, и профиль сохранится сам.</p><div class="choice"><button class="btn" data-view="buy">Смотреть биржу</button><button class="btn ghost" id="entrySeller">Продать технику</button></div></div>`;
   const notes = await api("/api/notifications");
   return `<div class="card"><h2>Уведомления</h2><p class="muted">Сделки, подписка, чаты и заказы. В MAX приходят те же события, если вход был через MAX.</p>${(notes.items || []).map((n) => `<p class="note-item"><b>${esc(n.type || "событие")}</b><br>${esc(n.text)}<br><span class="muted">${esc(n.createdAt || "")}</span></p>`).join("") || "<p class='muted'>Пока тихо</p>"}</div>`;
 }
@@ -894,6 +964,20 @@ function markDraftChip(attr, value) {
   });
 }
 
+function rememberRegForm() {
+  const name = document.getElementById("name");
+  const city = document.getElementById("city");
+  const cities = document.getElementById("cities");
+  const role = document.getElementById("role");
+  if (name) state.regName = name.value;
+  if (city) state.regCity = city.value;
+  if (cities) state.regCities = cities.value;
+  if (role) state.regRole = role.value;
+  if (document.querySelector("[data-cat]")) {
+    state.regCategories = [...document.querySelectorAll("[data-cat]:checked")].map((item) => item.value);
+  }
+}
+
 function rememberDraftForm() {
   const text = document.getElementById("lotText");
   const condition = document.getElementById("lotCondition");
@@ -957,7 +1041,8 @@ async function render() {
       sim: state.retail.sim,
       minPrice: state.retail.minPrice,
       maxPrice: state.retail.maxPrice,
-      limit: "240",
+      limit: "500",
+      spread: state.retail.category || state.retail.q || state.retail.brand ? "" : "1",
     })}`);
     $(retailView());
     return;
@@ -984,13 +1069,24 @@ async function render() {
     $(await noticesView());
     return;
   }
-  if (!state.me && state.entry) {
+  if (!state.me && state.entry && state.view === "home") {
     $(homeView());
     return;
   }
-  if (!state.me && (state.view === "add" || state.view === "shop" || state.view === "pro" || state.view === "invite" || state.view === "profile")) {
+  if (!state.me && state.view === "add") {
+    state.previewSeen = true;
+    state.entry = "seller";
+    state.view = "home";
+    $(homeView());
+    return;
+  }
+  if (!state.me && state.view === "profile") {
+    $(guestGateView());
+    return;
+  }
+  if (!state.me && (state.view === "shop" || state.view === "pro" || state.view === "invite")) {
     state.home = await api("/api/home");
-    $(state.view === "add" ? previewView() : homeView());
+    $(homeView());
     return;
   }
   if (!state.me && state.view === "more") {
@@ -1012,7 +1108,7 @@ async function render() {
   if (state.view === "more") $(moreView());
   if (state.view === "pro") $(await proView());
   if (state.view === "invite") $(await inviteView());
-  if (state.view === "profile") $(state.me ? await profileView() : homeView());
+  if (state.view === "profile") $(state.me ? await profileView() : guestGateView());
   if (state.view === "owner" || state.view === "payments" || state.view === "moderation") $(ownerAppView());
 }
 
@@ -1042,6 +1138,10 @@ document.getElementById("nav").onclick = (e) => {
   if (view === "buy") {
     state.section = "";
     if (!state.me) state.guestBrowse = true;
+  }
+  if (view !== "add") {
+    state.entry = "";
+    state.formError = "";
   }
   state.view = view;
   render();
@@ -1081,6 +1181,10 @@ async function compressPhoto(file) {
 
 document.getElementById("app").addEventListener("focusin", (e) => {
   if (e.target.matches("input, textarea, select")) e.target.scrollIntoView({ block: "center", behavior: "smooth" });
+});
+
+document.getElementById("app").addEventListener("input", (e) => {
+  if (["lotText", "lotPrice", "lotCondition", "lotDefects", "lotKit"].includes(e.target.id)) refreshDraftPreview();
 });
 
 document.getElementById("app").onchange = async (e) => {
@@ -1128,6 +1232,10 @@ document.getElementById("app").onclick = async (e) => {
   if (t.id === "skipPreview" || t.id === "guestBuy") {
     state.previewSeen = true;
     localStorage.setItem("mp_preview_seen", "1");
+    state.entry = "";
+    state.formError = "";
+    state.guestBrowse = t.id === "guestBuy";
+    state.section = "";
     state.view = t.id === "guestBuy" ? "buy" : "home";
     return render();
   }
@@ -1139,11 +1247,13 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.id === "homeSearch") {
     state.filters.q = document.getElementById("homeQ")?.value || "";
+    state.entry = "";
+    state.formError = "";
     state.view = "buy";
     return render();
   }
-  if (t.id === "entrySeller") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.entry = "seller"; state.view = "home"; return render(); }
-  if (t.id === "entryPro") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.entry = "pro"; state.view = "home"; return render(); }
+  if (t.id === "entrySeller") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.formError = ""; state.entry = "seller"; state.view = "home"; return render(); }
+  if (t.id === "entryPro") { state.previewSeen = true; localStorage.setItem("mp_preview_seen", "1"); state.formError = ""; state.entry = "pro"; state.view = "home"; return render(); }
   if (t.dataset.copy) {
     try { await navigator.clipboard.writeText(t.dataset.copy); t.textContent = "Скопировано"; } catch { alert(t.dataset.copy); }
     return;
@@ -1181,11 +1291,11 @@ document.getElementById("app").onclick = async (e) => {
     notice(saved.message);
     return render();
   }
-  if (t.id === "guestBuy") { state.guestBrowse = true; state.section = ""; state.view = "buy"; return render(); }
-  if (t.dataset.openroom) { state.community = t.dataset.openroom; state.view = "chats"; return render(); }
-  if (t.dataset.section !== undefined) { state.section = t.dataset.section; state.guestBrowse = true; state.view = "buy"; return render(); }
-  if (t.dataset.catgo) { state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
-  if (t.dataset.view) { state.notice = ""; state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
+  if (t.id === "guestBuy") { state.entry = ""; state.formError = ""; state.guestBrowse = true; state.section = ""; state.view = "buy"; return render(); }
+  if (t.dataset.openroom) { state.entry = ""; state.formError = ""; state.community = t.dataset.openroom; state.view = "chats"; return render(); }
+  if (t.dataset.section !== undefined) { state.entry = ""; state.formError = ""; state.section = t.dataset.section; state.guestBrowse = true; state.view = "buy"; return render(); }
+  if (t.dataset.catgo) { state.entry = ""; state.formError = ""; state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
+  if (t.dataset.view) { state.notice = ""; state.view = t.dataset.view; if (t.dataset.view !== "add") { state.entry = ""; state.formError = ""; } if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
   if (t.dataset.retailcat) { state.retail.category = t.dataset.retailcat; state.view = "retail"; return render(); }
   if (t.dataset.retail) { state.retail.itemId = t.dataset.retail; state.view = "retailItem"; return render(); }
   if (t.dataset.retailorder) { state.retail.itemId = t.dataset.retailorder; state.view = "retailOrder"; return render(); }
@@ -1246,24 +1356,35 @@ document.getElementById("app").onclick = async (e) => {
     return;
   }
   if (t.id === "shelfSearch") { state.filters.city = document.getElementById("shelfCity")?.value || ""; return render(); }
-  if (t.id === "backEntry") { state.entry = ""; return render(); }
+  if (t.id === "backEntry") { state.entry = ""; state.formError = ""; return render(); }
   if (t.id === "regSeller" || t.id === "regPro") {
     const ref = new URLSearchParams(location.hash.split("?")[1] || "").get("ref") || "";
     if (ref) await api("/api/ref-hit", { method: "POST", body: JSON.stringify({ code: ref }) });
+    rememberRegForm();
+    state.regName = String(state.regName || "").trim();
+    state.regCity = String(state.regCity || "").trim();
+    if (!state.regName || !state.regCity) {
+      state.formError = "Укажите имя и город.";
+      return render();
+    }
+    state.formError = "";
     const payload = t.id === "regSeller"
-      ? { accountType: "seller", role: "private", name: document.getElementById("name").value, city: document.getElementById("city").value, referralCode: ref, maxTicket: state.maxTicket }
+      ? { accountType: "seller", role: "private", name: state.regName, city: state.regCity, referralCode: ref, maxTicket: state.maxTicket }
       : {
           accountType: "pro",
-          name: document.getElementById("name").value,
-          city: document.getElementById("city").value,
-          role: document.getElementById("role").value,
-          cities: document.getElementById("cities").value.split(",").map((s) => s.trim()).filter(Boolean),
-          categories: [...document.querySelectorAll("[data-cat]:checked")].map((item) => item.value),
+          name: state.regName,
+          city: state.regCity,
+          role: state.regRole,
+          cities: state.regCities.split(",").map((s) => s.trim()).filter(Boolean),
+          categories: state.regCategories,
           referralCode: ref,
           maxTicket: state.maxTicket,
         };
     const result = await api("/api/register", { method: "POST", body: JSON.stringify(payload) });
-    if (!result.ok) return alert(result.message || "Ошибка регистрации");
+    if (!result.ok) {
+      state.formError = result.message || "Не удалось создать профиль.";
+      return render();
+    }
     state.session = result.sessionId;
     localStorage.setItem("mp_session", state.session);
     notice(t.id === "regSeller" ? "Можно бесплатно подать объявление." : "Профиль создан. Пробный PRO на 7 дней включается один раз.");
@@ -1275,7 +1396,12 @@ document.getElementById("app").onclick = async (e) => {
     if (!Rec) return alert("Голосовой ввод в этом браузере недоступен. Используйте текст или фото.");
     const rec = new Rec();
     rec.lang = "ru-RU";
-    rec.onresult = (ev) => { document.getElementById("lotText").value = ev.results[0][0].transcript; };
+    rec.onresult = (ev) => {
+      const input = document.getElementById("lotText");
+      if (!input) return;
+      input.value = ev.results[0][0].transcript;
+      refreshDraftPreview();
+    };
     rec.start();
     return;
   }
@@ -1291,6 +1417,7 @@ document.getElementById("app").onclick = async (e) => {
     const input = document.getElementById("lotCondition");
     if (input) input.value = state.draftCondition;
     markDraftChip("data-condition", state.draftCondition);
+    refreshDraftPreview();
     return;
   }
   if (t.dataset.defect) {
@@ -1307,6 +1434,7 @@ document.getElementById("app").onclick = async (e) => {
     const input = document.getElementById("lotKit");
     if (input) input.value = state.draftKit;
     markDraftChip("data-kit", state.draftKit);
+    refreshDraftPreview();
     return;
   }
   if (t.id === "draftBtn" || t.id === "bulkBtn") {
@@ -1349,7 +1477,10 @@ document.getElementById("app").onclick = async (e) => {
         photos: state.draftPhotos.slice(0, 5),
       }),
     });
-    if (!result.ok) return alert(result.message);
+    if (!result.ok) {
+      notice(result.message || "Не удалось собрать карточку.");
+      return render();
+    }
     state.drafts = result.drafts || [];
     state.priceGuide = state.drafts.length === 1 ? await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`) : null;
     notice(result.hint || "Карточка собрана. Проверьте цену и состояние, затем опубликуйте.");
@@ -1360,7 +1491,10 @@ document.getElementById("app").onclick = async (e) => {
   }
   if (t.id === "pubBtn") {
     const result = await api("/api/publish", { method: "POST", body: JSON.stringify({ draftIds: state.drafts.map((d) => d.id), priorityBuyout: false }) });
-    if (!result.ok) return alert(result.message);
+    if (!result.ok) {
+      notice(result.message || "Не удалось опубликовать объявление.");
+      return render();
+    }
     state.drafts = [];
     state.draftPhotos = [];
     state.draftText = "";
@@ -1589,12 +1723,16 @@ function applyLaunch(payload) {
   if (join === "sellers" || join === "customers") state.entry = "seller";
   if (join === "buyers" || join === "suppliers" || join === "pro") state.entry = "pro";
   if (join === "market") {
-    state.guestBrowse = false;
+    state.entry = "";
+    state.guestBrowse = true;
     state.previewSeen = true;
-    state.view = "home";
+    state.section = "";
+    state.view = "buy";
   }
   if (join === "sellers" || join === "customers" || join === "buyers" || join === "suppliers" || join === "pro") {
     state.previewSeen = true;
+    state.view = "home";
+    state.formError = "";
   }
   if (String(payload || "").startsWith("shop")) {
     state.previewSeen = true;
@@ -1609,10 +1747,10 @@ function applyLaunch(payload) {
 }
 
 function launchFromLocation() {
-  applyLaunch((location.hash.match(/join\/([a-z]+)/) || [])[1] || "");
   const query = new URLSearchParams(location.search);
-  applyLaunch(query.get("WebAppStartParam") || query.get("startapp") || "");
   applyLaunch(window.WebApp?.initDataUnsafe?.start_param || "");
+  applyLaunch(query.get("WebAppStartParam") || query.get("startapp") || "");
+  applyLaunch((location.hash.match(/join\/([a-z]+)/) || [])[1] || "");
 }
 
 applyTheme();
@@ -1622,6 +1760,8 @@ document.getElementById("themeBtn")?.addEventListener("click", () => {
   applyTheme();
 });
 document.getElementById("noticeBtn")?.addEventListener("click", () => {
+  state.entry = "";
+  state.formError = "";
   state.view = "notices";
   render();
 });
