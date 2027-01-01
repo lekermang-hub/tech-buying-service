@@ -247,6 +247,7 @@ function marketHome(hello = "") {
       : "Чтобы сохранить профиль, откройте приложение из MAX.";
   return `
       <p class="notice">${status}</p>
+      ${state.notice ? `<p class="notice">${esc(state.notice)}</p>` : ""}
       ${maxDesk()}
       ${hello && !state.me ? "" : hello}
       <section class="hero photo">
@@ -514,6 +515,7 @@ async function lotView() {
   const data = await api(`/api/listing/${state.listingId}`);
   if (!data.ok) return `<p class="notice">${data.message || "Лот не найден"}</p>`;
   const lot = data.listing;
+  state.listingId = lot.id;
   const offers = (lot.offers || []).map((offer) => `<p>${esc(offer.price)} ₽ <button class="btn" data-accept="${esc(offer.id)}">Выбрать</button> <button class="btn ghost" data-share="${esc(offer.userId)}">Открыть телефон</button></p>`).join("");
   const matches = (data.matches || []).map((b) => `<label><input type="checkbox" data-buyer="${esc(b.id)}"/> ${esc(b.name)} · ${esc(b.city || "")}</label>`).join("<br>");
   const auctions = await api("/api/auctions");
@@ -594,7 +596,7 @@ async function publicShopView() {
       <div class="row">
         <button class="btn ghost" data-view="shelves">Все полки</button>
         ${state.me && !shop.shop?.own ? `<button class="btn" data-follow="${esc(shop.shop?.slug)}">${shop.shop?.following ? "Отписаться" : "Подписаться"}</button>` : ""}
-        <button class="btn ghost" data-shareshelf="${esc(shop.shop?.slug || "")}">Поделиться витриной</button>
+        <button class="btn ghost" data-shareshelf="${esc(state.shopSlug || "")}">Поделиться витриной</button>
       </div>
     </div>
     <div class="grid">${lots || "<div class='card'><p class='muted'>На этой полке пока нет товаров.</p></div>"}</div>`;

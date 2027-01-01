@@ -39,11 +39,11 @@ test("карточка открывается по номеру и по ссыл
     });
     const listing = published.listings[0];
     const byId = await json(`/api/listing/${listing.id}`);
-    const byNumber = await json(`/api/listing/${listing.number}`);
+    const byNumber = await fetch(`${base}/api/listing/${listing.number}`);
     const pack = await json(`/api/share-listing?listingId=${listing.id}`);
     const page = await fetch(`${base}/?startapp=lot_${listing.id}`).then((response) => response.text());
     assert.equal(byId.listing.id, listing.id);
-    assert.equal(byNumber.listing.id, listing.id);
+    assert.equal(byNumber.status, 404);
     assert.match(pack.startapp, new RegExp(`startapp=lot_${listing.id}$`));
     assert.match(page, /launch\.js/);
   } finally {

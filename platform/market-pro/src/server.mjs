@@ -666,7 +666,7 @@ export function createMarketServer({
         const result = await withState((state) => {
           const example = exampleById(listingId);
           if (example) return { ok: true, listing: { ...example, phone: "", phoneHidden: true, contactsHidden: true, professionalLocked: true, example: true }, matches: [] };
-          const listing = state.listings[listingId] || Object.values(state.listings).find((item) => String(item.number) === String(listingId));
+          const listing = state.listings[listingId];
           if (!listing) return { ok: false, code: "not_found" };
           const user = sessionUser(state, bearer(req));
           return { ok: true, listing: visibleListing(state, listing, user), matches: user && listing.ownerId === user.id ? matchingBuyers(state, listing) : [] };
