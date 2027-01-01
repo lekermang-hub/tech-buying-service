@@ -266,9 +266,11 @@ html[data-theme="dark"] .trust-row span { background: var(--card); }
   padding: 10px;
   overflow: hidden;
 }
-.action-card img { width: 92px; height: 92px; object-fit: cover; border-radius: 16px; }
+.action-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 16px; }
+.action-card { grid-template-columns: 72px 1fr; }
 .action-card.sell { background: linear-gradient(135deg, #fff, #ffe4ea); }
 .action-card.shelf { background: linear-gradient(135deg, #fff, #e5fffb); }
+.action-card.pro { background: linear-gradient(135deg, #fff, #efe9ff); }
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; }
 .stat-pill {
   border-radius: 16px;

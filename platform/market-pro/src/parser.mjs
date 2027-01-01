@@ -87,6 +87,26 @@ export function readListingPrice(value) {
   return price >= 100 && price <= 2000000 ? price : null;
 }
 
+const COARSE_TITLES = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
+
+function listingTitle(text, modelTitle, storageGb, price) {
+  if (!COARSE_TITLES.has(modelTitle)) {
+    return [modelTitle || String(text || "").slice(0, 80), storageGb ? `${storageGb} ГБ` : ""].filter(Boolean).join(" ");
+  }
+  let value = String(text || "")
+    .replace(/\b(продам|продаю|куплю|ищу)\b/gi, " ")
+    .replace(/(новый|идеал[а-яё]*|хорош[а-яё]*|средн[а-яё]*|плох[а-яё]*|разбит[а-яё]*|потёрт[а-яё]*|потерт[а-яё]*)/gi, " ")
+    .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
+    .replace(/\b\d{2,4}\s*(?:гб|gb|тб|tb)\b/gi, " ")
+    .replace(/\b(калуга|москва|тула)\b/gi, " ")
+    .replace(/[₽]|руб\.?/gi, " ")
+    .replace(/,/g, " ");
+  if (price) value = value.replace(new RegExp(`\\b${price}\\b`, "g"), " ");
+  value = value.replace(/\s+/g, " ").trim();
+  if (storageGb && value) value = `${value} ${storageGb} ГБ`;
+  return (value || modelTitle || String(text || "").slice(0, 80)).slice(0, 80);
+}
+
 export function parseListingLine(raw, defaults = {}) {
   const text = String(raw || "").trim();
   const model = detectModel(text);
@@ -99,12 +119,11 @@ export function parseListingLine(raw, defaults = {}) {
   if (!model.known && !text) missing.push("model");
   if (!model.known) missing.push("model");
   if (!price) missing.push("price");
-  const titleParts = [model.title || text.slice(0, 80)];
-  if (storageGb) titleParts.push(`${storageGb} ГБ`);
+  const title = listingTitle(text, model.title, storageGb, price);
   return {
     raw: text,
     intent: detectIntent(text),
-    title: titleParts.filter(Boolean).join(" "),
+    title,
     model: model.title,
     category: model.category,
     storageGb,

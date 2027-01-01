@@ -148,10 +148,10 @@ function previewView() {
     <div class="choice">
       <button class="card menu-card action-card sell" id="entrySeller"><img src="/assets/sell-vivid.jpg" alt=""/><span><b>1. Продать технику</b><div class="muted">Фото, состояние и ваша цена. Покупатели предложат свою.</div></span></button>
       <button class="card menu-card action-card shelf" id="guestBuy"><img src="/assets/trade-vivid.jpg" alt=""/><span><b>2. Посмотреть биржу</b><div class="muted">Цены, фото и город без анкеты.</div></span></button>
+      <button class="card menu-card action-card pro" id="entryPro"><img src="/assets/shelf-vivid.jpg" alt=""/><span><b>3. Я скупаю или перепродаю</b><div class="muted">Своя полка и 7 дней PRO один раз.</div></span></button>
     </div>
     <div class="card">
       <div class="more-list">
-        <button class="more-item" id="entryPro"><b>3. Я скупаю или перепродаю</b><span>Своя полка и 7 дней PRO один раз</span></button>
         <button class="more-item" data-view="retail"><b>Новая техника в Калуге</b><span>Каталог Скупка24 без подписки</span></button>
         <button class="more-item" id="scanQr"><b>Открыть по QR-коду</b><span>Камера MAX считает ссылку площадки</span></button>
       </div>
@@ -1012,6 +1012,7 @@ function ownerAppView() {
 document.getElementById("nav").onclick = (e) => {
   const view = (e.target.closest("button") || e.target).dataset.view;
   if (!view) return;
+  state.notice = "";
   if (view === "home") {
     state.view = "home";
     state.guestBrowse = false;
@@ -1164,7 +1165,7 @@ document.getElementById("app").onclick = async (e) => {
   if (t.dataset.openroom) { state.community = t.dataset.openroom; state.view = "chats"; return render(); }
   if (t.dataset.section !== undefined) { state.section = t.dataset.section; state.guestBrowse = true; state.view = "buy"; return render(); }
   if (t.dataset.catgo) { state.filters.category = t.dataset.catgo; state.section = ""; state.guestBrowse = true; state.view = "buy"; return render(); }
-  if (t.dataset.view) { state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
+  if (t.dataset.view) { state.notice = ""; state.view = t.dataset.view; if (t.dataset.view === "buy") { state.guestBrowse = true; if (t.dataset.section === undefined) state.section = ""; } if (t.dataset.view === "retail") state.previewSeen = true; return render(); }
   if (t.dataset.retailcat) { state.retail.category = t.dataset.retailcat; state.view = "retail"; return render(); }
   if (t.dataset.retail) { state.retail.itemId = t.dataset.retail; state.view = "retailItem"; return render(); }
   if (t.dataset.retailorder) { state.retail.itemId = t.dataset.retailorder; state.view = "retailOrder"; return render(); }

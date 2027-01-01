@@ -27,6 +27,13 @@ test("оптовая партия и количество читаются из 
   assert.equal(item.condition, "хорошее");
 });
 
+test("карточка сохраняет точную модель, а не только бренд", () => {
+  assert.equal(parseListingLine("Редми 12").title, "Редми 12");
+  assert.equal(parseListingLine("Редми 12").model, "Xiaomi");
+  assert.match(parseListingLine("Продам Samsung Z Fold 5 хорошее 70000").title, /Fold 5/);
+  assert.equal(parseListingLine("iPhone 13 128").title, "iPhone 13 128 ГБ");
+});
+
 test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {
   assert.equal(parseListingLine("iPhone 12 Pro 128").model, "iPhone 12 Pro");
   assert.equal(parseListingLine("iPhone 12 128").model, "iPhone 12");
