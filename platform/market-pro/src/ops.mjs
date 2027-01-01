@@ -78,7 +78,7 @@ export function priceGuide(state, text = "") {
     };
   }
   const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
-  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb"]);
+  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "галакси", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb", "акб", "аккум", "батарея", "телефон", "смартфон", "планшет", "коробка", "зарядка", "комплект", "состояние"]);
   const modelWords = new Set(["air", "pro", "max", "plus", "ultra", "mini", "se", "fold", "flip", "note", "lite", "fe", "edge", "lenovo", "thinkpad", "xbox", "ps", "nintendo", "switch", "pixel"]);
   const normalizeModel = (value) => String(value || "")
     .toLowerCase()
@@ -89,6 +89,11 @@ export function priceGuide(state, text = "") {
     .replace(/поко/g, "poco")
     .replace(/айпад/g, "ipad")
     .replace(/айфон/g, "iphone")
+    .replace(/ультра/g, "ultra")
+    .replace(/\+/g, " plus ")
+    .replace(/(?:акб|аккум|battery|бат)[^\d]{0,6}\d{2,3}\s*%?/g, " ")
+    .replace(/\d{2,3}\s*%?\s*(?:акб|аккум|battery|бат)/g, " ")
+    .replace(/([a-zа-яё]\d{1,2})(ultra|plus|fe)\b/g, "$1 $2")
     .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
     .replace(/(^|[^а-яё])нот(?![а-яё])/g, "$1note")
     .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
@@ -104,6 +109,7 @@ export function priceGuide(state, text = "") {
       (/[a-zа-яё]/.test(token) && /\d/.test(token))
       || modelWords.has(token)
       || /^(xboxseries[xs]|series[xs]|xboxone)$/.test(token)
+      || /^[a-zа-яё]{3,}$/i.test(token)
       || /^\d{1,2}$/.test(token)
     ));
   if (coarse.has(model) && !tokens.length) {
@@ -120,7 +126,13 @@ export function priceGuide(state, text = "") {
     };
   }
   const listingHay = (item) => normalizeModel(`${item.title} ${item.raw || ""} ${item.model}`);
-  const hasTokens = (item) => tokens.every((token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i").test(listingHay(item)));
+  const tokenPattern = (token) => new RegExp(`(^|[^a-zа-яё0-9])${token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-zа-яё0-9]|$)`, "i");
+  const variants = ["plus", "ultra", "fe", "pro", "max", "lite", "edge", "mini"];
+  const hasTokens = (item) => {
+    const hay = listingHay(item);
+    if (!tokens.every((token) => tokenPattern(token).test(hay))) return false;
+    return variants.every((variant) => tokens.includes(variant) || !tokenPattern(variant).test(hay));
+  };
   const sameModel = (item) => {
     if (!model) return true;
     if (item.model === model) return true;

@@ -29,8 +29,8 @@ const MODEL_ALIASES = [
 ];
 
 function detectModel(text) {
-  const ultra = String(text || "").match(/(?:samsung|самсунг|galaxy|галакси)?\s*(?:galaxy\s*|галакси\s*)?s\s*(2[0-9])\s*ultra/i);
-  if (ultra && /samsung|самсунг|galaxy|галакси|s\s*2[0-9]\s*ultra/i.test(text)) {
+  const ultra = String(text || "").match(/(?:samsung|самсунг|galaxy|галакси)?\s*(?:galaxy\s*|галакси\s*)?s\s*(2[0-9])\s*(?:ultra|ультра)/i);
+  if (ultra && /samsung|самсунг|galaxy|галакси|s\s*2[0-9]\s*(?:ultra|ультра)/i.test(text)) {
     return { title: `Samsung S${ultra[1]} Ultra`, category: "android", known: true };
   }
   for (const item of MODEL_ALIASES) {

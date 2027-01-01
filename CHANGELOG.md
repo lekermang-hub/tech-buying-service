@@ -15,6 +15,7 @@
 - The first staff group can bind again from a bot-added event, a stuck webhook can be retried after a minute, and lead buttons work in the leads chat.
 - A webhook retry cannot release or finish an event that a later attempt already took.
 - Price guide keeps Samsung Ultra generations apart, Xbox Series X apart from Series S, and unknown models by their model words.
+- Russian «Ультра», compact S23Ultra, S23+, and a battery percent no longer mix or hide the matching live prices.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO 0.9.0

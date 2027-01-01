@@ -39,6 +39,8 @@ test("Samsung Ultra разных написаний получает одно п
   assert.equal(parseListingLine("Galaxy S23 Ultra").model, "Samsung S23 Ultra");
   assert.equal(parseListingLine("Самсунг S23 Ultra").model, "Samsung S23 Ultra");
   assert.equal(parseListingLine("Samsung S24 Ultra").model, "Samsung S24 Ultra");
+  assert.equal(parseListingLine("Самсунг S23 Ультра").model, "Samsung S23 Ultra");
+  assert.equal(parseListingLine("S23Ultra").model, "Samsung S23 Ultra");
 });
 
 test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {

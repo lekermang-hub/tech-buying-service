@@ -180,6 +180,47 @@ test("ориентир цены берёт только живые объявл�
   const oldGuide = priceGuide(state, "Samsung A54");
   assert.equal(oldGuide.count, 1);
   assert.equal(oldGuide.minPrice, 18000);
+  const russianUltra = priceGuide(state, "Самсунг S23 Ультра");
+  assert.equal(russianUltra.count, 1);
+  assert.equal(russianUltra.minPrice, 61000);
+  const compactUltra = priceGuide(state, "S23Ultra");
+  assert.equal(compactUltra.count, 1);
+  assert.equal(compactUltra.minPrice, 61000);
+  const plus = createDraftFromText(state, seller, "Продам Samsung S23+ хорошее 47000");
+  confirmDrafts(state, seller, [plus.drafts[0].id], { priorityBuyout: false });
+  const plainS23 = priceGuide(state, "Samsung S23");
+  assert.equal(plainS23.count, 2);
+  assert.equal(plainS23.minPrice, 39000);
+  assert.equal(plainS23.maxPrice, 42000);
+  const plusGuide = priceGuide(state, "Samsung S23 Plus");
+  assert.equal(plusGuide.count, 1);
+  assert.equal(plusGuide.minPrice, 47000);
+  const batteryGuide = priceGuide(state, "Samsung A54 89 АКБ");
+  assert.equal(batteryGuide.count, 1);
+  assert.equal(batteryGuide.minPrice, 18000);
+  state.listings.honor = {
+    id: "honor",
+    title: "Honor 90",
+    raw: "Honor 90 хорошее 22000",
+    model: "",
+    price: 22000,
+    status: "exchange",
+    city: "Калуга",
+    createdAt: new Date().toISOString(),
+  };
+  state.listings.batteryNoise = {
+    id: "battery-noise",
+    title: "iPhone 13 128 ГБ",
+    raw: "iPhone 13 АКБ 90",
+    model: "iPhone 13",
+    price: 30000,
+    status: "exchange",
+    city: "Калуга",
+    createdAt: new Date().toISOString(),
+  };
+  const honorGuide = priceGuide(state, "Honor 90");
+  assert.equal(honorGuide.count, 1);
+  assert.equal(honorGuide.minPrice, 22000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
