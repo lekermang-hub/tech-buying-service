@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { publicUser, validateMaxInitData } from "./auth.mjs";
+import { publicUser, validateMaxInitData, verifyMaxContact } from "./auth.mjs";
 import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
 import { makeId } from "./ids.mjs";
@@ -276,6 +276,27 @@ export function createMarketServer({
           return { ok: true, needsProfile: true, ticket, name: checked.user.first_name || "", startParam: checked.startParam || "" };
         });
         return send(res, result.ok ? 200 : 400, result.user ? { ...result, user: publicUser(result.user) } : result);
+      }
+      if (req.method === "POST" && url.pathname === "/api/max-contact") {
+        if (limitAuth(`contact:${ip}`)) return send(res, 429, { ok: false, code: "rate", message: "Слишком много попыток." });
+        const body = await readBody(req);
+        const result = await withState((state) => {
+          const user = sessionUser(state, bearer(req));
+          if (!user?.maxUserId) return { ok: false, code: "max_auth", message: "Сначала войдите через MAX." };
+          const checked = verifyMaxContact({
+            phone: body.phone,
+            authDate: body.authDate,
+            hash: body.hash,
+            userId: user.maxUserId,
+          }, botToken);
+          if (!checked.ok) return { ok: false, code: checked.code, message: "MAX не подтвердил этот номер. Запросите телефон ещё раз." };
+          user.contacts = checked.phone;
+          user.phoneVerified = true;
+          const shop = state.shops[user.shopId];
+          if (shop) shop.contacts = checked.phone;
+          return { ok: true, phone: checked.phone, message: "Телефон из MAX сохранён. Другим он не показывается, пока вы сами его не откроете." };
+        });
+        return send(res, result.ok ? 200 : 400, result);
       }
       if (req.method === "POST" && url.pathname === "/api/logout") {
         const result = await withState((state) => dropSession(state, bearer(req)));

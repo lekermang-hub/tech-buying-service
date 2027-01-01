@@ -17,6 +17,8 @@ MAX Bot — интеграция с мессенджером MAX (botapi.max.ru)
 (телефон фиксируется как 'max:<user_id>' для INSERT-уникальности).
 """
 
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -30,7 +32,20 @@ from ai import ask_deepseek, ask_vision
 from sl_lookup import buys_hint
 
 SCHEMA = 't_p31606708_tech_buying_service'
-MAX_API_URL = 'https://botapi.max.ru'
+MAX_API_URLS = ('https://platform-api2.max.ru', 'https://botapi.max.ru')
+MAX_API_URL = MAX_API_URLS[0]
+BOT_USERNAME = 'id402810962699_bot'
+BOT_COMMANDS = [
+    {'name': 'start', 'description': 'Меню услуг Скупка24'},
+    {'name': 'market', 'description': 'Открыть биржу MARKET PRO'},
+    {'name': 'sell', 'description': 'Оценить и продать технику'},
+    {'name': 'repair', 'description': 'Ремонт и статус заявки'},
+    {'name': 'catalog', 'description': 'Каталог б/у'},
+    {'name': 'gold', 'description': 'Цена приёма золота'},
+    {'name': 'orders', 'description': 'Мои заявки'},
+    {'name': 'branches', 'description': 'Адреса офисов в Калуге'},
+    {'name': 'contact', 'description': 'Написать менеджеру'},
+]
 HEADERS = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
@@ -97,36 +112,41 @@ def _log(direction: str, update_type: str = '', text: str = '',
 
 def max_call(method: str, params: dict | None = None, payload: dict | None = None,
              http_method: str = '') -> tuple[bool, dict]:
-    """Универсальный вызов botapi.max.ru. method — путь после /, например 'messages'.
-    Авторизация — Authorization: Bearer <token> (новый формат MAX Bot API)."""
+    """Вызов MAX API: сначала platform-api2.max.ru, при сетевом сбое — botapi.max.ru."""
     token = os.environ.get('MAX_BOT_TOKEN', '')
     if not token:
         return False, {'error': 'MAX_BOT_TOKEN не задан'}
-    url = f'{MAX_API_URL}/{method}'
     req_headers = {
         'Authorization': token,
         'Content-Type': 'application/json',
     }
     q = dict(params) if params else {}
-    try:
-        verb = (http_method or ('POST' if payload is not None else 'GET')).upper()
-        # 8с достаточно: MAX API обычно отвечает <500мс. Чем короче таймаут — тем меньше compute-секунд при сбое.
-        if verb == 'POST':
-            r = requests.post(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
-        elif verb == 'DELETE':
-            r = requests.delete(url, params=q, headers=req_headers, timeout=8)
-        elif verb == 'PATCH':
-            r = requests.patch(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
-        else:
-            r = requests.get(url, params=q, headers=req_headers, timeout=8)
+    verb = (http_method or ('POST' if payload is not None else 'GET')).upper()
+    last = {'error': 'no_host'}
+    for base in MAX_API_URLS:
+        url = f'{base}/{method}'
         try:
-            d = r.json()
-        except Exception:
-            d = {'raw': (r.text or '')[:300]}
-        ok = r.status_code in (200, 201, 202) and not d.get('error') and not d.get('code')
-        return ok, d
-    except Exception as e:
-        return False, {'error': f'{type(e).__name__}: {e}'}
+            if verb == 'POST':
+                r = requests.post(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
+            elif verb == 'DELETE':
+                r = requests.delete(url, params=q, headers=req_headers, timeout=8)
+            elif verb == 'PATCH':
+                r = requests.patch(url, params=q, json=(payload or {}), headers=req_headers, timeout=8)
+            else:
+                r = requests.get(url, params=q, headers=req_headers, timeout=8)
+            try:
+                d = r.json()
+            except Exception:
+                d = {'raw': (r.text or '')[:300]}
+            ok = r.status_code in (200, 201, 202) and not d.get('error') and d.get('success') is not False
+            if d.get('code') and d.get('success') is not True:
+                ok = False
+            if ok or r.status_code in (400, 401, 403, 404):
+                return ok, d
+            last = d
+        except Exception as e:
+            last = {'error': f'{type(e).__name__}: {e}'}
+    return False, last
 
 
 def send_max_message(chat_id: int, text: str, reply_markup: dict | None = None) -> tuple[bool, dict]:
@@ -274,6 +294,44 @@ def _save_ai_message(room_id: int, text: str):
         print(f'[MAX] _save_ai_message error: {e}')
 
 
+def _extract_contact(body: dict, msg: dict) -> dict | None:
+    atts = body.get('attachments') or msg.get('attachments') or []
+    if not isinstance(atts, list):
+        return None
+    for item in atts:
+        if isinstance(item, dict) and (item.get('type') or '').lower() == 'contact':
+            return item.get('payload') or item
+    return None
+
+
+def _extract_location(body: dict, msg: dict) -> dict | None:
+    atts = body.get('attachments') or msg.get('attachments') or []
+    if not isinstance(atts, list):
+        return None
+    for item in atts:
+        if isinstance(item, dict) and (item.get('type') or '').lower() == 'location':
+            return item.get('payload') or item
+    return None
+
+
+def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]:
+    """Проверяет hash кнопки request_contact: HMAC-SHA256(token, vcf_info)."""
+    token = os.environ.get('MAX_BOT_TOKEN', '')
+    vcf = str(payload.get('vcf_info') or '')
+    got = str(payload.get('hash') or '').lower()
+    if not token or not vcf or not got:
+        return False, ''
+    normalized = vcf.replace('\\r\\n', '\n').replace('\r\n', '\n')
+    expected = hmac.new(token.encode(), normalized.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, got):
+        alt = hmac.new(token.encode(), vcf.encode(), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(alt, got):
+            return False, ''
+    match = re.search(r'TEL[^:]*:(\+?\d+)', vcf)
+    phone = match.group(1) if match else ''
+    return bool(phone), phone
+
+
 def _extract_photo_url(body: dict, msg: dict) -> str | None:
     """Достаёт URL фото из вложений MAX (body.attachments / msg.attachments)."""
     atts = body.get('attachments') or msg.get('attachments') or []
@@ -381,8 +439,9 @@ WELCOME_TEXT = (
     "Выбирайте — что нужно:\n\n"
     "📱 *Оценить технику* — пришлём цену за 5 минут\n"
     "🔧 *Сдать в ремонт* — починим за 1 день, гарантия 90 дней\n"
-    "🛒 *Каталог Б/У* — проверенные iPhone и Android\n"
-    "💰 *Цена золота* — актуальный курс приёма\n"
+        "🛒 *Каталог Б/У* — проверенные iPhone и Android\n"
+        "📦 *MARKET PRO* — продать технику бесплатно или открыть биржу\n"
+        "💰 *Цена золота* — актуальный курс приёма\n"
     "📋 *Мои заявки* — статус ремонтов и оценок\n"
     "📍 *Филиалы* — адреса, часы работы\n"
     "💬 *Написать менеджеру* — ответим за минуту\n\n"
@@ -398,9 +457,12 @@ def main_keyboard() -> dict:
              {'type': 'callback', 'text': '🔧 Ремонт', 'payload': 'menu:repair'}],
             [{'type': 'callback', 'text': '🛒 Каталог', 'payload': 'menu:catalog'},
              {'type': 'callback', 'text': '💰 Цена золота', 'payload': 'menu:gold'}],
+            [{'type': 'open_app', 'text': 'Продать в MARKET PRO', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
+            [{'type': 'open_app', 'text': 'Открыть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
             [{'type': 'callback', 'text': '📋 Мои заявки', 'payload': 'menu:my_orders'},
              {'type': 'callback', 'text': '📍 Филиалы', 'payload': 'menu:branches'}],
             [{'type': 'callback', 'text': '💬 Связаться с менеджером', 'payload': 'menu:contact'}],
+            [{'type': 'request_contact', 'text': 'Отправить мой телефон'}],
             [{'type': 'link', 'text': '🌐 Открыть сайт', 'url': SITE_URL}],
         ]
     }
@@ -508,6 +570,8 @@ def menu_branches() -> tuple[str, dict]:
     )
     kb = {'buttons': [
         [{'type': 'link', 'text': '📞 Позвонить', 'url': 'tel:+78006006833'}],
+        [{'type': 'request_geo_location', 'text': 'Показать рядом'}],
+        [{'type': 'clipboard', 'text': 'Скопировать телефон', 'payload': '8-800-600-68-33'}],
         [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
     ]}
     return text, kb
@@ -747,6 +811,21 @@ def dispatch_menu(key: str, max_chat_id: int, max_user_id: int) -> bool:
         t, k = menu_my_orders(max_user_id); send_max_message(max_chat_id, t, reply_markup=k); return True
     if key == 'review':
         t, k = menu_review(); send_max_message(max_chat_id, t, reply_markup=k); return True
+    if key == 'market':
+        send_max_message(
+            max_chat_id,
+            "📦 *MARKET PRO*\n\n"
+            "1. *Продать технику* — бесплатная карточка и фото.\n"
+            "2. *Открыть биржу* — цены, фото и город.\n"
+            "Услуги магазина остаются в этом меню.",
+            reply_markup={'buttons': [
+                [{'type': 'open_app', 'text': 'Продать технику', 'web_app': BOT_USERNAME, 'payload': 'sellers'}],
+                [{'type': 'open_app', 'text': 'Открыть биржу', 'web_app': BOT_USERNAME, 'payload': 'market'}],
+                [{'type': 'link', 'text': 'Поделиться', 'url': 'https://max.ru/:share?text=' + 'MARKET%20PRO%20https%3A%2F%2Fmax.ru%2Fid402810962699_bot%3Fstartapp%3Dmarket'}],
+                [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
+            ]},
+        )
+        return True
     if key.startswith('pay:'):
         try:
             oid = int(key.split(':', 1)[1])
@@ -889,6 +968,7 @@ def handle_message(msg: dict) -> dict:
         '/contact': 'contact', '/контакты': 'contact', '/менеджер': 'contact',
         '/orders': 'my_orders', '/мои_заявки': 'my_orders', '/заявки': 'my_orders',
         '/review': 'review', '/отзыв': 'review',
+        '/market': 'market', '/биржа': 'market', '/маркет': 'market', '/продать': 'market',
     }
     cmd_key = cmd_map.get(text.lower().split()[0] if text else '')
     if cmd_key:
@@ -911,6 +991,38 @@ def handle_message(msg: dict) -> dict:
         dispatch_menu(f'status:{oid}', max_chat_id, max_user_id)
         _log('in', 'repair_status', text, max_user_id=max_user_id, max_chat_id=max_chat_id,
              pchat_client_id=client_id, payload=msg)
+        return {'ok': True}
+
+    contact = _extract_contact(body, msg)
+    if contact:
+        ok_contact, phone = _verified_contact_phone(contact, max_user_id)
+        if ok_contact:
+            send_max_message(
+                max_chat_id,
+                f"Телефон из MAX подтверждён: *{phone}*.\nМенеджер сможет связаться по заявке. Номер другим клиентам не показывается.",
+                reply_markup=main_keyboard(),
+            )
+        else:
+            send_max_message(max_chat_id, "Не удалось подтвердить, что номер принадлежит вашему профилю MAX. Нажмите «Отправить мой телефон» ещё раз.")
+        _log('in', 'contact', phone if ok_contact else 'unverified', max_user_id=max_user_id, max_chat_id=max_chat_id, payload=msg)
+        return {'ok': True, 'contact_verified': ok_contact}
+
+    location = _extract_location(body, msg)
+    if location:
+        send_max_message(
+            max_chat_id,
+            "📍 Ближайшие офисы Скупка24 в Калуге:\n\n"
+            "*Офис №1* — ул. Кирова, 11\nhttps://yandex.ru/maps/-/CHc4mC-V\n\n"
+            "*Офис №2* — ул. Кирова, 7/47\nhttps://yandex.ru/maps/-/CHc4mO5l\n\n"
+            "Оба открыты ежедневно 10:00–21:00.",
+            reply_markup={'buttons': [
+                [
+                {'type': 'link', 'text': 'Кирова 11', 'url': 'https://yandex.ru/maps/-/CHc4mC-V'},
+                {'type': 'link', 'text': 'Кирова 7/47', 'url': 'https://yandex.ru/maps/-/CHc4mO5l'},
+            ],
+            [{'type': 'callback', 'text': '⬅ В меню', 'payload': 'menu:home'}],
+            ]},
+        )
         return {'ok': True}
 
     # 2.5. Фото от клиента — ИИ распознаёт технику и оценивает
@@ -1711,6 +1823,14 @@ def handler(event: dict, context) -> dict:
 
     if method == 'POST' and action == 'setup_webhook':
         return action_setup_webhook(body, headers)
+
+    if method == 'POST' and action == 'set_commands':
+        hdrs_for_check = {**headers}
+        hdrs_for_check['X-Admin-Token'] = headers.get('x-admin-token', '')
+        if not _check_admin(hdrs_for_check, qp, body):
+            return _err(401, 'admin token required')
+        ok, data = max_call('me/commands', payload={'commands': BOT_COMMANDS}, http_method='PATCH')
+        return _ok({'ok': ok, 'commands': BOT_COMMANDS, 'response': data})
 
     # Массовая рассылка всем подписчикам MAX-бота (требует admin token)
     if method == 'POST' and action == 'broadcast':

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2027-01-01 — MARKET PRO 0.7.0 and MAX entry
+
+- The Mini App starts with three actions: sell, browse the exchange, or open a shelf.
+- Photo upload keeps the typed description and shows how many photos were accepted.
+- Inside MAX the app uses share, back button, phone request, QR reader, and close confirmation.
+- The bot menu opens MARKET PRO, asks for a verified phone, and can show offices after a location share.
+- Live webhook, shop, and CRM are not switched by this change.
+
 ## 2026-12-28 — Commercial-quality visual assets
 
 - Replaced the procedural blob set with original artwork from the built-in image generator.

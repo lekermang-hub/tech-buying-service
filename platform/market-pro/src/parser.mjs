@@ -81,7 +81,7 @@ export function parseListingLine(raw, defaults = {}) {
   const battery = detectBattery(text);
   const price = detectPrice(text);
   const city = detectCity(text) || defaults.city || "";
-  const conditionMatch = text.match(/(новый|идеал\w*|хорош\w*|средн\w*|плох\w*|разбит\w*|потёрт\w*|потерт\w*)/i);
+  const conditionMatch = text.match(/(новый|идеал[а-яё]*|хорош[а-яё]*|средн[а-яё]*|плох[а-яё]*|разбит[а-яё]*|потёрт[а-яё]*|потерт[а-яё]*)/i);
   const missing = [];
   if (!model.known && !text) missing.push("model");
   if (!model.known) missing.push("model");
