@@ -436,7 +436,7 @@ function priceGuideCard() {
   if (!guide.count) return `<div class="card"><h3>Цены на бирже</h3><p class="muted">${esc(guide.message)}</p></div>`;
   return `<div class="card">
     <h3>Похожие объявления сейчас</h3>
-    <p>От ${esc(guide.minPrice)} ₽ до ${esc(guide.maxPrice)} ₽. Середина: ${esc(guide.medianPrice)} ₽.</p>
+    <p>${guide.count === 1 ? `Похожее объявление сейчас стоит ${esc(guide.minPrice)} ₽.` : guide.minPrice === guide.maxPrice ? `Похожие объявления сейчас стоят ${esc(guide.minPrice)} ₽.` : `От ${esc(guide.minPrice)} ₽ до ${esc(guide.maxPrice)} ₽. Середина: ${esc(guide.medianPrice)} ₽.`}</p>
     <p class="muted">${esc(guide.message)}</p>
     ${guide.samples.map((item) => `<p>${esc(item.title)} · ${esc(item.price)} ₽ · ${esc(item.city || "город не указан")}</p>`).join("")}
   </div>`;

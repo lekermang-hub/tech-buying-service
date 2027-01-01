@@ -45,6 +45,14 @@ export const COMMUNITIES = [
   { id: "pro", title: "Закрытый PRO-клуб", kind: "pro" },
 ];
 
+function similarListings(count) {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "похожее объявление";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "похожих объявления";
+  return "похожих объявлений";
+}
+
 function median(nums) {
   if (!nums.length) return null;
   const sorted = [...nums].sort((a, b) => a - b);
@@ -172,7 +180,7 @@ export function priceGuide(state, text = "") {
       city: item.city || "",
       condition: item.condition || "",
     })),
-    message: `На бирже сейчас ${prices.length} похожих объявлений. Это цены продавцов, не оценка выкупа.`,
+    message: `На бирже сейчас ${prices.length} ${similarListings(prices.length)}. Это цены продавцов, не оценка выкупа.`,
   };
 }
 

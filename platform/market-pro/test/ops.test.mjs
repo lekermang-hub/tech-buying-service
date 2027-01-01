@@ -64,6 +64,7 @@ test("ориентир цены берёт только живые объявл�
   const guide = priceGuide(state, "Продам айфон 13 128");
   assert.equal(guide.invented, false);
   assert.equal(guide.count, 2);
+  assert.match(guide.message, /2 похожих объявления/);
   assert.equal(guide.minPrice, 31000);
   assert.equal(guide.maxPrice, 35000);
   assert.equal(guide.samples.some((item) => item.price === 50000), false);
@@ -155,6 +156,7 @@ test("ориентир цены берёт только живые объявл�
   confirmDrafts(state, seller, [ultra24.drafts[0].id], { priorityBuyout: false });
   const ultraGuide = priceGuide(state, "Самсунг S23 Ultra");
   assert.equal(ultraGuide.count, 1);
+  assert.match(ultraGuide.message, /1 похожее объявление/);
   assert.equal(ultraGuide.minPrice, 61000);
   const galaxyGuide = priceGuide(state, "Galaxy S23 Ultra");
   assert.equal(galaxyGuide.count, 1);
