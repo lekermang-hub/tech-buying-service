@@ -61,7 +61,8 @@ function median(nums) {
 }
 
 export function priceGuide(state, text = "") {
-  const parsed = parseListingLine(String(text || ""));
+  text = String(text || "").slice(0, 180);
+  const parsed = parseListingLine(text);
   const model = parsed.model || "";
   const query = model || String(text || "").trim();
   if (!query) {
@@ -90,10 +91,12 @@ export function priceGuide(state, text = "") {
     .replace(/айпад/g, "ipad")
     .replace(/айфон/g, "iphone")
     .replace(/ультра/g, "ultra")
-    .replace(/\+/g, " plus ")
-    .replace(/(?:акб|аккум|battery|бат)[^\d]{0,6}\d{2,3}\s*%?/g, " ")
-    .replace(/\d{2,3}\s*%?\s*(?:акб|аккум|battery|бат)/g, " ")
+    .replace(/(^|[^а-яё])плюс(?![а-яё])/g, "$1plus")
+    .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
+    .replace(/(?:аккумулятор|аккум|акб|battery|бат)[^\d]{0,16}\d{2,3}\s*%?/g, " ")
+    .replace(/\d{2,3}\s*%?\s*(?:аккумулятор|аккум|акб|battery|бат)/g, " ")
     .replace(/([a-zа-яё]\d{1,2})(ultra|plus|fe)\b/g, "$1 $2")
+    .replace(/не\s+про(?![а-яё])/g, " ")
     .replace(/(^|[^а-яё])про(?![а-яё])/g, "$1pro")
     .replace(/(^|[^а-яё])нот(?![а-яё])/g, "$1note")
     .replace(/\b\d{1,2}\s*[\/]\s*\d{2,4}\b/g, " ")
@@ -110,8 +113,9 @@ export function priceGuide(state, text = "") {
       || modelWords.has(token)
       || /^(xboxseries[xs]|series[xs]|xboxone)$/.test(token)
       || /^[a-zа-яё]{3,}$/i.test(token)
-      || /^\d{1,2}$/.test(token)
-    ));
+      || (/^\d{1,3}$/.test(token) && ![32, 64, 128, 256, 512].includes(Number(token)))
+    ))
+    .slice(0, 8);
   if (coarse.has(model) && !tokens.length) {
     return {
       ok: true,

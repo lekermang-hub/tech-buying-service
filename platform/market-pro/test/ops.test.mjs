@@ -221,6 +221,29 @@ test("ориентир цены берёт только живые объявл�
   const honorGuide = priceGuide(state, "Honor 90");
   assert.equal(honorGuide.count, 1);
   assert.equal(honorGuide.minPrice, 22000);
+  state.listings.honor200 = {
+    id: "honor200",
+    title: "Honor 200",
+    raw: "Honor 200 хорошее 28000",
+    model: "",
+    price: 28000,
+    status: "exchange",
+    city: "Калуга",
+    createdAt: new Date().toISOString(),
+  };
+  const honor200 = priceGuide(state, "Honor 200");
+  assert.equal(honor200.count, 1);
+  assert.equal(honor200.minPrice, 28000);
+  const plusRu = priceGuide(state, "Samsung S23 плюс");
+  assert.equal(plusRu.count, 1);
+  assert.equal(plusRu.minPrice, 47000);
+  const kitPlus = Object.values(state.listings).find((item) => item.price === 39000);
+  kitPlus.raw = `${kitPlus.raw || kitPlus.title} коробка + зарядка, не про`;
+  const plainAfterKit = priceGuide(state, "Samsung S23");
+  assert.equal(plainAfterKit.count, 2);
+  const batteryWord = priceGuide(state, "Samsung A54 аккумулятор 89");
+  assert.equal(batteryWord.count, 1);
+  assert.equal(batteryWord.minPrice, 18000);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
