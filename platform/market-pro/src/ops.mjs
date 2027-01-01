@@ -79,7 +79,7 @@ export function priceGuide(state, text = "") {
     };
   }
   const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
-  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "галакси", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb", "акб", "аккум", "батарея", "телефон", "смартфон", "планшет", "коробка", "зарядка", "комплект", "состояние"]);
+  const ignored = new Set(["продам", "продаю", "samsung", "самсунг", "galaxy", "галакси", "xiaomi", "ксиоми", "redmi", "poco", "macbook", "макбук", "ноутбук", "laptop", "ipad", "айпад", "компьютер", "приставка", "украшение", "хорошее", "хорош", "среднее", "плохое", "новый", "новое", "идеал", "следы", "запчасти", "царапины", "дефектов", "нет", "калуга", "москва", "тула", "город", "гб", "gb", "тб", "tb", "акб", "аккум", "аккумулятор", "батарея", "батареи", "battery", "телефон", "смартфон", "планшет", "коробка", "зарядка", "комплект", "состояние"]);
   const modelWords = new Set(["air", "pro", "max", "plus", "ultra", "mini", "se", "fold", "flip", "note", "lite", "fe", "edge", "lenovo", "thinkpad", "xbox", "ps", "nintendo", "switch", "pixel"]);
   const normalizeModel = (value) => String(value || "")
     .toLowerCase()
@@ -91,11 +91,16 @@ export function priceGuide(state, text = "") {
     .replace(/айпад/g, "ipad")
     .replace(/айфон/g, "iphone")
     .replace(/ультра/g, "ultra")
-    .replace(/(^|[^а-яё])плюс(?![а-яё])/g, "$1plus")
+    .replace(/(\d)\s*плюс(?![а-яё])/g, "$1 plus")
     .replace(/(\d)\s*\+(?!\s*\d)/g, "$1 plus ")
-    .replace(/(?:аккумулятор|аккум|акб|battery|бат)[^\d]{0,16}\d{2,3}\s*%?/g, " ")
-    .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|battery|бат)/g, "$1 ")
-    .replace(/(^|[^a-zа-яё0-9])(\d{2,3})\s*(?:аккумулятор|аккум|акб|battery|бат)/g, (match, edge, num, offset, source) => {
+    .replace(/(^|[^a-zа-яё0-9])\d{1,3}(?:[.\s,]\d{3})+(?=$|[^0-9])/g, (match, edge) => {
+      const parts = match.slice(edge.length).split(/[.\s,]/);
+      const spaced = /\d\s+\d/.test(match);
+      return spaced && parts.slice(1).some((part) => [32, 64, 128, 256, 512].includes(Number(part))) ? match : `${edge} `;
+    })
+    .replace(/(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)[\s:]*\d{2,3}\s*%?/g, " ")
+    .replace(/(^|[^a-zа-яё0-9])\d{2,3}\s*%\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, "$1 ")
+    .replace(/(^|[^a-zа-яё0-9])(\d{2,3})\s*(?:аккумулятор|аккум|акб|батаре[яий]|battery|бат)/g, (match, edge, num, offset, source) => {
       const rest = `${source.slice(0, offset)} ${source.slice(offset + match.length)}`;
       return /[a-zа-яё]\d|\d/.test(rest) ? `${edge} ` : match;
     })

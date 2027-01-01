@@ -253,6 +253,19 @@ test("ориентир цены берёт только живые объявл�
   const airBattery = priceGuide(state, "MacBook Air 13 АКБ");
   assert.equal(airBattery.count, 1);
   assert.equal(airBattery.minPrice, 62000);
+  const batteryFirst = priceGuide(state, "АКБ Samsung A54");
+  assert.equal(batteryFirst.count, 1);
+  assert.equal(batteryFirst.minPrice, 18000);
+  const groupedPrice = priceGuide(state, "Samsung A54 100 000");
+  assert.equal(groupedPrice.count, 1);
+  assert.equal(groupedPrice.minPrice, 18000);
+  const dottedPrice = priceGuide(state, "Samsung A54 100.000");
+  assert.equal(dottedPrice.count, 1);
+  assert.equal(dottedPrice.minPrice, 18000);
+  const plainWithKit = Object.values(state.listings).find((item) => item.price === 39000);
+  plainWithKit.raw = `${plainWithKit.raw || plainWithKit.title} коробка плюс зарядка`;
+  const plainKitGuide = priceGuide(state, "Samsung S23");
+  assert.equal(plainKitGuide.count, 2);
 });
 
 test("черновик с фото сохраняет цену, дефекты и комплект", () => {
