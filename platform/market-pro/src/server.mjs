@@ -1108,7 +1108,9 @@ function bearer(req) {
 }
 
 function webhookStamp(body) {
-  const mid = body?.message?.body?.mid || body?.callback?.callback_id || body?.update_id;
+  const callbackId = body?.callback?.callback_id || body?.callback_id;
+  if (callbackId) return `cb:${callbackId}`;
+  const mid = body?.message?.body?.mid || body?.update_id;
   if (mid) return `id:${mid}`;
   if (body?.timestamp) return `ts:${body.update_type || ""}:${body.timestamp}:${body.user?.user_id || body.chat_id || body.message?.sender?.user_id || ""}`;
   return `raw:${createHash("sha256").update(JSON.stringify(body || {})).digest("hex")}`;

@@ -196,6 +196,23 @@ test("повтор webhook не обрабатывается второй раз
     assert.equal(first.duplicate, undefined);
     assert.equal(second.duplicate, true);
 
+    const callback = (callbackId) => fetch(`${base}/max/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-max-bot-api-secret": "whsec-test" },
+      body: JSON.stringify({
+        update_type: "message_callback",
+        timestamp: 12,
+        callback: { callback_id: callbackId },
+        message: { body: { mid: "same-message", text: "кнопка" }, sender: { user_id: 5 }, recipient: { chat_id: 5 } },
+      }),
+    }).then((response) => response.json());
+    const firstPress = await callback("press-1");
+    const secondPress = await callback("press-2");
+    const repeatPress = await callback("press-1");
+    assert.equal(firstPress.duplicate, undefined);
+    assert.equal(secondPress.duplicate, undefined);
+    assert.equal(repeatPress.duplicate, true);
+
     const owner = await fetch(`${base}/api/owner/dashboard`);
     assert.equal(owner.status, 401);
   });

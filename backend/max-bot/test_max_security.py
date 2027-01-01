@@ -145,6 +145,12 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(admin['statusCode'], 401)
         query = bot.handler({'httpMethod': 'GET', 'headers': {}, 'queryStringParameters': {'action': 'list_clients', 'admin': 'admin-secret'}}, None)
         self.assertEqual(query['statusCode'], 401)
+        header_only = bot.handler({
+            'httpMethod': 'GET',
+            'headers': {'X-Admin-Token': 'admin-secret'},
+            'queryStringParameters': {'action': 'auto_setup_webhook'},
+        }, None)
+        self.assertEqual(header_only['statusCode'], 400)
 
     def test_repeated_webhook_is_claimed_once(self):
         seen = set()
@@ -153,10 +159,23 @@ class MaxSecurityTest(unittest.TestCase):
             self.assertTrue(bot._claim_update(body))
             self.assertFalse(bot._claim_update(body))
 
-    def test_staff_reply_requires_owner(self):
+    def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
         self.assertFalse(bot._is_owner_user(99))
         self.assertTrue(bot._is_owner_user(7))
+        self.assertEqual(bot._update_key({
+            'update_type': 'message_callback',
+            'callback': {'callback_id': 'cb-2'},
+            'message': {'body': {'mid': 'same-message'}},
+        }), 'cb:cb-2')
+        self.assertNotEqual(
+            bot._update_key({'callback': {'callback_id': 'cb-1'}, 'message': {'body': {'mid': 'same-message'}}}),
+            bot._update_key({'callback': {'callback_id': 'cb-2'}, 'message': {'body': {'mid': 'same-message'}}}),
+        )
+
+    def test_webhook_subscription_includes_secret(self):
+        payload = bot._subscription_payload('https://example.test/hook', ['message_created'])
+        self.assertEqual(payload['secret'], 'hook-secret')
 
     def test_log_hides_phone(self):
         hidden = bot._redact({'phone': '79990001122', 'text': 'позвоните 79990001122'})

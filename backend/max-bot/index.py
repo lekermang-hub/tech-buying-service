@@ -934,12 +934,12 @@ def _is_owner_user(max_user_id: int) -> bool:
     return bool(max_user_id) and str(int(max_user_id)) in owners
 
 
-def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int, max_user_id: int = 0) -> bool:
+def _handle_staff_reply(text: str, staff_name: str, notify_chat_id: int, max_user_id: int = 0, from_staff_chat: bool = False) -> bool:
     """Обрабатывает ответ сотрудника вида '>N текст'. Возвращает True если обработано."""
     m = re.match(r'^[>!](\d+)\s+(.+)$', text, re.DOTALL)
     if not m:
         return False
-    if not _is_owner_user(max_user_id):
+    if not (_is_owner_user(max_user_id) or from_staff_chat):
         return False
     room_id_r = int(m.group(1))
     reply_text = m.group(2).strip()
@@ -1007,7 +1007,8 @@ def handle_message(msg: dict) -> dict:
             pass
 
         # Ответ сотрудника клиенту: формат ">N текст" или "!N текст" (N = room_id)
-        if text and _handle_staff_reply(text, name, max_chat_id, max_user_id):
+        staff_chat = get_staff_channel_id()
+        if text and _handle_staff_reply(text, name, max_chat_id, max_user_id, from_staff_chat=bool(staff_chat and int(staff_chat) == int(max_chat_id))):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
 
@@ -1629,10 +1630,10 @@ def action_setup_webhook(body: dict, headers: dict) -> dict:
     url = (body.get('url') or '').strip()
     if not url:
         return _err(400, 'url (адрес webhook) обязателен')
-    ok, d = max_call('subscriptions', payload={
-        'url': url,
-        'update_types': ['message_created', 'bot_started', 'message_callback']
-    })
+    payload = _subscription_payload(url, ['message_created', 'bot_started', 'message_callback'])
+    if not payload:
+        return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+    ok, d = max_call('subscriptions', payload=payload)
     return _ok({'ok': ok, 'webhook_url': url, 'response': d})
 
 
@@ -1676,7 +1677,10 @@ def _update_key(body: dict) -> str:
     msg = body.get('message') if isinstance(body.get('message'), dict) else {}
     msg_body = msg.get('body') if isinstance(msg.get('body'), dict) else {}
     callback = body.get('callback') if isinstance(body.get('callback'), dict) else {}
-    mid = msg_body.get('mid') or callback.get('callback_id') or body.get('update_id')
+    callback_id = callback.get('callback_id') or body.get('callback_id')
+    if callback_id:
+        return f'cb:{callback_id}'
+    mid = msg_body.get('mid') or body.get('update_id')
     if mid:
         return f'id:{mid}'
     stamp = body.get('timestamp') or ''
@@ -1701,6 +1705,20 @@ def _claim_update(body: dict) -> bool:
     claimed = cur.rowcount == 1
     conn.commit(); cur.close(); conn.close()
     return claimed
+
+
+def _release_update(body: dict) -> None:
+    key = _update_key(body)
+    conn = _conn(); cur = conn.cursor()
+    cur.execute(f"DELETE FROM {SCHEMA}.max_webhook_seen WHERE update_key=%s", (key,))
+    conn.commit(); cur.close(); conn.close()
+
+
+def _subscription_payload(url: str, update_types: list) -> dict | None:
+    secret = os.environ.get('MAX_WEBHOOK_SECRET', '')
+    if not re.fullmatch(r'[A-Za-z0-9_-]{5,256}', secret or ''):
+        return None
+    return {'url': url, 'update_types': update_types, 'secret': secret}
 
 
 def action_broadcast(body: dict, headers: dict, qp: dict) -> dict:
@@ -1783,18 +1801,15 @@ def action_list_clients(headers: dict, qp: dict) -> dict:
 
 
 def action_auto_setup_webhook(qp: dict) -> dict:
-    """Разовая регистрация webhook. Защита: admin-токен в query ?admin=<TOKEN>.
-    Использование: GET /?action=auto_setup_webhook&admin=<TOKEN>&url=<WEBHOOK_URL>"""
-    got_admin = (qp.get('admin') or '').strip()
-    expected = os.environ.get('ADMIN_TOKEN', '')
-    if got_admin != expected:
-        return _err(401, f'admin token mismatch; got_len={len(got_admin)}, expected_len={len(expected)}, qp_keys={list(qp.keys())}')
+    """Разовая регистрация webhook. Защита: заголовок X-Admin-Token.
+    Использование: GET /?action=auto_setup_webhook&url=<WEBHOOK_URL>"""
     url = (qp.get('url') or '').strip()
     if not url:
         return _err(400, 'url query parameter required')
-    ok, d = max_call('subscriptions', payload={'url': url, 'update_types': [
-        'message_created', 'bot_started', 'message_callback'
-    ]})
+    payload = _subscription_payload(url, ['message_created', 'bot_started', 'message_callback'])
+    if not payload:
+        return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+    ok, d = max_call('subscriptions', payload=payload)
     return _ok({'ok': ok, 'webhook_url': url, 'response': d})
 
 
@@ -1831,10 +1846,10 @@ def handler(event: dict, context) -> dict:
     # Одноразовая регистрация webhook. URL хардкоден.
     if action == 'selfbind':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        ok, d = max_call('subscriptions', payload={
-            'url': own_url,
-            'update_types': ['message_created', 'bot_started', 'message_callback']
-        })
+        payload = _subscription_payload(own_url, ['message_created', 'bot_started', 'message_callback'])
+        if not payload:
+            return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+        ok, d = max_call('subscriptions', payload=payload)
         return _ok({'ok': ok, 'webhook_url': own_url, 'response': d, 'method_was': method})
 
     if method == 'POST' and action == 'send':
@@ -1942,13 +1957,13 @@ def handler(event: dict, context) -> dict:
     # Обновить webhook на расширенный список update_types
     if action == 'resubscribe':
         own_url = 'https://functions.poehali.dev/4618b13e-cd61-4167-b943-0f3d439d0c8c'
-        ok, d = max_call('subscriptions', payload={
-            'url': own_url,
-            'update_types': [
-                'message_created', 'bot_started', 'message_callback',
-                'bot_added', 'message_chat_created',
-            ]
-        })
+        payload = _subscription_payload(own_url, [
+            'message_created', 'bot_started', 'message_callback',
+            'bot_added', 'message_chat_created',
+        ])
+        if not payload:
+            return _err(400, 'MAX_WEBHOOK_SECRET обязателен')
+        ok, d = max_call('subscriptions', payload=payload)
         return _ok({'ok': ok, 'webhook_url': own_url, 'response': d})
 
     if method == 'POST' and action == 'setup_webhook':
@@ -1981,11 +1996,19 @@ def handler(event: dict, context) -> dict:
     if method == 'POST':
         if not _webhook_secret_ok(headers):
             return _err(401, 'webhook secret required')
+        event_body = body if isinstance(body, dict) else {}
         try:
-            if not _claim_update(body if isinstance(body, dict) else {}):
+            if not _claim_update(event_body):
                 return _ok({'ok': True, 'duplicate': True})
         except Exception:
             return _err(500, 'webhook store unavailable')
-        return action_webhook(body)
+        try:
+            return action_webhook(event_body)
+        except Exception:
+            try:
+                _release_update(event_body)
+            except Exception:
+                pass
+            return _err(500, 'webhook handler failed')
 
     return _err(405, 'Method not allowed')
