@@ -1039,6 +1039,7 @@ async function render() {
       minPrice: state.retail.minPrice,
       maxPrice: state.retail.maxPrice,
       limit: "500",
+      spread: state.retail.category || state.retail.q || state.retail.brand ? "" : "1",
     })}`);
     $(retailView());
     return;

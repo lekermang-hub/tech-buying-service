@@ -64,7 +64,10 @@ test("публичный каталог скрывает закупку и не 
   assert.equal(catalog.categories[1].id, "iphone-11-14");
   assert.equal(catalog.items[0].category, "iphone-17");
   assert.equal(String(catalog.items[0].title).includes("17"), true);
-  const shortPage = listRetailCatalog(state, { limit: 3 });
+  const leading = listRetailCatalog(state, { limit: 3 });
+  assert.equal(leading.items.length, 3);
+  assert.equal(leading.items.every((item) => item.category === "iphone-17"), true);
+  const shortPage = listRetailCatalog(state, { limit: 3, spread: "1" });
   assert.equal(shortPage.items.length, 3);
   assert.equal(shortPage.items[0].category, "iphone-17");
   assert.equal(shortPage.items.some((item) => item.brand === "Dyson"), true);

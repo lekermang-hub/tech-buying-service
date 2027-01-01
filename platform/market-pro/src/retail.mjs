@@ -293,7 +293,7 @@ export function listRetailCatalog(state, query = {}) {
     brands: facets.brands,
     facets,
     total: items.length,
-    items: catalogPage(items, Math.min(500, Number(query.limit || 200))),
+    items: query.spread ? catalogPage(items, Math.min(500, Number(query.limit || 200))) : items.slice(0, Math.min(500, Number(query.limit || 200))),
   };
 }
 
