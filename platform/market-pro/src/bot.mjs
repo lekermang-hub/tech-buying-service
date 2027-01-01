@@ -15,6 +15,9 @@ function marketKeyboard(baseUrl) {
 
 export async function handleMarketUpdate(state, update, { token, publicBaseUrl }) {
   const type = update.update_type || update.type || "";
+  if (type === "message_callback" || type === "callback") {
+    return { handled: false };
+  }
   if (type === "bot_started") {
     const payload = String(update.payload || "");
     if (payload.startsWith("ref_") || payload.startsWith("market") || payload.startsWith("mp_")) {

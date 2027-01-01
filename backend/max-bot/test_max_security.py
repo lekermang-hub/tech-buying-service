@@ -209,6 +209,21 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(retried['statusCode'], 200)
         self.assertEqual(seen['id:m-fail']['status'], 'done')
 
+    def test_pending_webhook_is_not_processed_twice(self):
+        seen = {'id:m-pending': {'status': 'pending'}}
+        calls = []
+        body = {'update_type': 'message_created', 'timestamp': 9, 'message': {'body': {'mid': 'm-pending'}, 'sender': {'user_id': 3}}}
+        event = {
+            'httpMethod': 'POST',
+            'headers': {'X-Max-Bot-Api-Secret': 'hook-secret'},
+            'body': body,
+        }
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)), mock.patch.object(bot, 'action_webhook', side_effect=lambda payload: calls.append(payload) or bot._ok({'ok': True})):
+            busy = bot.handler(event, None)
+        self.assertEqual(busy['statusCode'], 503)
+        self.assertEqual(calls, [])
+        self.assertEqual(seen['id:m-pending']['status'], 'pending')
+
     def test_staff_reply_requires_owner_or_staff_chat(self):
         self.assertFalse(bot._handle_staff_reply('>12 привет', 'Гость', 1, 99))
         self.assertFalse(bot._is_owner_user(99))
@@ -339,6 +354,17 @@ class MaxSecurityTest(unittest.TestCase):
             bot.handle_message(group)
         saved.assert_not_called()
         self.assertEqual(replies, [False, True])
+
+        replies.clear()
+        with mock.patch.object(bot, 'get_staff_channel_id', return_value=None), \
+             mock.patch.object(bot, 'save_staff_channel') as unbound, \
+             mock.patch.object(bot, '_handle_staff_reply', side_effect=fake_reply), \
+             mock.patch.object(bot, '_ai_enabled', return_value=False), \
+             mock.patch.object(bot, '_log'):
+            group['recipient']['chat_id'] = 900
+            bot.handle_message(group)
+        unbound.assert_not_called()
+        self.assertEqual(replies, [False])
 
     def test_uncertain_connection_reset_is_not_retried(self):
         calls = []

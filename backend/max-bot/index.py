@@ -1724,19 +1724,11 @@ def _claim_update(body: dict) -> bool:
     )
     row = cur.fetchone()
     status = (row[0] if row else 'done') or 'done'
-    if status == 'done':
-        conn.commit(); cur.close(); conn.close()
-        return False
-    # MAX ждёт ответ 30 секунд. Зависшая обработка старше 45 секунд берётся заново.
-    cur.execute(
-        f"UPDATE {SCHEMA}.max_webhook_seen SET seen_at=NOW() "
-        f"WHERE update_key=%s AND status='pending' AND seen_at < NOW() - INTERVAL '45 seconds'",
-        (key,),
-    )
-    taken = cur.rowcount == 1
     conn.commit(); cur.close(); conn.close()
-    if taken:
-        return True
+    if status == 'done':
+        return False
+    # Пока первая обработка не завершилась и не сняла ключ, повтор не запускаем.
+    # Иначе долгий ответ или сбой записи статуса отправили бы то же сообщение ещё раз.
     raise _WebhookBusy()
 
 
@@ -2068,7 +2060,8 @@ def handler(event: dict, context) -> dict:
         try:
             _finish_update(event_body)
         except Exception:
-            return _err(500, 'webhook store unavailable')
+            # Ответ уже отправлен. Повтор не должен обработать событие снова.
+            pass
         return result
 
     return _err(405, 'Method not allowed')

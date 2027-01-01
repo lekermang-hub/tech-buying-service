@@ -233,6 +233,29 @@ test("повтор webhook не обрабатывается второй раз
     assert.equal(secondPress.duplicate, undefined);
     assert.equal(repeatPress.duplicate, true);
 
+    const trade = await fetch(`${base}/max/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-max-bot-api-secret": "whsec-test" },
+      body: JSON.stringify({
+        update_type: "message_created",
+        timestamp: 13,
+        message: { body: { mid: "trade-1", text: "Продам 15 про макс 256, 89 АКБ, 49000" }, sender: { user_id: 15, name: "Иван" }, recipient: { chat_id: 15 } },
+      }),
+    }).then((response) => response.json());
+    const pressOnTrade = await fetch(`${base}/max/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-max-bot-api-secret": "whsec-test" },
+      body: JSON.stringify({
+        update_type: "message_callback",
+        timestamp: 14,
+        callback: { callback_id: "press-trade" },
+        message: { body: { mid: "trade-1", text: "Продам 15 про макс 256, 89 АКБ, 49000" }, sender: { user_id: 15, name: "Иван" }, recipient: { chat_id: 15 } },
+      }),
+    }).then((response) => response.json());
+    assert.equal(trade.handled, true);
+    assert.equal(pressOnTrade.handled, false);
+    assert.equal(pressOnTrade.draftIds, undefined);
+
     const owner = await fetch(`${base}/api/owner/dashboard`);
     assert.equal(owner.status, 401);
   });
