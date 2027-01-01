@@ -112,7 +112,10 @@ const $ = (html) => {
 };
 
 function applyTheme() {
-  document.documentElement.dataset.theme = state.theme === "dark" ? "dark" : "light";
+  const dark = state.theme === "dark";
+  document.documentElement.dataset.theme = dark ? "dark" : "light";
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.setAttribute("content", dark ? "#101218" : "#17151c");
 }
 
 function nav() {
@@ -142,7 +145,7 @@ function previewView() {
       <div class="hero-copy">
         <p class="eyebrow">MARKET PRO</p>
         <h1>Что вы хотите сделать?</h1>
-        <p>Цена ваша, телефон скрыт. Частная публикация бесплатная.</p>
+        <p>Цена ваша, телефон скрыт. Частная публикация бесплатная. Это витрина техники внутри MAX.</p>
       </div>
     </section>
     <div class="trust-row">

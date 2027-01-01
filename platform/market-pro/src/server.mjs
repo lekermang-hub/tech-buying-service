@@ -1110,10 +1110,17 @@ async function serveWeb(res, relative) {
             ? "image/jpeg"
             : safe.endsWith(".png")
               ? "image/png"
-              : safe.endsWith(".xml")
-                ? "application/xml"
-                : "text/html";
-    res.writeHead(200, { "content-type": `${type}; charset=utf-8`, ...securityHeaders() });
+              : safe.endsWith(".webp")
+                ? "image/webp"
+                : safe.endsWith(".ttf")
+                  ? "font/ttf"
+                  : safe.endsWith(".woff2")
+                    ? "font/woff2"
+                    : safe.endsWith(".xml")
+                      ? "application/xml"
+                      : "text/html";
+    const charset = type.startsWith("font/") || type.startsWith("image/") ? "" : "; charset=utf-8";
+    res.writeHead(200, { "content-type": `${type}${charset}`, ...securityHeaders() });
     res.end(body);
   } catch {
     send(res, 404, { ok: false, code: "ui_missing" });
