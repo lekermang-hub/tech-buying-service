@@ -353,9 +353,12 @@ html[data-theme="dark"] .trust-row span { background: var(--card); }
 .photo-pick { display: grid; gap: 8px; }
 .file-btn { display: inline-flex; align-items: center; justify-content: center; width: fit-content; }
 .file-btn input { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-.preview-hero img, .hero.preview-hero img { height: 88px; max-height: 88px; object-fit: cover; }
-.preview-hero .hero-copy { padding: 12px 16px 14px; }
-.preview-hero h1 { font-size: 24px; }
+.preview-hero { margin-top: 8px; }
+.preview-hero img, .hero.preview-hero img { height: 72px; max-height: 72px; object-fit: cover; }
+.preview-hero .hero-copy { padding: 10px 16px 12px; }
+.preview-hero h1 { font-size: 24px; margin-bottom: 4px; }
+.preview-hero + .trust-row { margin-bottom: 8px; }
+.preview-hero ~ .choice { gap: 8px; margin-bottom: 10px; }
 .steps-plain { margin: 8px 0 12px 18px; padding: 0; color: var(--muted); }
 .steps-plain li { margin: 4px 0; }
 .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
