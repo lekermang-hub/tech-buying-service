@@ -3,6 +3,7 @@ import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { publicUser, validateMaxInitData, verifyMaxContact } from "./auth.mjs";
+import { readListingPrice } from "./parser.mjs";
 import { clientIp, createRateLimiter, safeEqual, securityHeaders } from "./security.mjs";
 import { handleMarketUpdate } from "./bot.mjs";
 import { createHash } from "node:crypto";
@@ -321,7 +322,7 @@ export function createMarketServer({
         const body = await readBody(req);
         const result = await withState((state) => {
           const user = sessionUser(state, bearer(req));
-          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, defects: body.defects, kit: body.kit, price: Number(body.price) > 0 ? Number(body.price) : undefined, city: body.city, category: body.category });
+          const draft = createDraftFromText(state, user, body.text, { source: body.source || "text", photos: body.photos || [], condition: body.condition, defects: body.defects, kit: body.kit, price: readListingPrice(body.price) || undefined, city: body.city, category: body.category, single: body.single === true });
           return draft.ok ? { ...draft, assist: assistDraft(body.text, body) } : draft;
         });
         return send(res, result.ok ? 200 : 400, result);

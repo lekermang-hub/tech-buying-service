@@ -8,8 +8,12 @@ const MODEL_ALIASES = [
   { re: /(?:iphone|айфон|айф)\s*13\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 13 Pro Max", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*13\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 13 Pro", category: "apple" },
   { re: /(?:iphone|айфон|айф)\s*13(?!\s*pro|\s*про)/i, title: "iPhone 13", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*12/i, title: "iPhone 12", category: "apple" },
-  { re: /(?:iphone|айфон|айф)\s*11/i, title: "iPhone 11", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*12\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 12 Pro Max", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*12\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 12 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*12(?!\s*pro|\s*про)/i, title: "iPhone 12", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*11\s*(?:pro\s*max|про\s*макс|промакс)/i, title: "iPhone 11 Pro Max", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*11\s*(?:pro|про)(?!\s*max|\s*макс)/i, title: "iPhone 11 Pro", category: "apple" },
+  { re: /(?:iphone|айфон|айф)\s*11(?!\s*pro|\s*про)/i, title: "iPhone 11", category: "apple" },
   { re: /(?:^|[^\d])15\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 15 Pro Max", category: "apple" },
   { re: /(?:^|[^\d])14\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 14 Pro Max", category: "apple" },
   { re: /(?:^|[^\d])13\s*(?:про\s*макс|промакс|pro\s*max)/i, title: "iPhone 13 Pro Max", category: "apple" },
@@ -72,6 +76,17 @@ function detectIntent(text) {
   if (/приглас/.test(t)) return "invite";
   if (/добав|продам|продаю|лот|позиц/.test(t) || detectPrice(text)) return "sell";
   return "unknown";
+}
+
+export function readListingPrice(value) {
+  const raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/(?:₽|руб\.?)$/i, "");
+  if (!raw) return null;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) return Number(raw.replace(/[.,]/g, ""));
+  if (/^\d+$/.test(raw)) {
+    const price = Number(raw);
+    return price >= 100 && price <= 2000000 ? price : null;
+  }
+  return null;
 }
 
 export function parseListingLine(raw, defaults = {}) {

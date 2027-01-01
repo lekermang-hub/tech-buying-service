@@ -67,6 +67,37 @@ test("ориентир цены берёт только живые объявл�
   assert.equal(guide.minPrice, 31000);
   assert.equal(guide.maxPrice, 35000);
   assert.equal(guide.samples.some((item) => item.price === 50000), false);
+  const plain = createDraftFromText(state, seller, "Продам iPhone 12 128 хорошее 25000");
+  confirmDrafts(state, seller, [plain.drafts[0].id], { priorityBuyout: false });
+  const pro12 = createDraftFromText(state, seller, "Продам iPhone 12 Pro 128 хорошее 40000");
+  confirmDrafts(state, seller, [pro12.drafts[0].id], { priorityBuyout: false });
+  const guide12 = priceGuide(state, "iPhone 12 Pro 128");
+  assert.equal(guide12.count, 1);
+  assert.equal(guide12.minPrice, 40000);
+  const samsungA = createDraftFromText(state, seller, "Продам Samsung A54 128 хорошее 18000");
+  confirmDrafts(state, seller, [samsungA.drafts[0].id], { priorityBuyout: false });
+  const samsungS = createDraftFromText(state, seller, "Продам Samsung S23 128 хорошее 42000");
+  confirmDrafts(state, seller, [samsungS.drafts[0].id], { priorityBuyout: false });
+  const samsungGuide = priceGuide(state, "Samsung A54 128");
+  assert.equal(samsungGuide.count, 1);
+  assert.equal(samsungGuide.minPrice, 18000);
+  const wide = priceGuide(state, "Samsung");
+  assert.equal(wide.count, 0);
+  assert.equal(wide.minPrice, null);
+});
+
+test("черновик с фото сохраняет цену, дефекты и комплект", () => {
+  const state = emptyState();
+  const seller = registerUser(state, { name: "A", role: "private", accountType: "seller", city: "Калуга" }).user;
+  const photo = "data:image/jpeg;base64,/9j/4AAQ";
+  const draft = createDraftFromText(state, seller, "", { photos: [photo], price: 35000, condition: "хорошее", defects: "дефектов нет", kit: "коробка и зарядка" });
+  assert.equal(draft.drafts[0].price, 35000);
+  assert.equal(draft.drafts[0].defects, "дефектов нет");
+  assert.equal(draft.drafts[0].kit, "коробка и зарядка");
+  assert.equal(draft.drafts[0].missing.includes("price"), false);
+  const lines = createDraftFromText(state, seller, "iPhone 13 128\nSamsung A54", { photos: [photo], price: 34100, condition: "хорошее", single: true });
+  assert.equal(lines.drafts.length, 1);
+  assert.equal(lines.drafts[0].price, 34100);
 });
 
 test("заявка покупателя получает уведомление о новом лоте", () => {

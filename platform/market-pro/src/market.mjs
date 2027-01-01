@@ -358,10 +358,12 @@ export function createDraftFromText(state, user, text, extras = {}) {
       price: extras.price || null,
       city: extras.city || user.city || "",
       condition: extras.condition || "",
+      defects: extras.defects || "",
+      kit: extras.kit || "",
       photos: extras.photos,
       source: "photo",
       status: "draft",
-      missing: ["model", "price"],
+      missing: extras.price ? ["model"] : ["model", "price"],
       invented: false,
       createdAt: nowIso(),
     };
@@ -385,18 +387,21 @@ export function createDraftFromText(state, user, text, extras = {}) {
     audit(state, user.id, "want", { wantId: want.id, matches: matches.length });
     return { ok: true, want, matches };
   }
-  const items = command.items || [parseListingLine(text, { city: user.city })];
-  const drafts = items.map((item) => {
+  const items = extras.single
+    ? [parseListingLine(text, { city: user.city })]
+    : command.items || [parseListingLine(text, { city: user.city })];
+  const drafts = items.map((item, index) => {
+    const ownFields = !extras.single && items.length > 1 && index > 0;
     const draft = {
       id: makeId("drf"),
       ownerId: user.id,
       ...item,
       city: item.city || extras.city || user.city || "",
-      condition: extras.condition || item.condition || "",
-      defects: extras.defects || item.defects || "",
-      kit: extras.kit || item.kit || "",
-      price: extras.price || item.price,
-      photos: extras.photos || [],
+      condition: ownFields ? item.condition || "" : extras.condition || item.condition || "",
+      defects: ownFields ? item.defects || "" : extras.defects || item.defects || "",
+      kit: ownFields ? item.kit || "" : extras.kit || item.kit || "",
+      price: ownFields ? item.price : extras.price || item.price,
+      photos: ownFields ? [] : extras.photos || [],
       source: extras.source || "text",
       status: "draft",
       createdAt: nowIso(),
@@ -459,6 +464,7 @@ export function confirmDrafts(state, user, draftIds, { priorityBuyout = true } =
       ownerId: user.id,
       shopId: user.shopId,
       title: draft.title,
+      raw: draft.raw || "",
       model: draft.model,
       category: draft.category,
       storageGb: draft.storageGb,

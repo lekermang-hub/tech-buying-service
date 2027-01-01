@@ -69,8 +69,33 @@ export function priceGuide(state, text = "") {
       message: "Напишите модель. Цены покажу только по похожим объявлениям биржи.",
     };
   }
+  const coarse = new Set(["Samsung", "Xiaomi", "MacBook", "Ноутбук", "iPad", "Игровая приставка", "Украшение", "Компьютер"]);
+  const tokens = String(text || "")
+    .toLowerCase()
+    .replace(/[^a-zа-яё0-9]+/gi, " ")
+    .split(" ")
+    .filter((token) => token.length >= 2 && !["продам", "продаю", "samsung", "самсунг", "galaxy", "xiaomi", "ксиоми", "macbook", "макбук", "ноутбук", "хорошее", "калуга"].includes(token) && !/^\d{3,7}$/.test(token));
+  if (coarse.has(model) && !tokens.length) {
+    return {
+      ok: true,
+      invented: false,
+      count: 0,
+      model,
+      minPrice: null,
+      maxPrice: null,
+      medianPrice: null,
+      samples: [],
+      message: "Модель распознана слишком широко. Допишите точную модель, и я покажу цены только похожих объявлений.",
+    };
+  }
   let listings = searchListings(state, model ? {} : { q: query }).filter((item) => item.price && !item.example);
   if (model) listings = listings.filter((item) => item.model === model);
+  if (coarse.has(model)) {
+    listings = listings.filter((item) => {
+      const hay = `${item.title} ${item.raw || ""} ${item.model}`.toLowerCase();
+      return tokens.every((token) => hay.includes(token));
+    });
+  }
   if (parsed.storageGb) {
     const sameStorage = listings.filter((item) => item.storageGb === parsed.storageGb);
     if (sameStorage.length) listings = sameStorage;

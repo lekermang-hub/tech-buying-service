@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseCsv, parseListingLine, parseNaturalCommand } from "../src/parser.mjs";
+import { parseCsv, parseListingLine, parseNaturalCommand, readListingPrice } from "../src/parser.mjs";
 
 test("разбирает живую фразу продавца без выдуманных дефектов", () => {
   const item = parseListingLine("Продам 15 про макс 256, 89 АКБ, 49000");
@@ -25,6 +25,19 @@ test("оптовая партия и количество читаются из 
   assert.equal(item.qty, 10);
   assert.equal(item.wholesale, true);
   assert.equal(item.condition, "хорошее");
+});
+
+test("iPhone 12 Pro не смешивается с обычным iPhone 12", () => {
+  assert.equal(parseListingLine("iPhone 12 Pro 128").model, "iPhone 12 Pro");
+  assert.equal(parseListingLine("iPhone 12 128").model, "iPhone 12");
+});
+
+test("цена с разделителем тысяч читается целиком", () => {
+  assert.equal(readListingPrice("35.000"), 35000);
+  assert.equal(readListingPrice("35,000"), 35000);
+  assert.equal(readListingPrice("35 000"), 35000);
+  assert.equal(readListingPrice("35000"), 35000);
+  assert.equal(readListingPrice("35"), null);
 });
 
 test("команда снижения цен требует подтверждения", () => {

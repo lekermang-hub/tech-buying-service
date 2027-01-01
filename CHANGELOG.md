@@ -21,6 +21,7 @@
 - Selling asks for photos, condition, defects, kit, and the seller's own price.
 - After the card is checked, the app shows prices of similar live listings and does not invent a buyout price.
 - A published listing opens as a card with defects, kit, and the deal steps. Extra actions stay under one menu.
+- Similar prices stay within the same exact model, and a grouped price such as 35.000 is read as 35000.
 
 ## 2027-01-01 — MARKET PRO review fixes
 

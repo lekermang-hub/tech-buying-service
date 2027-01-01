@@ -66,6 +66,15 @@ const ROLE_TITLE = {
 };
 
 const esc = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+const readFormPrice = (value) => {
+  const raw = String(value ?? "").trim().replace(/\s+/g, "").replace(/(?:₽|руб\.?)$/i, "");
+  if (/^\d{1,3}([.,]\d{3})+$/.test(raw)) return Number(raw.replace(/[.,]/g, ""));
+  if (/^\d+$/.test(raw)) {
+    const price = Number(raw);
+    return price >= 100 && price <= 2000000 ? price : null;
+  }
+  return null;
+};
 const photoSrc = (src) => {
   const value = String(src || "");
   if (value.startsWith("/assets/")) return value;
@@ -553,13 +562,14 @@ async function lotView() {
       <details class="more-actions">
         <summary>Ещё действия</summary>
         <div class="row">
-          ${lot.example ? "" : `<button class="btn ghost" data-reserve="${lot.id}">Забронировать</button>`}
+          ${lot.example || lot.own ? "" : `<button class="btn ghost" data-reserve="${lot.id}">Забронировать</button>`}
           <button class="btn ghost" data-fav="${lot.id}">Избранное</button>
           <button class="btn ghost" data-watch="${lot.id}">Следить за ценой</button>
           <button class="btn ghost" data-desc="${lot.id}">Описание</button>
           <button class="btn ghost" data-similar="${lot.id}">Похожие</button>
-          <button class="btn ghost" data-auction="${lot.id}">На аукцион</button>
-          <button class="btn ghost" data-promote="${lot.id}">Поднять</button>
+          ${lot.example || lot.own ? "" : `<button class="btn ghost" data-complain="${lot.id}">Жалоба</button>`}
+          ${lot.own ? `<button class="btn ghost" data-auction="${lot.id}">На аукцион</button>
+          <button class="btn ghost" data-promote="${lot.id}">Поднять</button>` : ""}
           ${auction ? `<button class="btn" data-bid="${auction.id}">Ставка на аукцион · ${auction.currentPrice} ₽</button>` : ""}
         </div>
       </details>
@@ -1280,9 +1290,13 @@ document.getElementById("app").onclick = async (e) => {
       notice("Отметьте состояние. Покупатель должен видеть его до предложения цены.");
       return render();
     }
-    const priceValue = String(state.draftPrice || "").replace(/\s/g, "");
-    if (t.id === "draftBtn" && !(Number(priceValue) > 0)) {
-      notice("Укажите свою цену. Площадка её не подставляет.");
+    const priceValue = readFormPrice(state.draftPrice);
+    if (t.id === "draftBtn" && !String(state.draftText || "").trim()) {
+      notice("Напишите модель. По фото площадка её не угадывает.");
+      return render();
+    }
+    if (t.id === "draftBtn" && !priceValue) {
+      notice("Укажите свою цену целым числом, например 35000 или 35 000.");
       return render();
     }
     const result = await api(t.id === "bulkBtn" ? "/api/bulk" : "/api/draft", {
@@ -1293,13 +1307,14 @@ document.getElementById("app").onclick = async (e) => {
         condition: state.draftCondition,
         defects: state.draftDefects,
         kit: state.draftKit,
-        price: priceValue ? Number(priceValue) : undefined,
+        price: priceValue || undefined,
+        single: t.id === "draftBtn",
         photos: t.id === "bulkBtn" ? [] : state.draftPhotos.slice(0, 5),
       }),
     });
     if (!result.ok) return alert(result.message);
     state.drafts = result.drafts || [];
-    state.priceGuide = t.id === "draftBtn" ? await api(`/api/price-guide?q=${encodeURIComponent(state.drafts[0]?.title || state.draftText)}`) : null;
+    state.priceGuide = t.id === "draftBtn" ? await api(`/api/price-guide?q=${encodeURIComponent(state.draftText)}`) : null;
     notice(result.hint || "Карточка собрана. Проверьте цену и состояние, затем опубликуйте.");
     window.MarketMax?.haptic("medium");
     await render();
