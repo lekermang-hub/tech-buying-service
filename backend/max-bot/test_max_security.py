@@ -119,6 +119,10 @@ class MaxSecurityTest(unittest.TestCase):
         self.assertEqual(phone, '79990001122')
         bad, _ = bot._verified_contact_phone(contact_payload(user_id=99), 42)
         self.assertFalse(bad)
+        unsigned = contact_payload(user_id=42)
+        unsigned.pop('max_info')
+        missing, _ = bot._verified_contact_phone(unsigned, 42)
+        self.assertFalse(missing)
 
     def test_phone_save_is_atomic_and_rejects_foreign_number(self):
         store = [
@@ -233,8 +237,120 @@ class MaxSecurityTest(unittest.TestCase):
         )
 
     def test_webhook_subscription_includes_secret(self):
-        payload = bot._subscription_payload('https://example.test/hook', ['message_created'])
-        self.assertEqual(payload['secret'], 'hook-secret')
+        captured = []
+
+        def fake_call(method, params=None, payload=None, http_method=''):
+            captured.append(payload)
+            return True, {'success': True}
+
+        with mock.patch.object(bot, 'max_call', side_effect=fake_call):
+            setup = bot.handler({
+                'httpMethod': 'POST',
+                'headers': {'X-Admin-Token': 'admin-secret'},
+                'queryStringParameters': {'action': 'setup_webhook'},
+                'body': '{"url":"https://example.test/hook"}',
+            }, None)
+            auto = bot.handler({
+                'httpMethod': 'GET',
+                'headers': {'X-Admin-Token': 'admin-secret'},
+                'queryStringParameters': {'action': 'auto_setup_webhook', 'url': 'https://example.test/hook'},
+            }, None)
+        self.assertEqual(setup['statusCode'], 200)
+        self.assertEqual(auto['statusCode'], 200)
+        self.assertEqual(len(captured), 2)
+        self.assertEqual(captured[0]['secret'], 'hook-secret')
+        self.assertEqual(captured[1]['secret'], 'hook-secret')
+
+    def test_failed_webhook_can_be_retried_and_callbacks_stay_distinct(self):
+        seen = {}
+        handled = []
+
+        def boom(body):
+            handled.append(bot._update_key(body))
+            if len(handled) == 1:
+                raise RuntimeError('handler failed')
+            return bot._ok({'ok': True, 'handled': True})
+
+        message = {
+            'update_type': 'message_created',
+            'timestamp': 8,
+            'message': {'body': {'mid': 'mid-fail'}, 'sender': {'user_id': 3}},
+        }
+        event = {
+            'httpMethod': 'POST',
+            'headers': {'X-Max-Bot-Api-Secret': 'hook-secret'},
+            'body': message,
+        }
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)), mock.patch.object(bot, 'action_webhook', side_effect=boom):
+            failed = bot.handler(event, None)
+            retried = bot.handler(event, None)
+            duplicate = bot.handler(event, None)
+        self.assertEqual(failed['statusCode'], 500)
+        self.assertEqual(retried['statusCode'], 200)
+        self.assertEqual(duplicate['statusCode'], 200)
+        self.assertIn('duplicate', duplicate['body'])
+        self.assertEqual(handled, ['id:mid-fail', 'id:mid-fail'])
+
+        callback_keys = []
+
+        def remember(body):
+            callback_keys.append(bot._update_key(body))
+            return bot._ok({'ok': True})
+
+        def callback_event(callback_id):
+            return {
+                'httpMethod': 'POST',
+                'headers': {'X-Max-Bot-Api-Secret': 'hook-secret'},
+                'body': {
+                    'update_type': 'message_callback',
+                    'callback': {'callback_id': callback_id},
+                    'message': {'body': {'mid': 'same-message'}, 'sender': {'user_id': 3}},
+                },
+            }
+
+        with mock.patch.object(bot, '_conn', return_value=FakeConn(seen)), mock.patch.object(bot, 'action_webhook', side_effect=remember):
+            first = bot.handler(callback_event('press-1'), None)
+            second = bot.handler(callback_event('press-2'), None)
+            again = bot.handler(callback_event('press-1'), None)
+        self.assertEqual(first['statusCode'], 200)
+        self.assertEqual(second['statusCode'], 200)
+        self.assertIn('duplicate', again['body'])
+        self.assertEqual(callback_keys, ['cb:press-1', 'cb:press-2'])
+
+    def test_staff_reply_from_foreign_group_is_ignored(self):
+        replies = []
+
+        def fake_reply(text, staff_name, notify_chat_id, max_user_id=0, from_staff_chat=False):
+            replies.append(from_staff_chat)
+            return from_staff_chat
+
+        group = {
+            'sender': {'user_id': 99, 'name': 'Гость'},
+            'recipient': {'chat_id': 900, 'chat_type': 'chat', 'title': 'Чужая группа'},
+            'body': {'text': '>12 привет'},
+        }
+        with mock.patch.object(bot, 'get_staff_channel_id', return_value=500), \
+             mock.patch.object(bot, 'save_staff_channel') as saved, \
+             mock.patch.object(bot, '_handle_staff_reply', side_effect=fake_reply), \
+             mock.patch.object(bot, '_ai_enabled', return_value=False), \
+             mock.patch.object(bot, '_log'):
+            bot.handle_message(group)
+            group['recipient']['chat_id'] = 500
+            bot.handle_message(group)
+        saved.assert_not_called()
+        self.assertEqual(replies, [False, True])
+
+    def test_uncertain_connection_reset_is_not_retried(self):
+        calls = []
+
+        def fake_post(url, **kwargs):
+            calls.append(url)
+            raise bot.requests.exceptions.ConnectionError('Connection aborted')
+
+        with mock.patch.object(bot.requests, 'post', side_effect=fake_post):
+            ok, _ = bot.max_call('messages', params={'chat_id': 1}, payload={'text': 'hi'})
+        self.assertFalse(ok)
+        self.assertEqual(len(calls), 1)
 
     def test_log_hides_phone(self):
         hidden = bot._redact({'phone': '79990001122', 'text': 'позвоните 79990001122'})

@@ -366,7 +366,7 @@ def _verified_contact_phone(payload: dict, max_user_id: int) -> tuple[bool, str]
     phone = match.group(1) if match else ''
     info = payload.get('max_info') if isinstance(payload.get('max_info'), dict) else {}
     contact_user = info.get('user_id') or info.get('userId') or info.get('id')
-    if contact_user is not None and str(contact_user) != str(int(max_user_id)):
+    if contact_user is None or str(contact_user) != str(int(max_user_id)):
         return False, ''
     return bool(phone), phone
 
@@ -1001,17 +1001,9 @@ def handle_message(msg: dict) -> dict:
 
     # Если это сообщение из ГРУППЫ/КАНАЛА
     if chat_type in ('chat', 'channel', 'group'):
-        staff_chat = None
-        try:
-            staff_chat = get_staff_channel_id()
-            # Сообщение из чужой группы не перепривязывает staff-канал.
-            if not staff_chat:
-                save_staff_channel(max_chat_id, chat_type, recipient.get('title') or chat.get('title') or '')
-                staff_chat = max_chat_id
-        except Exception:
-            pass
-
-        # Ответ сотрудника клиенту: формат ">N текст" или "!N текст" (N = room_id)
+        # Ответ клиенту доступен только из уже привязанной staff-группы.
+        # Сообщение из чужой группы не переназначает этот канал.
+        staff_chat = get_staff_channel_id()
         if text and _handle_staff_reply(text, name, max_chat_id, max_user_id, from_staff_chat=bool(staff_chat and int(staff_chat) == int(max_chat_id))):
             _log('in', 'staff_reply', text[:200], max_chat_id=max_chat_id, payload=msg)
             return {'ok': True}
@@ -1322,7 +1314,10 @@ def handle_callback(cb: dict) -> dict:
 # ─────────────── привязка сотруднического канала/группы ───────────
 
 def save_staff_channel(chat_id: int, chat_type: str, title: str = '') -> None:
-    """Сохраняет ID канала/группы в settings — туда будут лететь дубликаты заявок."""
+    """Сохраняет ID staff-группы. Уже привязанную группу чужой чат не заменяет."""
+    current = get_staff_channel_id()
+    if current and int(current) != int(chat_id):
+        return
     try:
         conn = _conn(); cur = conn.cursor()
         cur.execute(

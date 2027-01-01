@@ -163,6 +163,26 @@ test("подтверждённый телефон сохраняется тол�
     assert.equal(taken.body.ok, false);
     assert.equal(taken.body.code, "phone_taken");
 
+    const third = await registerMax(json, token, 88, "Олег");
+    const fourth = await registerMax(json, token, 89, "Нина");
+    const raceDate = String(Math.floor(Date.now() / 1000));
+    const [raceA, raceB] = await Promise.all([
+      json("/api/max-contact", {
+        method: "POST",
+        headers: { authorization: `Bearer ${third}` },
+        body: JSON.stringify({ phone: "79990003344", authDate: raceDate, hash: signContact({ phone: "79990003344", authDate: raceDate, userId: "88" }, token) }),
+      }),
+      json("/api/max-contact", {
+        method: "POST",
+        headers: { authorization: `Bearer ${fourth}` },
+        body: JSON.stringify({ phone: "79990003344", authDate: raceDate, hash: signContact({ phone: "79990003344", authDate: raceDate, userId: "89" }, token) }),
+      }),
+    ]);
+    const winners = [raceA, raceB].filter((item) => item.body.ok);
+    const losers = [raceA, raceB].filter((item) => item.body.code === "phone_taken");
+    assert.equal(winners.length, 1);
+    assert.equal(losers.length, 1);
+
     const me = await json("/api/me", { headers: { authorization: `Bearer ${second}` } });
     assert.equal(me.body.shop.contacts, "");
   });

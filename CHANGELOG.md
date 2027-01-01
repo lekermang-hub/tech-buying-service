@@ -7,6 +7,8 @@
 - A send to MAX is not repeated on the second host after an uncertain network failure.
 - Cancelling share on MAX or in the browser does not copy the link.
 - The CRM MAX bot rejects a webhook without `MAX_WEBHOOK_SECRET`, accepts admin commands only with `X-Admin-Token`, and does not write the phone into the journal.
+- A confirmed MAX contact is stored only when the contact card belongs to the sender. A failed webhook can be retried, and a later button press is not treated as a repeat of the same message.
+- A client reply from a manager is accepted in the bound staff group. Another group cannot take over that channel.
 - Live bot, shop site, and CRM are not switched by this change.
 
 ## 2027-01-01 — MARKET PRO review fixes
